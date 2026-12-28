@@ -1,4 +1,5 @@
 import type { Signal } from './timing'
+import { finales, phraseFor } from './cards/score'
 
 // The time in the source is the transient, not the file length. Keeping the
 // native rate retains the tuned pitch even on a four-speed battle.
@@ -27,6 +28,12 @@ export const levels = {
   comet: 0.9,
   bullion: 0.83,
   chimes: 0.84,
+  twang: 0.76,
+  decant: 0.94,
+  flint: 0.76,
+  sweep: 0.68,
+  ratchet: 0.87,
+  edge: 0.47,
 }
 export type Cue = keyof typeof levels
 export type Shot = { key: Cue; at: number; offset: number; gain: number; pan: number }
@@ -53,6 +60,25 @@ const attacks: Partial<Record<Signal['motif'], [Cue, number]>> = {
   toxin: ['toxin', 0.265],
   gold: ['coin', 0.12],
 }
+export const transients: Partial<Record<Cue, number>> = {
+  thunder: 0.87,
+  twang: 0.083,
+  decant: 0.09,
+  flint: 0.06,
+  sweep: 0.389,
+  ratchet: 0.402,
+  edge: 0.25,
+  coin: 0.12,
+  lyre: 0.31,
+  spark: 0.29,
+  orbit: 0.79,
+  paper: 0.35,
+  heal: 0.14,
+  bell: 0.11,
+  flame: 0.13,
+  parry: 0.067,
+  toxin: 0.265,
+}
 export function soundtrack(signal: Signal, merged = false) {
   const { fx, motif, big, speed, party, hero } = signal
   const hits = fx.events.some((e) => e.target < 0 || e.value.startsWith('-'))
@@ -78,9 +104,11 @@ export function soundtrack(signal: Signal, merged = false) {
     if (!merged) accent(hits ? 'strike' : 'parry', hits ? 0.09 : 0.055, 0.76)
     return sounds
   }
+  const card = phraseFor(signal)
+  const ending = big ? finales[hero] : undefined
   const main = big ? signatures[hero] : undefined
-  if (big && !main) add('bell', 0, 0.82, -0.15)
-  if (motif === 'quill' || motif === 'ink') add('paper', 0, 0.95, -0.25)
+  if (big && !main && ending?.cue !== 'bell') add('bell', 0, 0.72, -0.15)
+  if (!card && (motif === 'quill' || motif === 'ink')) add('paper', 0, 0.95, -0.25)
   const fields = fx.fields || []
   if (fields.includes('电能') && motif !== 'volts') accent('spark', 0.29, 0.65)
   if (fields.includes('薪血') && motif !== 'red') accent('heal', 0.14, 0.52)
@@ -120,6 +148,24 @@ export function soundtrack(signal: Signal, merged = false) {
         accent('heal', 0.19, 0.75)
         break
     }
+  } else if (ending) {
+    const { cue } = ending
+    const pre = ['ratchet', 'paper', 'sweep', 'twang'].includes(cue)
+    add(cue, (pre ? signal.launch / speed : impact) - (transients[cue] ?? 0), 0.93, pre ? -0.21 : target)
+    if (party && cue !== 'heal' && cue !== 'parry') accent('heal', 0.14, 0.66)
+    else if (!party && cue !== 'thunder' && speed <= 2) accent('thunder', 0.87, 0.54)
+    if (motif === 'volts' && cue === 'thunder') add('spark', signal.launch / speed - 0.29, 0.76, -0.23)
+  } else if (card) {
+    const { cue, form } = card
+    // Swishes, paper, elastic and mechanical releases lead the impact,
+    // whereas glass, liquid and shields ring right as they make contact.
+    const early = cue === 'sweep' || cue === 'twang' || cue === 'paper' || cue === 'ratchet'
+    const onset = early ? signal.launch / speed : impact
+    add(cue, onset - (transients[cue] ?? 0), cue === 'orbit' ? 0.69 : 1, early ? -0.26 : target)
+    if (party && ['pledge', 'wall', 'dome'].includes(form) && cue !== 'parry') accent('parry', 0.067, 0.52)
+    if (party && ['spring', 'rising', 'wreath'].includes(form) && cue !== 'heal') accent('heal', 0.14, 0.59)
+    if (form === 'salvo' && speed <= 2 && cue !== 'twang') add('twang', impact - 0.082, 0.52, 0.06)
+    if (form === 'drain' && speed <= 2) add('sweep', impact + 0.22 / speed - 0.39, 0.56, -0.19)
   } else {
     const pair = attacks[motif]
     if (big && motif === 'volts') accent('thunder', 0.87)

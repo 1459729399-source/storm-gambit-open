@@ -95,6 +95,7 @@ export const palette: Record<Motif, [string, string]> = {
   enemy: ['#da5e4d', '#ffc295'],
 }
 export type Signal = {
+  card?: 0 | 1
   realm?: string
   fx: FX
   id: number
@@ -139,8 +140,19 @@ export function plan(s: Game, fx: FX, speed: number, reduced: boolean, natural =
           ? 'enemy'
           : style?.[slot] || 'hour'
   const p = spells[hero]?.[slot]
+  // Special item cards reuse skill animations but have different names. Only
+  // genuine roster cards use the corresponding actor-specific choreography.
+  const card =
+    unit &&
+    slot !== 2 &&
+    (fx.clip === 'skill1' || fx.clip === 'skill2') &&
+    heroes[hero].skills[slot].name === fx.name
+      ? slot
+      : undefined
   const party =
-    !enemy && !fx.events.some((v) => v.target < 0) && (!p?.power || !!(p.shield || p.heal || p.buff))
+    card !== undefined || (big && !!p)
+      ? !(p.power || p.poison)
+      : !enemy && !fx.events.some((v) => v.target < 0) && (!p?.power || !!(p.shield || p.heal || p.buff))
   const accent = fx.rank || 1
   const table = motions
   const motion = unit ? table[rig(hero, unit.stars)]?.[over ? 3 : slot] : undefined
@@ -202,6 +214,7 @@ export function plan(s: Game, fx: FX, speed: number, reduced: boolean, natural =
         : 'radial-gradient(ellipse at 62% 40%, ' + palette[motif][0] + '99, #0b101a 79%)'
       : undefined
   return {
+    card,
     realm,
     fx,
     id: performance.now(),

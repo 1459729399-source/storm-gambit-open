@@ -5,6 +5,9 @@ import type { Actor } from './layout'
 import { Resonance } from './resonance'
 import { eventHorizon } from './illusions'
 import { signature } from './signature'
+import { incantation } from './cards'
+import { resolveRitual } from './cards/ritual'
+import { phraseFor, type Phrase } from './cards/score'
 import { finish } from './finishes'
 import { insertFor, interludePose, sortie } from './interlude'
 import { Paint, angle, clamp, mix, noise, out, projectile, tau, torso, type Point } from './paint'
@@ -19,6 +22,7 @@ export class Sequence {
   private launched?: Point
   private started = 0
   private resonance: Resonance
+  private card?: Phrase
   private realm: HTMLElement | null
   private frame = 0
   private active = true
@@ -34,7 +38,10 @@ export class Sequence {
     this.resonance = new Resonance(signal, actors)
     this.realm = signal.realm ? this.stage.querySelector('.otherworld') : null
     const { motif, fx, party, enemy } = signal
-    const [base, light] = palette[motif]
+    this.card = phraseFor(signal)
+    const [hue, light] = palette[motif]
+    const base = this.card?.color ?? hue
+    if (this.card) this.stage.dataset.phrase = this.card.token + '-' + this.card.form
     this.back = new Paint(low.getContext('2d')!, base, light)
     this.front = new Paint(high.getContext('2d')!, base, light)
     this.heroes = actors.filter((a) => a.uid > 0)
@@ -74,6 +81,7 @@ export class Sequence {
     this.stage.style.transform = ''
     this.stage.style.transformOrigin = ''
     delete this.stage.dataset.cue
+    delete this.stage.dataset.phrase
   }
   private tick = () => {
     if (!this.active) return
@@ -132,8 +140,8 @@ export class Sequence {
     A.halo(p, (big ? 400 : 185) * strength, drive * (this.realm ? 0.37 : 0.6))
     A.halo(foot, 240 * strength, drive * 0.85, A.base, 0.24)
     if (!enemy) {
-      A.glyph(foot, (80 + 78 * rise) * strength, t * 0.85, aura, 6, 0.255)
-      if (big || accent === 3)
+      if (!this.card) A.glyph(foot, (80 + 78 * rise) * strength, t * 0.85, aura, 6, 0.255)
+      if (big || (accent === 3 && !this.card))
         A.glyph(
           p,
           (136 + 52 * rise) * strength,
@@ -146,7 +154,7 @@ export class Sequence {
       star = m === 'orbit' || m === 'prism',
       paper = m === 'ink' || m === 'quill'
     const lighting = m === 'volts' || m === 'eclipse'
-    if (big || accent === 3) {
+    if (big || (accent === 3 && !this.card)) {
       const mid = { x: 930, y: 353 }
       A.halo(mid, 820, drive * (this.realm ? 0.1 : 0.32))
       for (let i = 0; i < 112; i++) {
@@ -223,6 +231,10 @@ export class Sequence {
     if (head) this.head = { x: head.x, y: head.y + (giant ? 60 : 39) }
     const joint = this.launched || this.mount() || p
     if (launch > 0 && !this.launched) this.launched = joint
+    if (this.card) {
+      incantation(this.signal, this.card, A, F, p, joint, this.head, this.aims, t)
+      return
+    }
     if (!enemy && fx.actor && dt < 0) {
       const clear = clamp((Math.hypot(joint.x - this.head.x, joint.y - this.head.y) - 37) / 73)
       const light = clamp(charge * 1.85) * (1 - launch) * (0.28 + 0.72 * clear)
@@ -244,6 +256,7 @@ export class Sequence {
         if (m === 'harp') for (let n = 1; n < 6; n++) F.star(list[n * 7], 6, t, drive)
       }
     }
+    if (big && resolveRitual(this.signal, A, F, p, joint, this.aims, t)) return
     if (big && finish(this.signal, A, F, p, this.aims, t)) return
     for (const [index, q] of this.aims.entries()) {
       const size = strength * (this.aims.length > 2 ? 0.84 : 1)

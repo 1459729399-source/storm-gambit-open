@@ -81,9 +81,13 @@ const antlers: Print = (b) => {
           const berry = angle(pos, 23, Math.PI * 0.5)
           for (let n = 0; n < 5; n++) {
             const v = angle(berry, 11, n * 1.26)
-            A.halo(v, 44, e * 0.78, '#ff2849')
-            A.ring(v, 5, e, 9, 0, tau, '#b53646')
-            A.star(v, 5, n, e)
+            A.halo(v, 34, e * 0.4, '#ff395c')
+            A.c.save()
+            A.c.globalCompositeOperation = 'source-over'
+            A.ring(v, 5, e * 0.94, 10, 0, tau, n % 2 ? '#b4234e' : '#8a1c41')
+            A.ring(v, 9, e * 0.87, 1.4, 0, tau, '#ff91a7')
+            A.c.restore()
+            A.star(angle(v, 5, -2.3), 4.6, n, e)
           }
         } else {
           const tip = angle(pos, 44, dir === 1 ? 0.5 : 2.64)

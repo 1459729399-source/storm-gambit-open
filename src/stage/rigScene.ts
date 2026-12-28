@@ -5,6 +5,7 @@ import type { Signal } from './timing'
 import { art } from '../engine/model'
 import { insertFor, interludePose } from './interlude'
 import type { Actor } from './layout'
+import { fadeTint } from './paint'
 
 // Soft framing is applied to the entire animated skeleton. This leaves the
 // authored bone curves, attachment offsets and weapon trajectories intact.
@@ -13,6 +14,7 @@ export function frameShift(position: number, lo: number, hi: number, width = 38)
   return soften(lo + width - position) - soften(position - hi + width)
 }
 interface Entry {
+  flash: { weight: number }
   box: Container
   model: Spine
   skin: string
@@ -60,7 +62,7 @@ export class Scene {
     this.update(this.list)
   }
   discard(entry: Entry) {
-    gsap.killTweensOf([entry.box, entry.box.scale, entry.model, entry.model.state])
+    gsap.killTweensOf([entry.box, entry.box.scale, entry.model, entry.model.state, entry.flash])
     entry.box.destroy({ children: true })
   }
   dispose() {
@@ -116,7 +118,7 @@ export class Scene {
           if (Number.isFinite(x + y))
             follow.position.set(frameShift(x, 98, 1502) / scale, frameShift(y, 143, 492) / scale)
         }
-      const entry = { model, box, skin, actor: a }
+      const entry = { model, box, skin, actor: a, flash: { weight: 0 } }
       model.state.data.defaultMix = 0.12
       model.state.setAnimation(0, art[skin].idle, true)
       model.update(0)
@@ -343,7 +345,19 @@ export class Scene {
         const e = this.crew.get(uid)
         if (!e || e.box.destroyed || e.actor.dead) continue
         this.act(e, 'hit')
-        gsap.fromTo(e.box, { tint: 0xffb9a1 }, { tint: 0xffffff, duration: 0.16 / speed, overwrite: 'auto' })
+        gsap.fromTo(
+          e.flash,
+          { weight: 1 },
+          {
+            weight: 0,
+            duration: 0.16 / speed,
+            ease: 'sine.out',
+            overwrite: true,
+            onUpdate: () => {
+              if (!e.box.destroyed) e.box.tint = fadeTint(0xffb9a1, e.flash.weight)
+            },
+          },
+        )
         const old = e.box.x
         gsap.killTweensOf(e.box, 'x')
         gsap.fromTo(

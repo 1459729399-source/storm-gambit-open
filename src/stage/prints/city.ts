@@ -231,8 +231,13 @@ const music: Print = (b) => {
         A.line([pt, edge], A.light, 1.7, e * 0.72)
         A.ring(edge, r * 0.127, e, 0.95, 3.1415, Math.PI)
       }
-      A.ring(pt, 13, e, 21)
-      A.halo(pt, r * 0.93, e * 0.83)
+      A.c.save()
+      A.c.globalCompositeOperation = 'source-over'
+      A.ring(pt, 8, e * 0.95, 16, 0, tau, '#66889e')
+      A.ring(pt, 14, e, 1.8, 0, tau, '#f0fff7')
+      A.c.restore()
+      A.star(angle(pt, 8, -2.21), 9, t * 0.35, e)
+      A.halo(pt, r * 0.93, e * 0.52)
       b.orbit(pt, r * 1.6, 0, 0.21, 0.89)
     }
   } else {

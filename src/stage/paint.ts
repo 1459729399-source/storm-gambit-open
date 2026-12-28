@@ -4,6 +4,13 @@ export const tau = Math.PI * 2
 export const clamp = (v: number) => Math.min(1, Math.max(0, v))
 export const out = (v: number) => 1 - (1 - clamp(v)) ** 3
 export const mix = (a: number, b: number, p: number) => a + (b - a) * p
+// Packed RGB is three independent channels. Interpolating the packed
+// integer directly makes the blue channel wrap several times per frame.
+export function fadeTint(rgb: number, weight: number) {
+  const saturate = clamp(weight)
+  const mixByte = (value: number) => Math.round(255 - (255 - (value & 255)) * saturate)
+  return (mixByte(rgb >>> 16) << 16) | (mixByte(rgb >>> 8) << 8) | mixByte(rgb)
+}
 // A stable sequence prevents individual sparks jumping between frames.
 export const noise = (v: number) => {
   const n = Math.sin(v * 12.9898 + 3.14159) * 43758.5453
