@@ -99,7 +99,7 @@ branding(workspace)
 // File identifiers and component GUIDs stay stable across versions and machines.
 function guid(key) {
   const bytes = createHash('sha256')
-    .update('StormGambitOpenArchive071:msi:x64:' + key)
+    .update('StormGambitOpenArchive080:msi:x64:' + key)
     .digest()
     .subarray(0, 16)
   bytes[6] = (bytes[6] & 15) | 0x80
@@ -120,7 +120,7 @@ for (const [folder, id] of [
     lines.push('<File Id="' + key + '" Source="$(var.Input)\\' + file + '" />')
   }
   lines.push(
-    '<RegistryValue Root="HKCU" Key="Software\\StormGambitOpenArchive071\\Setup" Name="' +
+    '<RegistryValue Root="HKCU" Key="Software\\StormGambitOpenArchive080\\Setup" Name="' +
       id +
       '" Type="integer" Value="1" KeyPath="yes" />',
     '<RemoveFolder Id="Empty' + id + '" On="uninstall" />',

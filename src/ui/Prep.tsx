@@ -8,6 +8,7 @@ import {
   Coins,
   Eye,
   Heart,
+  KeyRound,
   LibraryBig,
   Lock,
   LockOpen,
@@ -22,9 +23,21 @@ import {
   Medal,
   Trash2,
 } from 'lucide-react'
-import { heroes, face, capacity, units, frontMax, stage, districts, waveType } from '../engine/model'
+import {
+  type Unit,
+  heroes,
+  face,
+  capacity,
+  units,
+  frontMax,
+  stage,
+  districts,
+  waveType,
+} from '../engine/model'
 import {
   buy,
+  canDeployBench,
+  deployBench,
   refresh,
   experience,
   needed,
@@ -34,8 +47,14 @@ import {
   tiers,
   interest,
   sale,
+  itemInfo,
 } from '../engine/town'
 import { start } from '../engine/battle'
+import { SupportPreview, ResistanceButton } from './Support'
+import { availableRecipes } from '../engine/crafting'
+import { rearSkill } from '../engine/support'
+import { BanSummary, OfferTraits } from './Bans'
+import { DrillBar } from './Drill'
 import { DiscoveryTray } from './RunRules'
 import { discoveryCost, rulesFor, shopTier, rankName } from '../engine/difficulty'
 import { CampaignBadge } from './Campaign'
@@ -44,7 +63,35 @@ import { deployPoint } from '../stage/layout'
 import { useMatch } from './state'
 import { Mark, Action, Avatar, Stars, Coin, Item, seq, sortColor, Seal } from './Parts'
 export function Top() {
-  const { s, open } = useMatch()
+  const { s, open, training, rearm, home } = useMatch()
+  if (training)
+    return (
+      <header className={'top' + (s.b ? ' inBattle' : '')}>
+        <button className="stageLabel" onClick={() => open('enemies')}>
+          <Seal size={58} />
+          <div>
+            <span className="latin">TRAINING　/　4-5</span>
+            <h3>
+              满编演练
+              <ChevronDown size={17} />
+            </h3>
+          </div>
+        </button>
+        {!s.b && <span className="drillHeading">点击角色更换人选　·　拖动调整站位</span>}
+        <div className="sanity drillActions">
+          {s.b && s.phase === 'fight' && (
+            <button onClick={rearm}>
+              <RefreshCcw size={16} />
+              重新布阵
+            </button>
+          )}
+          <button onClick={home}>
+            退出演练
+            <ChevronRight size={16} />
+          </button>
+        </div>
+      </header>
+    )
   return (
     <header className={'top' + (s.b ? ' inBattle' : '')}>
       <button className="stageLabel" title="主线历程（M）" onClick={() => open('history')}>
@@ -59,6 +106,7 @@ export function Top() {
           </h3>
         </div>
       </button>
+      <BanSummary />
       <button className="timeline" aria-label="主线历程" onClick={() => open('history')}>
         {seq(5).map((i) => {
           const current = (s.wave - 1) % 5,
@@ -130,7 +178,30 @@ function TraitRail() {
     </aside>
   )
 }
-function Slot({ i }: { i: number }) {
+function WornGear({ u }: { u: Unit }) {
+  if (!u.equip.length) return null
+  return (
+    <div className="unitGear">
+      {u.equip.map((code, index) => {
+        const tag = 'worn:' + u.uid + ':' + index + ':' + code
+        return (
+          <span
+            key={tag}
+            className="wornGear"
+            data-index={index}
+            data-source={tag}
+            data-spot={tag}
+            title={itemInfo(code)[0] + ' · 拖到角色身上转交，拖到装备上交换，拖回行囊卸下'}
+          >
+            <Item code={code} />
+          </span>
+        )
+      })}
+    </div>
+  )
+}
+
+function Slot({ i, preview }: { i: number; preview?: (i: number) => void }) {
   const { s, open } = useMatch(),
     u = s.slots[i],
     hero = u ? heroes[u.id] : null,
@@ -142,6 +213,10 @@ function Slot({ i }: { i: number }) {
       aria-label={(front ? '前线' : i < 11 ? '幕后' : '备战席') + (i + 1) + ' ' + (hero?.name || '空位')}
       style={front ? { left: pt.x, top: pt.y } : undefined}
       data-spot={'slot:' + i}
+      onPointerEnter={(e) => {
+        if (e.pointerType === 'mouse' && u) preview?.(i)
+      }}
+      onPointerLeave={() => preview?.(-1)}
       data-source={u ? 'slot:' + i : undefined}
       onClick={() => {
         if (u) open('unit', i)
@@ -158,11 +233,7 @@ function Slot({ i }: { i: number }) {
                 <Mark trait={hero.affinity} size={17} />
                 {hero.name}
               </span>
-              <div className="unitGear">
-                {u.equip.map((g, j) => (
-                  <Item key={j} code={g} />
-                ))}
-              </div>
+              <WornGear u={u} />
             </div>
           </>
         ) : (
@@ -174,7 +245,10 @@ function Slot({ i }: { i: number }) {
           </div>
         )
       ) : u ? (
-        <Avatar u={u} />
+        <>
+          <Avatar u={u} />
+          <WornGear u={u} />
+        </>
       ) : (
         <Plus size={18} />
       )}
@@ -183,15 +257,19 @@ function Slot({ i }: { i: number }) {
 }
 function Side() {
   const { s, open } = useMatch()
+  const available = availableRecipes(s).length
   return (
     <aside className="station">
       <button className="scout" onClick={() => open('enemies')}>
         <Eye size={20} /> 敌情预览 <ChevronRight size={19} />
       </button>
-      <button className="cabinet" onClick={() => open('gear')}>
+      <button className="cabinet" data-spot="bag" onClick={() => open('gear')}>
         <h3>
           <Backpack size={21} />
-          心相行囊 <small>{s.bag.length}</small>
+          心相行囊{' '}
+          <small className={available ? 'forgeCount' : ''}>
+            {available ? '可合成 ' + available : s.bag.length}
+          </small>
           <ChevronRight size={18} />
         </h3>
         <div>
@@ -234,6 +312,7 @@ function Shop() {
   const { s, act, open, drag } = useMatch()
   const [focus, hover] = useState(-1)
   const ticket = s.discoveries?.[0]
+  const deploy = canDeployBench(s)
   const price = refreshCost(s),
     next = needed(s)
   const moving = drag?.startsWith('slot:') && s.slots[Number(drag.split(':')[1])]
@@ -302,16 +381,12 @@ function Shop() {
                       <Lock size={15} />
                     </i>
                   )}
-                  <div className="offerTags">
-                    {h.traits.slice(0, 2).map((t) => (
-                      <span key={t}>
-                        <Mark trait={t} size={16} />
-                        {t}
-                      </span>
-                    ))}
-                  </div>
+                  <OfferTraits id={id} />
                   <div className="offerLabel">
-                    <b>{h.name}</b>
+                    <b>
+                      <Mark trait={h.affinity} size={19} />
+                      {h.name}
+                    </b>
                     <Coin value={h.cost} />
                   </div>
                   {copies >= 2 && <small className="pair">可碰 · {discoveryCost(s.level)} 费</small>}
@@ -336,6 +411,7 @@ function Shop() {
           <aside className="offerInfo">
             <span>
               {heroes[s.shop[focus]].name}　·　{heroes[s.shop[focus]].skills.map((x) => x.name).join(' / ')}
+              　·　幕后技 {rearSkill(s.shop[focus]).name}
             </span>
             <em>右键查看详情</em>
           </aside>
@@ -362,8 +438,11 @@ function Shop() {
             {s.locked ? <Lock /> : <LockOpen />}
           </button>
         </div>
-        <Action onClick={() => act(start, 'deal')} disabled={!!ticket || !units(s, 0, 5).length}>
-          {ticket ? '请选奖励' : '开始战斗'}
+        <Action
+          onClick={() => act(deploy ? deployBench : start, 'deal')}
+          disabled={!!ticket || (!deploy && !units(s, 0, 5).length)}
+        >
+          {ticket ? '请选奖励' : deploy ? '一键上阵' : '开始战斗'}
         </Action>
         <small role="status">
           {s.locked ? (
@@ -375,7 +454,7 @@ function Shop() {
             '数字键 1 – 3 选择'
           ) : (
             <>
-              <kbd>空格</kbd> 开战
+              <kbd>空格</kbd> {deploy ? '上阵' : '开战'}
             </>
           )}
         </small>
@@ -384,11 +463,33 @@ function Shop() {
   )
 }
 export function Prep() {
-  const { s } = useMatch()
+  const { s, drag, training, open, panel } = useMatch()
+  const [hover, setHover] = useState(-1)
+  const active = drag?.startsWith('slot:')
+    ? s.slots[Number(drag.split(':')[1])]
+    : !drag && panel === 'none'
+      ? s.slots[hover]
+      : null
+  const vacant = !units(s, 0, 5).length
   return (
-    <div className="prep">
+    <div className={'prep' + (vacant ? ' vacant' : '')}>
+      {active && <SupportPreview unit={active} />}
+      {vacant && !drag && !active && (
+        <div className="deployGuide">
+          <strong>
+            {canDeployBench(s)
+              ? '拖动备战席角色上阵'
+              : units(s).length
+                ? '将一名幕后角色移至前线'
+                : '先在下方商店招募角色'}
+          </strong>
+          <span>
+            <b>前线</b> 提供手牌与仪式　·　<b>幕后</b> 自动发动支援技
+          </span>
+        </div>
+      )}
       <div className="formation">
-        <CampaignBadge />
+        {!training && <CampaignBadge />}
         <span>
           <Users size={21} />
           上阵{' '}
@@ -400,6 +501,13 @@ export function Prep() {
           <Heart size={19} />
           小队生命 <b>{totalHp(s)}</b>
         </span>
+        <ResistanceButton />
+        {!!s.silver && (
+          <span title="带入下一场战斗">
+            <KeyRound size={18} />
+            银钥 <b>{s.silver}</b>
+          </span>
+        )}
       </div>
       <TraitRail />
       <Side />
@@ -407,12 +515,19 @@ export function Prep() {
         <Slot key={i} i={i} />
       ))}
       <div className="reserves">
-        <strong>
-          幕后<small>共鸣</small>
-        </strong>
+        <button
+          className="supportEntry"
+          aria-label="查看幕后技能"
+          title="查看幕后技能"
+          onClick={() => open('support')}
+        >
+          <strong>
+            幕后<small>共鸣</small>
+          </strong>
+        </button>
         <div className="rear">
           {seq(6).map((j) => (
-            <Slot i={j + 5} key={j} />
+            <Slot i={j + 5} key={j} preview={setHover} />
           ))}
         </div>
         <i />
@@ -421,11 +536,11 @@ export function Prep() {
         </strong>
         <div className="bench">
           {seq(9).map((j) => (
-            <Slot i={j + 11} key={j} />
+            <Slot i={j + 11} key={j} preview={setHover} />
           ))}
         </div>
       </div>
-      <Shop />
+      {training ? <DrillBar /> : <Shop />}
     </div>
   )
 }

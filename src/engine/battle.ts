@@ -1,4 +1,5 @@
 import { prepareSpell, finishCard, onTurn, onHit, improvisation } from './talents'
+import { rearSkill, assistFactor, activeDomains, openingResist, resistRate } from './support'
 import { spells, type Spell } from '../data/spells'
 import { core, fields } from '../data/rules'
 import {
@@ -18,6 +19,7 @@ import {
   type Card,
   type Unit,
   type Battle,
+  type Assist,
   type Game,
   type Enemy,
   type Volley,
@@ -59,7 +61,7 @@ export function start(s: Game) {
     resist: 15,
     deaths: 0,
     ap: 0,
-    silver: 0,
+    silver: s.eyeOrigin?.b?.silver ?? s.silver ?? 0,
     meter: {},
     enemies: encounter(s.wave, s.difficulty ?? 0, s.progression === 'classic', !!s.eyeOrigin),
     target: 0,
@@ -111,6 +113,18 @@ export const cost = (s: Game, c: Card) => {
     return 0
   return Math.max(0, heroes[u.id].skills[c.slot].cost - c.off)
 }
+// A spell is identified by its visible character and skill. Individual copies
+// keep their own equipment, gauges and draw piles when the spell is recycled.
+export function canMerge(s: Game, x: Card, y: Card) {
+  return (
+    x.slot >= 0 &&
+    x.slot === y.slot &&
+    x.rank === y.rank &&
+    x.rank < 3 &&
+    battleUnit(s, x.uid)!.id === battleUnit(s, y.uid)!.id
+  )
+}
+const originalOwners = (card: Card) => card.owners ?? card.base.map(() => card.uid)
 export const moveCost = (s: Game) =>
   has(s, 11) || (has(s, 8) && !s.b!.turnBuff.moves) || tiers(s).升阶 >= 6 || s.b!.turnBuff.slide ? 0 : 1
 export const meterMax = (s: Game, u: Unit) =>
@@ -127,6 +141,8 @@ const rankScale = (r: number) => [0, 1, 1.6, 2.5][r]
 const secondary: Record<string, Volley['kind']> = {
   涌动电场: 'spark',
   连锁电击: 'spark',
+  并联放电: 'spark',
+  渡口引灯: 'starlight',
   中毒: 'spore',
   毒爆: 'spore',
   剧毒咒钉: 'spore',
@@ -156,7 +172,7 @@ export class Combat {
     this.f = front(s)
     this.back = rear(s)
     this.lead = [...this.f].sort((a, b) => atk(s, b) - atk(s, a))[0]
-    this.amp = ({ 2: 1.35, 4: 1.8, 6: 2.5 } as Record<number, number>)[this.t.幕后策应] || 1
+    this.amp = assistFactor(this.t)
   }
   get legends() {
     return units(this.s).filter((u) => u.stars === 3 && heroes[u.id].cost === 5)
@@ -169,6 +185,24 @@ export class Combat {
   }
   support(id: number) {
     return this.back.some((u) => u.id === id) ? this.amp : 0
+  }
+  // A passive can affect many targets in one action. Announce it once, retain all actual amounts.
+  assist(id: number, text: string, gains: Partial<Pick<Assist, 'healing' | 'shield' | 'prevented'>> = {}) {
+    const u = this.back.find((v) => v.id === id)
+    if (!u) return
+    const b = this.b
+    const ledger = (b.assists ??= {})
+    const note = (ledger[u.uid] ??= { turn: 0, text: '', healing: 0, shield: 0, prevented: 0 })
+    note.turn = Math.max(1, b.turn)
+    note.text = text
+    note.healing += gains.healing ?? 0
+    note.shield += gains.shield ?? 0
+    note.prevented += gains.prevented ?? 0
+    const list = (b.fx.assists ??= [])
+    if (!list.includes(u.uid)) {
+      list.push(u.uid)
+      this.log('幕后 · ' + heroes[id].name + ' · ' + rearSkill(id).name, text)
+    }
   }
   log(text: string, detail?: string) {
     const b = this.b
@@ -205,19 +239,28 @@ export class Combat {
       this.pop(0, '+' + amount, '#a7efbd')
       this.field('薪血', (amount / b.max) * 140)
     }
+    return amount
   }
-  protect(n: number) {
-    const amount = Math.round(
+  shieldValue(n: number, supported = true) {
+    return Math.round(
       n *
         (1 +
           (({ 2: 0.2, 4: 0.45, 6: 0.8 } as Record<number, number>)[this.t.守护] || 0) +
-          0.2 * this.support(3052)),
+          (supported ? 0.2 * this.support(3052) : 0)),
     )
+  }
+  protect(n: number) {
+    const amount = this.shieldValue(n)
     if (amount) {
       this.b.shield += amount
       this.pop(0, '+' + amount, '#a6deef')
-      if (this.support(3052)) this.field('额外行动', this.third('额外行动') * this.amp)
+      if (this.support(3052)) {
+        const shield = amount - this.shieldValue(n, false)
+        this.assist(3052, '额外护盾 +' + shield, { shield })
+        this.field('额外行动', this.third('额外行动') * this.amp)
+      }
     }
+    return amount
   }
   burn(ratio: number) {
     const b = this.b,
@@ -225,7 +268,10 @@ export class Combat {
     if (n <= 0) return
     b.hp -= n
     this.field('薪血', (n / b.max) * 220)
-    if (this.support(3030)) this.protect(b.max * 0.04 * this.amp)
+    if (this.support(3030)) {
+      const shield = this.protect(b.max * 0.04 * this.amp)
+      this.assist(3030, '烧血护盾 +' + shield, { shield })
+    }
   }
   card(uid: number, slot: number, rank = 1): Card {
     return { uid, slot, rank, cid: this.s.next++, base: slot >= 0 ? [rank] : [], off: 0 }
@@ -235,7 +281,7 @@ export class Combat {
     else this.b.deck.unshift(this.card(this.lead.uid, slot))
   }
   recycle(c: Card) {
-    for (const rank of c.base) this.b.discard.push(this.card(c.uid, c.slot, rank))
+    c.base.forEach((rank, i) => this.b.discard.push(this.card(c.owners?.[i] ?? c.uid, c.slot, rank)))
   }
   draw(n: number) {
     const b = this.b
@@ -267,12 +313,13 @@ export class Combat {
     for (let i = 0; i < b.hand.length - 1;) {
       const x = b.hand[i],
         y = b.hand[i + 1]
-      if (x.slot >= 0 && x.uid === y.uid && x.slot === y.slot && x.rank === y.rank && x.rank < 3) {
+      if (canMerge(s, x, y)) {
         const u = byUid(s, x.uid)!
         const merged = (b.fx.combined ??= {})
         merged[y.cid] = x.cid
         x.rank++
         this.promoted(x)
+        if (x.uid !== y.uid || x.owners || y.owners) x.owners = originalOwners(x).concat(originalOwners(y))
         x.base.push(...y.base)
         x.off = Math.max(x.off, y.off)
         b.hand.splice(i + 1, 1)
@@ -284,11 +331,20 @@ export class Combat {
           b.ap++
           b.turnBuff.refund = 1
         }
+        if (this.support(3114) && !b.turnBuff.margin) {
+          b.turnBuff.margin = 1
+          b.ap++
+          this.assist(3114, '首次合卡 · 算力 +1')
+        }
         if (has(s, 11)) add(b.stats, 'power', 0.08)
         if (has(s, 16) && u.id === 3023) for (const c of b.hand) if (c !== x) c.off++
         if (t.额外行动 >= 4) this.chase()
-        if (this.support(3097))
-          this.hit(this.lead, this.alive.sort((a, b) => b.hp - a.hp)[0], 0.85 * this.amp, '追击')
+        const sniper = this.back.find((v) => v.id === 3097)
+        if (sniper && this.alive.length) {
+          const target = this.alive.sort((a, b) => b.hp - a.hp)[0]
+          this.assist(3097, '合卡追击 · ' + target.name)
+          this.hit(sniper, target, 0.85 * this.amp, '追击')
+        }
         i = Math.max(0, i - 1)
       } else i++
     }
@@ -306,28 +362,23 @@ export class Combat {
       }
     }
     const gear = (g: string) => teamItem(s, g)
-    b.resist +=
-      gear('G') * 8 +
-      gear('EG') * 15 +
-      gear('GG') * 25 +
-      (t.薪血 >= 6 ? 25 : t.薪血 ? 10 : 0) +
-      15 * this.support(3037) +
-      (has(s, 5) ? 15 : 0) +
-      (has(s, 31) ? 40 : 0)
-    b.resist = Math.min(has(s, 31) ? 95 : 85, Math.round(b.resist))
-    this.protect(
+    b.resist = openingResist(s, t)
+    if (this.support(3037))
+      this.assist(3037, '初始死抗 +' + Math.round(15 * this.amp) + '% · 开场 ' + b.resist + '%')
+    const glass = b.max * 0.12 * this.support(3031)
+    const startShield =
       gear('F') * 120 +
-        gear('AF') * 240 +
-        (gear('BF') + gear('DF')) * 320 +
-        gear('CF') * 360 +
-        gear('EF') * 300 +
-        gear('FG') * 400 +
-        b.max * 0.12 * this.support(3031),
-    )
-    const active = Object.keys(t)
-      .filter((k) => t[k] && core.includes(k))
-      .sort((a, b) => t[b] - t[a])
-      .slice(0, 2)
+      gear('AF') * 240 +
+      (gear('BF') + gear('DF')) * 320 +
+      gear('CF') * 360 +
+      gear('EF') * 300 +
+      gear('FG') * 400
+    const applied = this.protect(startShield + glass)
+    if (glass) {
+      const shield = applied - this.shieldValue(startShield)
+      this.assist(3031, '开场护盾 +' + shield, { shield })
+    }
+    const active = activeDomains(t)
     for (const name of active) b.domains[name] = 0
     for (const u of this.f) {
       const g = (k: string) => countItem(u, k)
@@ -342,7 +393,7 @@ export class Combat {
       for (const slot of [0, 1]) {
         if (s.seals.includes(skillKey(u, slot))) continue
         const rank = u.stars === 3 ? (heroes[u.id].cost === 5 ? 3 : 2) : u.stars === 2 && slot === 0 ? 2 : 1
-        b.deck.push(this.card(u.uid, slot, rank))
+        for (let copy = 0; copy < 4; copy++) b.deck.push(this.card(u.uid, slot, rank))
       }
     }
     if (!b.deck.length) b.deck.push(this.card(this.lead.uid, 0))
@@ -380,14 +431,35 @@ export class Combat {
       Number(!!previous.empty) +
       (previous.next || 0)
     b.turnBuff = { played: 0, moves: 0, guard: 0 }
+    if (b.turn <= 2 && this.support(3113)) this.assist(3113, '算力 +' + Math.round(this.amp))
+    if (this.support(3146)) {
+      const low = this.f.reduce((a, d) => (b.meter[d.uid] < b.meter[a.uid] ? d : a))
+      const before = b.meter[low.uid]
+      this.energy(low, 20 * this.amp)
+      const gained = b.meter[low.uid] - before
+      if (gained > 0) this.assist(3146, heroes[low.id].name + ' · 激情 +' + gained + '%')
+    }
     if (b.turn > 1 && b.stats.regen > 0) {
       this.heal(b.max * 0.08)
       b.stats.regen--
     }
-    if (b.turn > 1 && previous.spare && this.support(3063)) b.turnBuff.buff = 0.25 * this.amp
-    if (this.support(3028)) this.field('启示', 3 * this.amp)
-    if (this.support(3018)) for (const e of shuffle(s, this.alive).slice(0, 2)) this.poison(e, 1)
-    if (this.support(3083)) b.turnBuff.vintage = 0.12 * this.amp
+    if (b.turn > 1 && previous.spare && this.support(3063)) {
+      b.turnBuff.buff = 0.25 * this.amp
+      this.assist(3063, '保留算力 · 本回合增伤 ' + Math.round(25 * this.amp) + '%')
+    }
+    if (this.support(3028) && '启示' in b.domains) {
+      this.field('启示', 3 * this.amp)
+      this.assist(3028, '启示 +' + Math.round(3 * this.amp))
+    }
+    if (this.support(3018)) {
+      const targets = shuffle(s, this.alive).slice(0, 2)
+      for (const e of targets) this.poison(e, 1)
+      if (targets.length) this.assist(3018, '使 ' + targets.length + ' 名敌人中毒')
+    }
+    if (this.support(3083)) {
+      b.turnBuff.vintage = 0.12 * this.amp
+      this.assist(3083, heroes[this.lead.id].name + ' · 增伤 ' + Math.round(12 * this.amp) + '%')
+    }
     if (teamItem(s, 'GG')) {
       this.burn(0.05)
       add(b.stats, 'power', 0.2)
@@ -407,6 +479,10 @@ export class Combat {
     if (this.support(3087) && b.hand[0]) {
       const card = b.hand[0]
       b.turnBuff['focus' + card.uid] = 0.3 * this.amp
+      this.assist(
+        3087,
+        cardName(s, card) + (card.rank < 3 && card.slot >= 0 ? ' · 升 1 阶' : '') + ' · 暴伤提升',
+      )
       if (card.rank < 3 && card.slot >= 0) {
         card.rank++
         this.promoted(card)
@@ -422,6 +498,8 @@ export class Combat {
   field(name: string, n: number) {
     const { b, t, s } = this
     if (!(name in b.domains)) return
+    if (name === '电能' && n > 0 && this.support(3107))
+      this.assist(3107, '电场充能加成 +' + Math.round(30 * this.amp) + '%')
     if (name === '电能') n *= 1 + (t.电能 >= 4 ? 0.4 : 0) + 0.3 * this.support(3107)
     if (name === '薪血' && t.薪血 >= 4) n *= 2
     if (name === '启示') add(b.stats, 'insight', n)
@@ -453,8 +531,9 @@ export class Combat {
   spores() {
     if (this.mushroom || !this.support(3074)) return
     this.mushroom = true
-    this.heal(this.b.max * 0.1 * this.amp)
-    this.protect(this.b.max * 0.1 * this.amp)
+    const healing = this.heal(this.b.max * 0.1 * this.amp)
+    const shield = this.protect(this.b.max * 0.1 * this.amp)
+    this.assist(3074, '治疗 +' + healing + ' · 护盾 +' + shield, { healing, shield })
     this.mushroom = false
   }
   poison(e: Enemy, n: number) {
@@ -465,6 +544,8 @@ export class Combat {
     this.field('中毒', n * 5)
   }
   toxin(e: Enemy) {
+    if (e.hp > 0 && e.poison >= 10 && this.support(3104) && !this.b.stats.ancient)
+      this.assist(3104, '古巫剧毒 · 毒伤 ×1.6')
     return Math.round(
       e.poison *
         atk(this.s, this.lead) *
@@ -505,7 +586,7 @@ export class Combat {
       heroes[u.id].name + ' · ' + label + ' → ' + e.name + '  ' + effective,
       (detail || '本源创伤 ' + Math.round(n)) + (blocked ? ' · 护盾抵消 ' + blocked : ''),
     )
-    const line = units(s).find((v) => v.id === 3128)
+    const line = t.冥河摆渡 && units(s).find((v) => v.id === 3128)
     if (
       line &&
       e.hp > 0 &&
@@ -518,8 +599,19 @@ export class Combat {
       this.field('电能', 100)
     }
     if (!e.hp) {
+      if (this.support(3156) && !b.stats.jackpot) {
+        b.stats.jackpot = 1
+        s.gold += 2
+        const silver = b.silver
+        this.key(20)
+        this.assist(3156, '金币 +2 · 银钥 +' + (b.silver - silver))
+      }
       add(b.stats, 'kill' + u.uid)
-      if (u.id === 3026 || (this.support(3026) && rand(s) < 0.25)) s.gold++
+      if (u.id === 3026) s.gold++
+      else if (this.support(3026) && rand(s) < 0.25) {
+        s.gold++
+        this.assist(3026, '猎获 · 金币 +1')
+      }
       if (u.id === 3006) this.energy(u, 50)
     } else if (e.cycle === undefined && s.wave % 5 === 0 && index === 0 && e.hp < e.max * 0.5 && !e.phase) {
       e.phase = 1
@@ -533,8 +625,10 @@ export class Combat {
       s.gold++
     }
     const archer = this.back.find((x) => x.id === 3006)
-    if (archer && before >= e.max * 0.5 && e.hp > 0 && e.hp < e.max * 0.5)
+    if (archer && before >= e.max * 0.5 && e.hp > 0 && e.hp < e.max * 0.5) {
+      this.assist(3006, '半血截击 · ' + e.name)
       this.hit(archer, e, 1.1 * this.amp, '追击')
+    }
     return effective
   }
   hit(u: Unit, e: Enemy | undefined, scale: number, kind = '术法', critRate = 0) {
@@ -543,26 +637,35 @@ export class Combat {
       h = heroes[u.id],
       g = (k: string) => countItem(u, k)
     const attacks = atk(s, u) * (1 + (b.stats['chase' + u.uid] || 0) * 0.06 * g('AD'))
+    const electric = h.traits.includes('电能') && !s.bans?.includes('电能')
     const ab = affinityBonus(h.affinity, e.affinity)
     const sup = u.id === 3086 ? 1.3 : ab
     const def = e.def * (e.expose ? 0.65 : 1) * (h.damage === '现实' ? 1 - 0.15 * this.support(3020) : 1)
     const base = Math.max(0.12 * attacks, attacks - def)
     const missing = 1 - b.hp / b.max
+    const first = b.turnBuff.played === 1 && b.fx.spent !== undefined && b.fx.actor === u.uid
+    if (first && this.support(3023)) this.assist(3023, '首牌增伤 ' + Math.round(12 * this.amp) + '%')
+    if (this.support(3020) && h.damage === '现实' && e.def)
+      this.assist(3020, '现实防御 −' + Math.round(15 * this.amp) + '%')
+    if (negative(e) && electric && this.support(3143))
+      this.assist(3143, '电能增伤 ' + Math.round(18 * this.amp) + '%')
+    if (negative(e) && kind === '仪式' && this.support(3084))
+      this.assist(3084, '仪式增伤 ' + Math.round(25 * this.amp) + '%')
     const enhance =
       1 +
       (e.mark ? 0.25 : e.frail ? 0.2 : 0) +
       (b.stats.rusalka && h.damage === '精神' ? 0.25 : 0) +
-      (h.traits.includes('电能') ? b.turnBuff.conductive || 0 : 0) +
+      (electric ? b.turnBuff.conductive || 0 : 0) +
       (b.turnBuff.buff || 0) +
       (b.stats.power || 0) +
       (t.薪血 ? Math.floor(10 * missing) * 0.06 : 0) +
       (t.缄默 ? negative(e) * (t.缄默 >= 6 ? 0.28 : t.缄默 >= 4 ? 0.16 : 0.08) : 0) +
       (t.中毒 >= 6 ? e.poison * 0.03 : 0) +
       (negative(e) >= 2 ? 0.35 * g('BC') : 0) +
-      (b.turnBuff.played === 1 ? 0.12 * this.support(3023) : 0) +
+      (first ? 0.12 * this.support(3023) : 0) +
       0.1 * (b.stats.volt || 0) +
       (u.uid === this.lead.uid ? b.turnBuff.vintage || 0 : 0) +
-      (negative(e) && h.traits.includes('电能') ? 0.18 * this.support(3143) : 0)
+      (negative(e) && electric ? 0.18 * this.support(3143) : 0)
     const spell =
       g('B') * 0.18 +
       g('AB') * 0.28 +
@@ -598,6 +701,10 @@ export class Combat {
       (g('CE') + g('EF')) * 0.3 +
       g('EE') * 0.6
     const crit = rand(s) < rate || !!(g('EG') && b.turnBuff.resisted)
+    if (crit && missing >= 0.15 && this.support(3088))
+      this.assist(3088, '暴伤 +' + Math.round(10 * this.amp * Math.floor(missing / 0.15)) + '%')
+    if (crit && e.poison && this.support(3056))
+      this.assist(3056, '中毒暴伤 +' + Math.round(4 * e.poison * this.amp) + '%')
     const critMult = crit
       ? 1.5 +
         (b.turnBuff.crit || 0) +
@@ -640,6 +747,7 @@ export class Combat {
     if (kind === '追击') this.followed(u)
     const arrow = this.back.find((v) => v.id === 3004)
     if (crit && !this.supportingShot && arrow && this.target && rand(s) < 0.35) {
+      this.assist(3004, '暴击补射 · ' + this.target.name)
       this.supportingShot = true
       this.hit(arrow, this.target, 0.85 * this.amp, '追击')
       this.supportingShot = false
@@ -650,21 +758,29 @@ export class Combat {
     const { b, t } = this
     add(b.stats, 'chase' + u.uid)
     if (t.额外行动 >= 6 && this.f.includes(u)) this.energy(u, 10)
-    if (this.support(3105)) add(b.stats, 'follow', 0.04 * this.amp)
+    if (this.support(3105)) {
+      add(b.stats, 'follow', 0.04 * this.amp)
+      this.assist(3105, '追击增伤 +' + Math.round(4 * this.amp) + '%')
+    }
     const shell = this.back.find((v) => v.id === 3109)
     if (shell) {
-      this.heal(0.025 * b.max * this.amp)
+      const healing = this.heal(0.025 * b.max * this.amp)
+      this.assist(3109, (healing ? '治疗 +' + healing + ' · ' : '') + '贝壳追击', { healing })
       this.raw(shell, this.target, atk(this.s, shell) * 0.35 * this.amp, '贝壳', '', false, true)
     }
     const scholar = this.back.find((v) => v.id === 3066) || byUid(this.s, b.stats.enlightened)
-    if (scholar && add(b.stats, 'eureka') % 5 === 0)
-      for (const enemy of this.alive)
-        this.raw(scholar, enemy, atk(this.s, scholar) * this.amp, '灵光', '', false, true)
+    if (scholar) {
+      const level = add(b.stats, 'eureka') % 5
+      if (this.support(3066)) this.assist(3066, level ? '灵光 ' + level + ' / 5' : '灵光满 · 全体追击')
+      if (!level)
+        for (const enemy of this.alive)
+          this.raw(scholar, enemy, atk(this.s, scholar) * this.amp, '灵光', '', false, true)
+    }
     if (t.额外行动 >= 8) add(b.stats, 'follow', 0.15)
   }
   chase() {
     const { s, t } = this
-    const team = units(s).filter((u) => getTraits(u).includes('额外行动'))
+    const team = units(s).filter((u) => getTraits(u, s).includes('额外行动'))
     for (let round = 0; round < (t.额外行动 >= 8 ? 2 : 1); round++)
       for (const u of team) {
         if (!this.target) return
@@ -791,7 +907,10 @@ export class Combat {
     if (p.clean) {
       const removed = b.hand.filter((c) => c.slot === -1).length
       b.hand = b.hand.filter((c) => c.slot !== -1)
-      this.field('电能', 12 * Math.max(1, removed) * this.support(3036))
+      if (this.support(3036) && '电能' in b.domains) {
+        this.assist(3036, '净化 · 电场充能')
+        this.field('电能', 12 * Math.max(1, removed) * this.amp)
+      }
     }
     if (p.draw) this.draw(p.draw)
     if (p.cards) this.promote(p.cards)
@@ -873,7 +992,7 @@ export class Combat {
     this.log(name + ' · 消耗 ' + price + ' 算力')
     if (c.slot >= 0) {
       this.energy(u, [0, 20, 30, 45][rank] + countItem(u, 'C') * 5)
-      const list = getTraits(u)
+      const list = getTraits(u, s)
       this.cast(u, c.slot, rank)
       if (list.includes('电能')) this.field('电能', 22)
       if (t.中毒 >= 6 && list.includes('中毒'))
@@ -889,9 +1008,11 @@ export class Combat {
       this.heal(0.12 * b.max)
       this.allEnergy(20)
       add(b.stats, 'power', 0.15 + 0.12 * this.support(3125))
+      if (this.support(3125)) this.assist(3125, '结晶增伤 +' + Math.round(12 * this.amp) + '%')
     } else if (c.slot === -3) {
       const copy = b.hand.filter((h) => h.slot >= 0).sort((a, d) => d.rank - a.rank)[0]
-      if (copy) b.hand.push({ ...copy, cid: s.next++, rank: Math.min(3, copy.rank + 1), base: [] })
+      if (copy)
+        b.hand.push({ ...copy, cid: s.next++, rank: Math.min(3, copy.rank + 1), base: [], owners: undefined })
       else this.draw(1)
     } else if (c.slot === -4) {
       this.hit(u, this.target, 2.4)
@@ -910,7 +1031,17 @@ export class Combat {
       this.promote(1)
     }
     finishCard(this, c, rank)
-    if (c.slot < 0 && this.support(3036)) this.field('电能', 12 * this.amp)
+    if (b.turnBuff.played === 2 && this.target) {
+      const lucy = this.back.find((v) => v.id === 3086)
+      if (lucy) {
+        const dealt = this.raw(lucy, this.target, atk(s, lucy) * 1.2 * this.amp, '并联放电', '', false, true)
+        this.assist(3086, '电弧 · ' + dealt + ' 本源创伤')
+      }
+    }
+    if (c.slot < 0 && this.support(3036) && '电能' in b.domains) {
+      this.assist(3036, '打出衍生牌 · 电场充能')
+      this.field('电能', 12 * this.amp)
+    }
     this.key(8)
     if (t.额外行动)
       this.field('额外行动', t.额外行动 >= 8 ? 100 : t.额外行动 >= 4 ? 50 : this.third('额外行动'))
@@ -928,12 +1059,19 @@ export class Combat {
     b.ap -= n
     b.turnBuff.moves++
     this.field('启示', n * 2)
-    b.hand.splice(j, 0, b.hand.splice(i, 1)[0])
+    const card = b.hand.splice(i, 1)[0]
+    b.hand.splice(j, 0, card)
     const before = b.hand.length
     this.merge()
     if (b.hand.length < before) {
       this.key(15)
       if (this.t.额外行动) this.chase()
+    } else if (n > 0 && card.slot >= 0) {
+      const u = byUid(s, card.uid)!
+      const meter = b.meter[u.uid]
+      this.energy(u, 20)
+      const gain = b.meter[u.uid] - meter
+      this.log('移牌 · ' + heroes[u.id].name + (gain ? ' 激情 +' + gain + '%' : ' 激情已满'))
     }
     this.check()
   }
@@ -956,7 +1094,16 @@ export class Combat {
     }
     const first = !b.turnBuff.overture
     b.turnBuff.overture = 1
-    if (first && this.support(3025)) this.field('启示', 6 * this.amp)
+    if (first && this.support(3128) && this.alive.length) {
+      const ferry = this.back.find((v) => v.id === 3128)!
+      const lowest = this.alive.sort((a, d) => a.hp / a.max - d.hp / d.max)[0]
+      const dealt = this.raw(ferry, lowest, atk(s, ferry) * 1.5 * this.amp, '渡口引灯', '', false, true)
+      this.assist(3128, lowest.name + ' · ' + dealt + ' 本源创伤')
+    }
+    if (first && this.support(3025) && '启示' in b.domains) {
+      this.assist(3025, '首次仪式 · 启示 +' + Math.round(6 * this.amp))
+      this.field('启示', 6 * this.amp)
+    }
     this.field('仪式', this.third('仪式'))
     if (b.turnBuff.encore || b.turnBuff.repeat) {
       b.turnBuff.encore = 0
@@ -967,6 +1114,7 @@ export class Combat {
     this.energy(u, 30 * countItem(u, 'CC'))
     add(b.stats, 'power', 0.15 * countItem(u, 'BB'))
     add(b.stats, 'ritual', 0.08 * this.support(3062))
+    if (this.support(3062)) this.assist(3062, '仪式威力 +' + Math.round(8 * this.amp) + '%')
     this.merge()
     this.check()
   }
@@ -1010,6 +1158,14 @@ export class Combat {
       this.log('闪避 · 避开 ' + enemy.name + ' 的打击')
       return
     }
+    if (enemy && !b.turnBuff.starGuard) {
+      const star = this.back.find((v) => v.id === 3048)
+      if (star) {
+        b.turnBuff.starGuard = 1
+        const shield = this.protect(atk(s, star) * 0.9 * this.amp)
+        this.assist(3048, '受击前护盾 +' + shield, { shield })
+      }
+    }
     const previous = b.shield
     const blocked = Math.min(amount, previous)
     b.shield -= blocked
@@ -1018,6 +1174,8 @@ export class Combat {
     const saved = Math.round(
       incoming * Math.max(b.turnBuff.empathy || 0, Math.min(0.75, 0.25 * this.support(3080))),
     )
+    const prevented = saved - Math.round(incoming * (b.turnBuff.empathy || 0))
+    if (prevented > 0 && this.support(3080)) this.assist(3080, '分摊 ' + prevented + ' 点伤害', { prevented })
     const n = incoming - saved
     b.hp -= n
     this.pop(0, n ? '-' + n : '格挡', '#ff9989')
@@ -1026,9 +1184,10 @@ export class Combat {
       '原始伤害 ' + amount + ' · 护盾吸收 ' + blocked + ' · 防护系数 ' + (1 + def).toFixed(2),
     )
     if (b.hp <= 0) {
-      const rate = limit(b.resist + (b.turnBuff.resist || 0), 0, has(s, 31) ? 95 : 85)
+      const rate = resistRate(s)
       if (t.薪血 >= 8 && !b.stats.lastStand) b.stats.lastStand = b.turn + 1
-      if (b.stats.immortal || b.stats.lastStand >= b.turn || rand(s) * 100 < rate) {
+      const guarantee = !!b.stats.immortal || b.stats.lastStand >= b.turn
+      if (guarantee || rand(s) * 100 < rate) {
         b.hp = 1
         b.deaths++
         b.turnBuff.resisted = 1
@@ -1037,7 +1196,7 @@ export class Combat {
         if (has(s, 5) && b.deaths === 1) this.heal(0.15 * b.max)
         if (has(s, 21)) {
           this.allEnergy(100)
-          b.ap++
+          add(b.turnBuff, 'next', 1)
         }
         if (b.stats.prayer) {
           this.heal(0.3 * b.max)
@@ -1047,11 +1206,25 @@ export class Combat {
           this.field('薪血', 100)
           this.allEnergy(50)
         }
-        this.log('死亡抵抗 · 绝境生还')
+        this.log(
+          '死亡抵抗 · 绝境生还',
+          (guarantee ? '必定抵抗' : '判定 ' + rate + '%') +
+            ' · 锁血 1 点 · 本场第 ' +
+            b.deaths +
+            ' 次 · 当前 ' +
+            resistRate(s) +
+            '%',
+        )
       } else {
+        this.log('死亡抵抗失败 · 小队倒下', '判定 ' + rate + '% · 抵抗成功 ' + b.deaths + ' 次')
         b.hp = 0
         return
       }
+    }
+    if (n > 0 && b.hp < b.max * 0.4 && !b.stats.rekindled && this.support(3120)) {
+      b.stats.rekindled = 1
+      const healing = this.heal(b.max * 0.18 * this.amp)
+      this.assist(3120, '濒危治疗 +' + healing, { healing })
     }
     this.field('薪血', (n / b.max) * 160)
     const empathy = units(s).find((v) => v.id === 3080)
@@ -1072,12 +1245,13 @@ export class Combat {
       const smith = this.back.find((v) => v.id === 3094)
       if (previous && !b.shield && smith) {
         for (const e of this.alive) this.hit(smith, e, 0.75 * this.amp, '追击')
-        this.protect(previous * 0.15)
+        const shield = this.protect(previous * 0.15)
+        this.assist(3094, '碎盾反击 · 护盾 +' + shield, { shield })
       }
       if (t.守护) {
         const u = pick(
           s,
-          units(s).filter((v) => getTraits(v).includes('守护')),
+          units(s).filter((v) => getTraits(v, s).includes('守护')),
         )
         this.hit(u, enemy, 0.65, '追击')
         this.allEnergy(8)
@@ -1101,12 +1275,28 @@ export class Combat {
       return
     }
     if (this.support(3024)) {
-      this.heal(0.06 * b.max * this.amp)
+      const healing = this.heal(0.06 * b.max * this.amp)
+      this.assist(3024, (healing ? '治疗 +' + healing + ' · ' : '') + '反击就绪', { healing })
       add(b.turnBuff, 'counter', 0.3 * this.amp)
     }
-    if (this.support(3047)) this.heal(0.08 * b.max * this.amp)
-    if (this.support(3009)) for (const e of this.alive) this.poison(e, 2 * this.amp)
-    if (b.turnBuff.chant || (this.support(3107) && b.stats.volt >= 2)) this.lightning()
+    if (this.support(3047)) {
+      const max = b.max,
+        healing = this.heal(0.08 * b.max * this.amp),
+        extra = b.max - max
+      this.assist(
+        3047,
+        healing ? '回合末治疗 +' + healing : extra ? '过量治疗 · 生命上限 +' + extra : '回合末治疗 · 已满血',
+        { healing },
+      )
+    }
+    if (this.support(3009) && this.alive.length) {
+      this.assist(3009, '全体施毒 · ' + this.alive.length + ' 名敌人')
+      for (const e of this.alive) this.poison(e, 2 * this.amp)
+    }
+    if (b.turnBuff.chant || (this.support(3107) && b.stats.volt >= 2)) {
+      if (this.support(3107) && b.stats.volt >= 2) this.assist(3107, '回合末落雷')
+      this.lightning()
+    }
     this.field('启示', 4 * b.ap)
     if ('启示' in b.domains) {
       const volleys = Math.floor(b.domains.启示 / 2) + (t.启示 >= 4 ? 2 : 0) + (this.support(3108) ? 3 : 0)
@@ -1137,6 +1327,7 @@ export class Combat {
       if (e.poison) {
         this.raw(this.lead, e, this.toxin(e), '中毒', '', false, true)
         if (!this.support(3098) && !b.stats.lake) e.poison--
+        else if (this.support(3098) && !b.stats.lake) this.assist(3098, '保留中毒层数')
         this.field('中毒', 15)
       }
       if (e.burn) {
@@ -1186,7 +1377,7 @@ export class Combat {
     if (b.turnBuff.played >= 20 || add(b.turnBuff, 'autoSteps') > 25) return this.end()
     const u = this.f.find((v) => b.meter[v.uid] >= 100)
     if (u) return this.ritual(u.uid)
-    if (canCommand(b) && (b.hand.length < 7 || s.edict !== 0)) return this.command()
+    if (!s.reserveEdict && canCommand(b) && (b.hand.length < 7 || s.edict !== 0)) return this.command()
     let best = -1,
       score = -1
     for (const [i, c] of b.hand.entries()) {

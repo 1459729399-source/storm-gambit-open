@@ -48,6 +48,7 @@ export const difficulties = settings.map(
       turns,
       edictInterval,
       ward: percent / 100,
+      banCount: i === settings.length - 1 ? 4 : group,
       requireBoss: i >= 10,
       advancedDraft: i >= 4,
       reinforcements: i >= 8,
@@ -56,7 +57,7 @@ export const difficulties = settings.map(
 )
 export const legacyRanks = [0, 5, 10, 15] as const
 export const defaultDifficulty: Difficulty = 0
-export const standardClears = 'storm-gambit-open.history.0.7.1.ladder.cleared.v1'
+export const standardClears = 'storm-gambit-open.history.0.8.0.ladder.cleared.v1'
 export function validDifficulty(n: unknown): n is Difficulty {
   return typeof n === 'number' && Number.isInteger(n) && n >= 0 && n < difficulties.length
 }

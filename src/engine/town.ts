@@ -9,7 +9,6 @@ import {
   pick,
   rand,
   rear,
-  roster,
   shuffle,
   stage,
   tell,
@@ -17,6 +16,15 @@ import {
   type Game,
   type Unit,
 } from './model'
+import {
+  activeRoster,
+  heroBanned,
+  traitBanned,
+  emblemBanned,
+  availableEmblems,
+  augmentBanned,
+  giftHeroes,
+} from './bans'
 import { bossGate, defaultDifficulty, discoveryCost, rulesFor, type Difficulty } from './difficulty'
 import { choicesFor, draftWaves, receivePrize } from './campaign'
 import { augments, core, emblems, gear, odds, pool, traits, xpNeed } from '../data/rules'
@@ -27,14 +35,15 @@ export const countItem = (u: Unit, code: string) =>
 export const teamItem = (s: Game, code: string) => units(s).reduce((n, u) => n + countItem(u, code), 0)
 export const itemInfo = (g: string) =>
   g[0] === '+' ? ['光明 · ' + gear[g.slice(1)][0], '双倍属性 · ' + gear[g.slice(1)][1]] : gear[g]
-export const getTraits = (u: Unit) => [
-  ...new Set([...heroes[u.id].traits, ...u.equip.map((g) => emblems[g]).filter(Boolean)]),
-]
+export const getTraits = (u: Unit, s?: Game) =>
+  [...new Set([...heroes[u.id].traits, ...u.equip.map((g) => emblems[g]).filter(Boolean)])].filter(
+    (t) => !s || !traitBanned(s, t),
+  )
 export function synergy(s: Game) {
   const map: Record<string, number> = {}
   const unique = new Set<string>()
   for (const u of units(s))
-    for (const t of getTraits(u)) {
+    for (const t of getTraits(u, s)) {
       const k = u.id + '/' + t
       if (!unique.has(k)) {
         unique.add(k)
@@ -95,12 +104,15 @@ export const life = (u: Unit) => {
         g('GG') * 0.65),
   )
 }
-export function totalHp(s: Game) {
-  const t = tiers(s)
-  const ratio = Math.max(
+export function rearLifeRatio(s: Game, t = tiers(s)) {
+  return Math.max(
     ({ 2: 0.75, 4: 1, 6: 1.4 } as Record<number, number>)[t.幕后策应] || 0.5,
     has(s, 10) ? 0.8 : 0,
   )
+}
+export function totalHp(s: Game) {
+  const t = tiers(s)
+  const ratio = rearLifeRatio(s, t)
   const sum = (a: Unit[]) => a.reduce((n, u) => n + life(u), 0)
   return Math.round(
     (sum(front(s)) + sum(rear(s)) * ratio) *
@@ -142,20 +154,22 @@ export function refresh(s: Game, skipCharge = false) {
   }
   const counts: Record<number, number> = {}
   for (const u of units(s, 0, 20)) counts[u.id] = (counts[u.id] || 0) + 3 ** (u.stars - 1)
+  const available = activeRoster(s)
   s.shop = []
   for (let j = 0; j < 5; j++) {
     let r = rand(s) * 100
     const rank = odds[s.level - 3].findIndex((chance) => (r -= chance) < 0) + 1
-    const ids = roster
+    const ids = available
       .filter((h) => h.cost === rank)
       .flatMap((h) => Array(Math.max(0, pool[rank] - (counts[h.id] || 0))).fill(h.id) as number[])
-    const id = pick(s, ids.length ? ids : roster.filter((h) => h.cost === 1).map((h) => h.id))
+    const id = pick(s, ids.length ? ids : available.filter((h) => h.cost === 1).map((h) => h.id))
     s.shop.push(id)
     counts[id] = (counts[id] || 0) + 1
   }
 }
 const makeUnit = (s: Game, id: number, stars = 1): Unit => ({ uid: s.next++, id, stars, equip: [] })
 export function canRecruit(s: Game, id: number, stars = 1) {
+  if (!heroes[id] || heroBanned(s, id)) return false
   return (
     s.slots.some((u, i) => i >= 11 && !u) ||
     units(s, 0, 20).filter((u) => u.id === id && u.stars === stars).length >= 2
@@ -164,7 +178,9 @@ export function canRecruit(s: Game, id: number, stars = 1) {
 
 function addDiscovery(s: Game, from: number, stars: number) {
   const cost = discoveryCost(s.level)
-  const offers = roster.filter((h) => h.cost === cost).map((h) => h.id)
+  const offers = activeRoster(s)
+    .filter((h) => h.cost === cost)
+    .map((h) => h.id)
   const owned = units(s, 0, 20)
   const inPool = offers.filter(
     (id) =>
@@ -194,6 +210,7 @@ export function discover(s: Game, serial: number, index: number) {
   return true
 }
 export function recruit(s: Game, id: number, gift = false, stars = 1) {
+  if (!heroes[id] || heroBanned(s, id)) return false
   const bench = s.slots.findIndex((u, i) => i >= 11 && !u)
   if (!canRecruit(s, id, stars)) {
     if (gift) {
@@ -235,6 +252,21 @@ export function move(s: Game, i: number, j: number) {
     return tell(s, '上阵人数已满，可交换位置或购买经验升级')
   ;[s.slots[i], s.slots[j]] = [s.slots[j], s.slots[i]]
 }
+export const canDeployBench = (s: Game) =>
+  s.phase === 'prep' && !front(s).length && units(s).length < capacity(s) && !!units(s, 11, 20).length
+
+// A deliberate shortcut, never invoked on a new run, resume or battle start.
+export function deployBench(s: Game) {
+  if (s.phase !== 'prep') return
+  let free = capacity(s) - units(s).length
+  for (let i = 0; i < frontMax(s) && free > 0; i++) {
+    if (s.slots[i]) continue
+    const next = s.slots.findIndex((u, j) => !!u && j >= 11)
+    if (next < 0) break
+    move(s, next, i)
+    free--
+  }
+}
 export function sell(s: Game, i: number) {
   const u = s.slots[i]
   if (s.phase !== 'prep' || !u) return
@@ -251,6 +283,7 @@ export function combine(s: Game, i: number, j: number) {
     y = s.bag[j]
   if (s.phase !== 'prep' || i === j || !parts.includes(x) || !parts.includes(y)) return
   const g = fusion(x, y)
+  if (emblemBanned(s, g)) return
   s.bag.splice(Math.max(i, j), 1)
   s.bag.splice(Math.min(i, j), 1)
   if (g === 'HH') s.flags.crowns = (s.flags.crowns || 0) + 1
@@ -273,6 +306,23 @@ export function equip(s: Game, i: number, uid: number) {
 }
 export function unequip(s: Game, u: Unit, index: number) {
   if (s.phase === 'prep' && u.equip[index]) s.bag.push(...u.equip.splice(index, 1))
+}
+export function transferGear(s: Game, from: number, index: number, to: number, swap?: number) {
+  if (s.phase !== 'prep' || from === to || !Number.isInteger(index)) return
+  const source = byUid(s, from)
+  const target = byUid(s, to)
+  const code = source?.equip[index]
+  if (!source || !target || !code) return
+  if (swap !== undefined) {
+    if (!Number.isInteger(swap) || !target.equip[swap]) return
+    source.equip[index] = target.equip[swap]
+    target.equip[swap] = code
+    return tell(s, '已交换 · ' + itemInfo(code)[0] + ' 与 ' + itemInfo(source.equip[index])[0])
+  }
+  if (target.equip.length >= 3) return tell(s, '对方装备已满，拖到指定装备上可交换')
+  source.equip.splice(index, 1)
+  target.equip.push(code)
+  tell(s, heroes[target.id].name + ' · 装备了' + itemInfo(code)[0])
 }
 export function newGame(seed = Date.now(), edict = 0, difficulty: Difficulty = defaultDifficulty): Game {
   const s: Game = {
@@ -307,17 +357,30 @@ export function newGame(seed = Date.now(), edict = 0, difficulty: Difficulty = d
     message: '',
     notice: 0,
   }
-  ;[3023, 3006, 3024].forEach((id, i) => (s.slots[i] = makeUnit(s, id)))
-  s.shop = [3023, 3025, 3006, 3009, 3020]
+  const { banCount } = rulesFor(s)
+  if (banCount) s.bans = shuffle(s, Object.keys(traits)).slice(0, banCount)
+  const starters = shuffle(
+    s,
+    activeRoster(s).filter((h) => h.cost === 1),
+  ).slice(0, 3)
+  for (const h of starters) recruit(s, h.id)
+  refresh(s, true)
   return s
 }
 function draftPool(s: Game) {
   return augments
     .map((_, i) => i)
-    .filter((i) => i > 0 && !has(s, i) && !s.choices.includes(i) && (s.wave === 4 ? i <= 22 : i >= 11))
+    .filter(
+      (i) =>
+        i > 0 &&
+        !has(s, i) &&
+        !s.choices.includes(i) &&
+        !augmentBanned(s, i) &&
+        (s.wave === 4 ? i <= 22 : i >= 11),
+    )
 }
 export function draft(s: Game) {
-  if (!draftWaves.includes(s.wave) || s.flags['draft' + s.wave]) return false
+  if (s.phase !== 'prep' || !draftWaves.includes(s.wave) || s.flags['draft' + s.wave]) return false
   s.choices = []
   s.choices = shuffle(s, draftPool(s)).slice(0, 3)
   s.rerolled = [false, false, false]
@@ -333,7 +396,9 @@ export const prismReroll = (s: Game) =>
 export function reroll(s: Game, i: number) {
   if (s.phase !== 'draft' || s.rerolled[i] || !s.choices[i]) return
   const pool = prismReroll(s)
-    ? augments.map((_, j) => j).filter((j) => j > 22 && !has(s, j) && !s.choices.includes(j))
+    ? augments
+        .map((_, j) => j)
+        .filter((j) => j > 22 && !has(s, j) && !s.choices.includes(j) && !augmentBanned(s, j))
     : draftPool(s)
   s.choices[i] = pick(s, pool)
   s.rerolled[i] = true
@@ -341,7 +406,7 @@ export function reroll(s: Game, i: number) {
 export const radiant = ['AA', 'BB', 'EE', 'GG', 'CF']
 export function choose(s: Game, i: number, relic = 0) {
   const a = s.choices[i]
-  if (s.phase !== 'draft' || !a) return
+  if (s.phase !== 'draft' || !a || augmentBanned(s, a)) return
   s.buffs.push(a)
   s.flags['draft' + s.wave] = 1
   s.phase = 'prep'
@@ -351,22 +416,22 @@ export function choose(s: Game, i: number, relic = 0) {
   if (a === 13 || a === 27) {
     const code = pick(
       s,
-      Object.keys(emblems).filter((g) => g !== 'FH'),
+      availableEmblems(s).filter((g) => g !== 'FH'),
     )
-    const matches = roster.filter((h) => h.traits.includes(emblems[code]))
+    const matches = activeRoster(s).filter((h) => h.traits.includes(emblems[code]))
     const best = matches.filter((h) => h.cost === (a === 13 ? 3 : 4))
     s.bag.push(code)
     recruit(s, pick(s, best.length ? best : matches).id, true)
     if (a === 27) s.bag.push(pick(s, radiant))
   }
-  if (a >= 16 && a <= 19) for (let k = 0; k < 2; k++) recruit(s, [3023, 3006, 3143, 3052][a - 16], true)
+  if (a >= 16 && a <= 19) for (let k = 0; k < 2; k++) recruit(s, giftHeroes[a], true)
   if (a === 20) s.bag.push(drop(s), drop(s))
   if (a === 23) experience(s, 12)
   if (a === 26) s.bag.push('+' + radiant[relic])
   if (a === 28) s.bag.push('大', '大')
   if (a === 32) {
     s.bag.push('FH')
-    recruit(s, 3088, true)
+    recruit(s, giftHeroes[a], true)
     s.vault += 200
   }
   s.choices = []
@@ -475,7 +540,7 @@ export function cash(s: Game, invest = false) {
       s,
       pick(
         s,
-        roster.filter((h) => h.cost === 5),
+        activeRoster(s).filter((h) => h.cost === 5),
       ).id,
       true,
       2,
@@ -487,17 +552,17 @@ export function cash(s: Game, invest = false) {
         s,
         pick(
           s,
-          roster.filter((h) => h.cost === 5),
+          activeRoster(s).filter((h) => h.cost === 5),
         ).id,
         true,
       )
   } else if (points >= 400) {
-    s.bag.push(pick(s, radiant), pick(s, radiant), pick(s, Object.keys(emblems)))
+    s.bag.push(pick(s, radiant), pick(s, radiant), pick(s, availableEmblems(s)))
     recruit(
       s,
       pick(
         s,
-        roster.filter((h) => h.cost === 4),
+        activeRoster(s).filter((h) => h.cost === 4),
       ).id,
       true,
       2,
@@ -530,10 +595,12 @@ export function advance(s: Game) {
   const retry = bossGate(s.wave, s.difficulty) && !s.reward?.win
   if (!retry) s.wave++
   s.phase = 'prep'
-  s.b = undefined
-  s.reward = undefined
+  s.silver = s.b?.silver ?? s.silver ?? 0
+  delete s.b
+  delete s.reward
   if (has(s, 4)) s.free += 2
   experience(s, 2)
   if (!s.locked) refresh(s, true)
   s.locked = false
+  draft(s)
 }

@@ -1,8 +1,9 @@
+import { knownBoard } from './boards'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { decodeSave, loadRun, saveKey, recoveryKey, writeRun } from '../src/engine/archive'
 import { Combat, start } from '../src/engine/battle'
-import { advance, choose, newGame } from '../src/engine/town'
+import { advance, choose } from '../src/engine/town'
 import type { Game } from '../src/engine/model'
 import { playRun } from './play-run'
 
@@ -16,7 +17,7 @@ test('本地档案 · 读取失败可回退一步，不把损坏的内容存入�
   }
   const read = () => loadRun(() => shelf)
   assert.equal(read().game, undefined)
-  const a = newGame(88)
+  const a = knownBoard(88)
   writeRun(a, shelf)
   const b = structuredClone(a)
   start(b)
@@ -42,7 +43,7 @@ test('本地档案 · 可续玩备战、选秀、战斗、结算、胜负与无�
     const copy = JSON.parse(JSON.stringify(s))
     assert.deepEqual(decodeSave(JSON.stringify(s)), copy, s.phase + ' at wave ' + s.wave)
   }
-  const s = newGame(30)
+  const s = knownBoard(30)
   roundTrip(s)
   s.wave = 4
   start(s)
@@ -67,7 +68,7 @@ test('本地档案 · 可续玩备战、选秀、战斗、结算、胜负与无�
   }
 })
 test('档案校验会拒绝失效的战斗指针、未知角色和缺失卡牌', () => {
-  const s = newGame(30)
+  const s = knownBoard(30)
   start(s)
   const valid = JSON.stringify(s)
   assert.ok(decodeSave(valid))

@@ -1,3 +1,5 @@
+import { knownBoard } from './boards'
+import { deployedGame } from './boards'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { front, type Game } from '../src/engine/model'
@@ -7,7 +9,7 @@ import { loadRun, saveKey, writeRun } from '../src/engine/archive'
 import { manualKey, manualSlots, savePoint, readPoint } from '../src/engine/saves'
 
 function fixture() {
-  const s = newGame(4471)
+  const s = knownBoard(4471)
   s.wave = 2
   s.slots[1]!.stars = 2
   start(s)
@@ -91,7 +93,7 @@ test('One gauge caps at 100, additional passion requires an unlock, a full secon
 test('Displayed sanity forecast agrees with settlement, across every chapter and loss reduction', () => {
   for (const [i, loss] of [6, 9, 12, 16, 20].entries())
     for (const discount of [false, true]) {
-      const s = newGame(47)
+      const s = deployedGame(47)
       s.wave = i * 5 + 3
       if (discount) s.buffs.push(15)
       start(s)
@@ -104,7 +106,7 @@ test('Displayed sanity forecast agrees with settlement, across every chapter and
     }
 })
 test('A lock carries the last visible offers including sold slots for one wave only', () => {
-  const s = newGame(78)
+  const s = knownBoard(78)
   s.locked = true
   buy(s, 0)
   const shown = s.shop.slice()
@@ -121,7 +123,7 @@ test('A lock carries the last visible offers including sold slots for one wave o
 })
 test('Three manual slots retain an exact snapshot independent of future play and automatic recovery', () => {
   const store = shelf(),
-    first = newGame(784),
+    first = knownBoard(784),
     battle = fixture(),
     draftGame = newGame(92)
   draftGame.wave = 4

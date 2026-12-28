@@ -7,3 +7,8 @@
 @import './ui/campaign.css';
 @import './ui/runRules.css';
 @import './ui/playability.css';
+@import './ui/formation.css';
+@import './ui/drill.css';
+@import './ui/support.css';
+@import './ui/gear.css';
+@import './ui/bans.css';

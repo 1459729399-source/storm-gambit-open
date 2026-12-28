@@ -1,7 +1,7 @@
+import { deployedGame } from './boards'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { start, Combat } from '../src/engine/battle'
-import { newGame } from '../src/engine/town'
 import { forecast, cardDrop, applyDrop } from '../src/engine/forecast'
 import { roster } from '../src/engine/model'
 import { rehearsal, perform } from '../src/stage/rehearsal'
@@ -14,14 +14,14 @@ test('A cancelled drag or drop on the controls cannot spend AP', () => {
   assert.deepEqual(cardDrop(1, 'enemy:0', 390), { kind: 'play', target: 0 })
   assert.deepEqual(cardDrop(1, 'play', 487), { kind: 'play' })
   assert.deepEqual(cardDrop(1, 'card:0', 730), { kind: 'move', to: 0 })
-  const s = newGame(30)
+  const s = deployedGame(30)
   start(s)
   s.b!.ap = 0
   assert.equal(forecast(s, 0, { kind: 'move', to: 1 })?.valid, false)
   assert.equal(forecast(s, 0, { kind: 'play', target: 0 })?.valid, false)
 })
 test('A merge preview reads the same chain as the committed move and preserves the PRNG', () => {
-  const s = newGame(82)
+  const s = deployedGame(82)
   start(s)
   const c = new Combat(s)
   const uid = c.lead.uid

@@ -1,3 +1,5 @@
+import { knownBoard } from './boards'
+import { deployedGame } from './boards'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
@@ -42,7 +44,7 @@ function reload(game: Game) {
   return decoded
 }
 function pair() {
-  const s = newGame(1005)
+  const s = knownBoard(1005)
   buy(s, 0)
   s.shop[3] = 3023
   return s
@@ -99,7 +101,7 @@ test('商店阶位 · 领取时保留碰牌瞬间的费用，五费封顶', () =
 })
 
 test('连碰 · 九张一星合成三星产生四次独立选择', () => {
-  let s = newGame(108)
+  let s = knownBoard(108)
   for (let n = 0; n < 8; n++) recruit(s, 3023)
   assert.equal(s.slots[0]?.stars, 3)
   assert.deepEqual(
@@ -162,12 +164,12 @@ test('复制器和名人卡赠送同样参与碰牌，普通手牌合卡不生�
   equip(s, 2, s.slots[0]!.uid)
   assert.equal(s.discoveries?.length, 1)
   assert.equal(s.bag.includes('小'), false)
-  const b = newGame(41)
+  const b = knownBoard(41)
   b.phase = 'draft'
   b.choices = [16, 17, 18]
   choose(b, 0)
   assert.equal(b.discoveries?.[0].from, 3023)
-  const t = newGame(11)
+  const t = knownBoard(11)
   start(t)
   const c = new Combat(t),
     u = t.slots[0]!
@@ -179,7 +181,7 @@ test('复制器和名人卡赠送同样参与碰牌，普通手牌合卡不生�
 
 test('秘藏赠送二星角色 · 结算时碰出三星，领取流程经过胜利页和读档仍然只结算一次', () => {
   for (const wave of [5, 25]) {
-    const s = newGame(3627)
+    const s = knownBoard(3627)
     s.wave = wave
     s.level = 9
     s.locked = true
@@ -264,7 +266,9 @@ test('难度 · 新局从第一档起步，普通通关解锁下一档，旧局�
   assert.equal(highestAvailable(records), 19)
   for (const bad of [-1, 1.5, 21, 255, '7', NaN, null]) assert.equal(validClears(bad), false)
   for (const { id: difficulty } of difficulties) {
-    const s = newGame(80, 1, difficulty)
+    const s = deployedGame(80, 1, difficulty)
+    // Leave one front unit so starting debuffs do not change the enemy template.
+    s.slots.fill(null, 1, 3)
     const rules = rulesFor(s)
     assert.equal(s.sanity, rules.sanity)
     s.gold = 60
@@ -295,14 +299,14 @@ test('难度 · 新局从第一档起步，普通通关解锁下一档，旧局�
 
 test('难度 · 严格回合上限、首领战失利须重试、最终战全档重试', () => {
   for (const { id: d } of difficulties) {
-    const s = newGame(7, 0, d)
+    const s = deployedGame(7, 0, d)
     start(s)
     s.b!.turn = rulesFor(s).turns
     new Combat(s).end()
     assert.equal(s.phase, 'reward')
     assert.equal(s.reward?.win, false)
     for (const wave of [4, 5, 10, 20, 25, 30]) {
-      const g = newGame(42, 0, d)
+      const g = deployedGame(42, 0, d)
       g.wave = wave
       g.flags['draft' + wave] = 1
       start(g)
@@ -315,7 +319,7 @@ test('难度 · 严格回合上限、首领战失利须重试、最终战全档�
 test('律令间隔 · 手动与自动共享窗口，保留冷却中的充能与存档，跨战重置', () => {
   for (const { id: difficulty } of difficulties) {
     for (const law of [0, 1, 2, 3]) {
-      let s = newGame(714, law, difficulty)
+      let s = deployedGame(714, law, difficulty)
       start(s)
       let combat = new Combat(s)
       const interval = rulesFor(s).edictInterval
@@ -357,7 +361,8 @@ test('律令间隔 · 手动与自动共享窗口，保留冷却中的充能与�
 
 test('旧版四档分别映射为 01、06、11、16，战斗参数与冷却原样保留且不能重复迁移', () => {
   for (const [previous, level] of legacyRanks.entries()) {
-    const g = newGame(441, 0, level)
+    const g = deployedGame(441, 0, level)
+    delete g.bans // saves from the original four ranks had no trait restrictions
     g.wave = 5
     start(g)
     g.b!.silver = 100
@@ -379,7 +384,7 @@ test('旧版四档分别映射为 01、06、11、16，战斗参数与冷却原�
 })
 
 test('旧版没有律令计时的战斗可继续，非法冷却日期不会覆盖有效存档', () => {
-  const s = newGame(974, 1, 10)
+  const s = deployedGame(974, 1, 10)
   start(s)
   s.b!.silver = 100
   assert.equal(canCommand(reload(s).b!), true)

@@ -1,3 +1,4 @@
+import { knownBoard } from './boards'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { front, units, roster, rig, art, capacity } from '../src/engine/model'
@@ -104,7 +105,7 @@ test('七种三星五费登场、免费技能与幕后效果', () => {
   }
 })
 test('升至 11 人口、满席三合一和备战席装备回收', () => {
-  const s = newGame(104)
+  const s = knownBoard(104)
   s.buffs.push(23)
   experience(s, 900)
   assert.equal(s.level, levelCap(s))
@@ -131,7 +132,7 @@ test('8 种散件任意顺序合成、皇冠增加人口、复制器限制', () 
       if (code === 'HH') assert.equal(capacity(s), before + 1)
       else assert.deepEqual(s.bag, [code])
     }
-  const s = newGame(42)
+  const s = knownBoard(42)
   s.bag = ['小', '大']
   s.slots[0]!.id = 3048
   equip(s, 0, s.slots[0]!.uid)
@@ -159,7 +160,7 @@ test('秘藏不能在同一份结算重复加注或立即套现', () => {
 })
 test('三次 档案 选秀可独立重随一次，确认后不重复弹出', () => {
   for (const wave of [4, 12, 17]) {
-    const s = newGame(99)
+    const s = knownBoard(99)
     s.wave = wave
     start(s)
     assert.equal(s.phase, 'draft')
@@ -235,13 +236,13 @@ test('存档恢复后随机数、抽牌、伤害和结算一致', () => {
   }
 })
 test('战败后理智归零、最终首领重试和无尽模式', () => {
-  const a = newGame(118)
+  const a = knownBoard(118)
   a.sanity = 1
   start(a)
   settle(a, false)
   advance(a)
   assert.equal(a.phase, 'lost')
-  const s = newGame(102)
+  const s = knownBoard(102)
   s.wave = 25
   start(s)
   settle(s, false)

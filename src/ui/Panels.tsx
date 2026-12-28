@@ -1,5 +1,4 @@
 import { hasSound } from '../data/labels'
-import { badge } from '../data/labels'
 import { useState, useEffect } from 'react'
 import { skillArt, type ArtSlot } from '../data/skillArt'
 import {
@@ -15,7 +14,25 @@ import {
   Plus,
   Hourglass,
 } from 'lucide-react'
-import { Dialog, Action, Avatar, Stars, Mark, Item, Coin, seq, sortColor, Dial } from './Parts'
+import {
+  Dialog,
+  Action,
+  Avatar,
+  Stars,
+  Mark,
+  AffinitySeal,
+  SkillAttribute,
+  Item,
+  Coin,
+  seq,
+  sortColor,
+  Dial,
+} from './Parts'
+import { SupportPanel, ResistancePanel, SkillSummary } from './Support'
+import { BanPanel } from './Bans'
+import { traitBanned, heroBanned } from '../engine/bans'
+import { GearView } from './Gear'
+import { DrillPick } from './Drill'
 import { SaveDesk } from './SaveDesk'
 import { DifficultyPicker, PauseMenu, edictRule, SanityInfo } from './RunRules'
 import {
@@ -52,36 +69,26 @@ import {
   capacity,
   type Unit,
 } from '../engine/model'
-import {
-  getTraits,
-  unequip,
-  equip,
-  combine,
-  fusion,
-  synergy,
-  parts,
-  itemInfo,
-  atk,
-  life,
-  move,
-  sale,
-  sell,
-  canField,
-} from '../engine/town'
+import { getTraits, unequip, synergy, itemInfo, atk, life, move, sale, sell, canField } from '../engine/town'
 import { CampaignMap } from './Campaign'
-import { augments, odds, traits, gear } from '../data/rules'
+import { augments, odds, traits } from '../data/rules'
 import { spells } from '../data/spells'
 
 const guides = [
   [
     '如何开始',
-    '每局共有五个时代、25 波战斗。开局已有 3 名神秘学家，点击「开始战斗」即可交锋。点击「主线地图」或按 M 查看每波敌人和奖励。补给、精英与首领战胜利后可选择一份战利品。战败会损失理智，归零时本局结束。通关后可挑战无尽模式。',
-    '点击右上角理智可查看战败损失。按 Esc 可暂停、手动保存或载入进度，三个手动档位与自动进度分开保留。',
+    '每局共有五个时代、25 波战斗。开局随机获得 3 名一费角色，拖动上阵或点击「一键上阵」。按 M 查看每波敌人和奖励。战败会损失理智，归零时本局结束。通关后可挑战无尽模式。',
+    '每章第 2、3 波常规战胜利加 1 金币。第 1、4、5 波获胜都有三选一，首领还会给一件散件。点击理智可查看战败损失。按 Esc 暂停、保存或读档。',
   ],
   [
     '难度与风眼',
     '共 20 档，首次从第 1 档开始。通关开放下一档。通关时理智达到上限的 80%，或打赢风眼，各多开一档，最多跳到第 15 档。第 16 至 20 档逐档开放。跳过的难度可回头补打，奖杯只记录实际通关。',
     '第 5 档起，首次选秀的第一次重随必出彩阶名人卡。通关后可挑战一次风眼，失败不扣理智，主线战利品照常保留。第 9 档起，前四章的精英各多一名援敌。第 11 档起，所有章节首领都必须击败。',
+  ],
+  [
+    '禁位与选秀',
+    '第 6、11、16、20 档起，开局分别随机禁用 1、2、3、4 条羁绊，读档沿用。点击左上角禁用标记，可查看名单。角色只要还保留一条羁绊，就能正常招募。被禁用的羁绊不生效，对应纹章无法合成。',
+    '进入 1-4、3-2、4-2 的备战阶段时，先从三张名人卡里选一张。每个位置可重随一次，选定后能立即按效果调整阵容。',
   ],
   [
     '招募与成长',
@@ -90,23 +97,23 @@ const guides = [
   ],
   [
     '前线与幕后',
-    '拖动角色到空位即可上阵，拖到其他角色身上可交换。也可以点击空位选择角色。每名前线贡献 2 张牌和全部生命，幕后不入牌库，贡献 50% 生命和被动技能。',
-    '上阵人数由等级决定。前线最多 4 名，幕后最多 6 名。同名角色只计一次羁绊。拖到商店可出售。',
+    '拖动角色到空位即可上阵，拖到其他角色身上可交换。也可以点击空位选择角色。每名前线两种技能各带 4 张牌，并贡献全部生命，幕后不入牌库，贡献 50% 生命和被动技能。',
+    '前线通常 4 席，11 级或名人卡可开第 5 席，幕后最多 6 席。同名角色只计一次羁绊。点击「幕后」查看技能和本场贡献。标题页和备战暂停菜单均可进入「满编演练」。',
   ],
   [
     '心相与羁绊',
-    '点击心相行囊，选择一件装备再指定角色。也可以在备战画面将装备拖到角色身上。选中两件散件可预览合成。每人最多携带三件。',
-    '角色详情里可以免费卸下装备。相同羁绊达到门槛时自动激活，至多显示两个核心界域。',
+    '打开「心相行囊」会列出当前可合成的全部配方。优先消耗包内散件，需要取下装备时会显示佩戴者，确认后才会取下。每次合成一件，点击右侧角色即可佩戴。',
+    '每人最多携带三件。拖动装备到另一人身上可转交，拖到装备上互换，拖回行囊卸下。相同羁绊达到门槛时自动激活，至多显示两个核心界域。',
   ],
   [
     '出牌与合卡',
     '点击敌人锁定目标，点牌施放。拖牌瞄准可预览伤害、护盾与算力，按 Esc 取消。每回合通常有 3 点算力。数字键 1 至 8 对应手牌，空格结束回合并重抽 5 张。',
-    '拖牌排序消耗 1 算力。同角色同名同阶的相邻牌自动合并，最高三阶。合卡奖励 20% 激情和 15 银钥。',
+    '同角色同技能同阶牌相邻即合，最高三阶。合成给 20% 激情、15 银钥，移牌合成再给 15 银钥。花 1 算力移动角色牌但未合成时，角色也得 20% 激情。',
   ],
   [
     '逆转战局',
-    '金条满 100% 后，点击角色身下的仪式按钮。单体仪式要再点一个敌人，按 Esc 或右键取消。二星起可继续积累紫色超限条，两条全满后释放超限。银钥满且冷却结束后，可点击左下角发动律令。',
-    '先看敌人意图，再考虑防守。点击战报查看伤害构成。按 A 可切换自动托管，右上角调节速度。每战回合上限由开局难度决定。按 Esc 可暂停或返回上一级。',
+    '金条满 100% 后，点击角色身下的仪式按钮。单体仪式要再点一个敌人，按 Esc 或右键取消。二星起可继续积累紫色超限条，两条全满后释放超限。银钥跨波次保留，满槽且冷却结束后，点击左下角发动律令。',
+    '按 A 切换托管。打开「托管保留」后只会由你手动释放律令。点击「死抗」查看抵抗致命伤的概率和加成。成功时保留 1 点生命，通常每次降低 25 个百分点。回合耗尽无法抵抗。',
   ],
 ]
 function Guide() {
@@ -300,7 +307,9 @@ function LargeSkill({ id, preview }: { id: number; preview: Preview }) {
         {heroes[id].en}　/　0{slot + 1}
       </span>
       <img key={slot} src={skillArt(id, slot)} alt={skillTitle(id, slot)} draggable={false} />
-      <strong>{skillTitle(id, slot)}</strong>
+      <strong>
+        {skillTitle(id, slot)} <SkillAttribute spell={spells[id][slot]} />
+      </strong>
       <span>
         返回立绘　<kbd>Esc</kbd>
       </span>
@@ -308,7 +317,7 @@ function LargeSkill({ id, preview }: { id: number; preview: Preview }) {
   )
 }
 function HeroInfo({ id, stars, u, preview }: { id: number; stars: number; u?: Unit; preview: Preview }) {
-  const { s, act } = useMatch(),
+  const { s, act, playing } = useMatch(),
     h = heroes[id]
   return (
     <div className="dossier">
@@ -320,26 +329,32 @@ function HeroInfo({ id, stars, u, preview }: { id: number; stars: number; u?: Un
       <span className="latin">{h.en}</span>
       <div className="attribute">
         <b>
-          <Mark trait={h.affinity} />
+          <Mark trait={h.affinity} size={25} />
           {h.affinity} · {h.damage}
         </b>
         <span>
-          <Heart size={19} />
+          <Heart size={19} aria-label="生命" />
           {u ? life(u) : Math.round(h.hp * (stars === 3 ? (h.cost === 5 ? 6 : 3.2) : 1))}
         </span>
         <span>
-          <Swords size={19} />
+          <Swords size={19} aria-label="攻击" />
           {u ? atk(s, u) : Math.round(h.atk * (stars === 3 ? (h.cost === 5 ? 5.5 : 2.85) : 1))}
         </span>
       </div>
       <div className="hex">
         {(u ? getTraits(u) : h.traits).map((t) => (
-          <span key={t} title={traits[t][1]}>
+          <span
+            key={t}
+            className={playing && traitBanned(s, t) ? 'bannedTrait' : ''}
+            title={playing && traitBanned(s, t) ? '本局禁用 · ' + traits[t][1] : traits[t][1]}
+          >
             <Mark trait={t} size={19} />
             {t}
           </span>
         ))}
       </div>
+      {playing && heroBanned(s, id) && <p className="rankBan">全部羁绊已禁用，本局无法招募。</p>}
+      <SkillSummary id={id} u={u} />
       <div className="textscroll">
         {h.skills.map((p, i) => {
           const e = spells[id][i],
@@ -382,10 +397,15 @@ function HeroInfo({ id, stars, u, preview }: { id: number; stars: number; u?: Un
             <p>{h.ultimate}</p>
           </div>
         </div>
-        <div>
-          <b>幕后共鸣</b>
-          <p>{h.cost === 5 ? traits[h.traits.at(-1)!][1] : h.support}</p>
-        </div>
+        {h.cost === 5 && (
+          <div>
+            <b>
+              专属羁绊 · {h.traits.at(-1)}
+              {playing && traitBanned(s, h.traits.at(-1)!) ? '（本局禁用）' : ''}
+            </b>
+            <p>{traits[h.traits.at(-1)!][1]}</p>
+          </div>
+        )}
         {h.final && (
           <div>
             <b>三星洞悉</b>
@@ -438,6 +458,7 @@ function Atlas() {
         </div>
         <div className="portrait">
           <Dial size={410} />
+          {preview.slot === undefined && <AffinitySeal id={id} />}
           {preview.slot !== undefined ? (
             <LargeSkill id={id} preview={preview} />
           ) : (
@@ -469,7 +490,7 @@ function Atlas() {
 }
 function UnitView() {
   const preview = useSkillPreview()
-  const { s, detail, open, act, close } = useMatch(),
+  const { s, detail, open, act, close, training } = useMatch(),
     index = Number(detail),
     u = s.slots[index]!
   if (!u) return null
@@ -492,6 +513,7 @@ function UnitView() {
       <div className="archive">
         <div className="portrait">
           <Dial size={390} />
+          {preview.slot === undefined && <AffinitySeal id={u.id} />}
           {preview.slot !== undefined ? (
             <LargeSkill id={u.id} preview={preview} />
           ) : (
@@ -506,13 +528,14 @@ function UnitView() {
               <button
                 key={i}
                 className="gearRow"
+                data-source={s.phase === 'prep' ? 'worn:' + u.uid + ':' + i + ':' + u.equip[i] : undefined}
                 disabled={s.phase !== 'prep'}
                 onClick={() => act((g) => unequip(g, g.slots[index]!, i), 'deal')}
               >
                 <Item code={u.equip[i]} />
                 <span>
                   {itemInfo(u.equip[i])[0]}
-                  <em>{s.phase === 'prep' ? '点击卸下' : '已装备'}</em>
+                  <em>{s.phase === 'prep' ? '拖动转交 · 点击卸下' : '已装备'}</em>
                 </span>
               </button>
             ) : (
@@ -545,147 +568,24 @@ function UnitView() {
                   撤回备战席
                 </button>
               )}
-              <button
-                className="ghost sellUnit"
-                onClick={() => {
-                  act((g) => sell(g, index), 'coin')
-                  close()
-                }}
-              >
-                出售 <Coin value={sale(u)} />
-              </button>
+              {training ? (
+                <button className="ghost changeDrill" onClick={() => open('drillPick', index)}>
+                  更换角色与星级
+                </button>
+              ) : (
+                <button
+                  className="ghost sellUnit"
+                  onClick={() => {
+                    act((g) => sell(g, index), 'coin')
+                    close()
+                  }}
+                >
+                  出售 <Coin value={sale(u)} />
+                </button>
+              )}
             </>
           )}
         </section>
-      </div>
-    </Dialog>
-  )
-}
-function GearView() {
-  const { s, act, detail, close } = useMatch()
-  const [a, select] = useState(0),
-    [b, add] = useState(-1),
-    [tab, show] = useState(false)
-  const g = s.bag[a],
-    pair = b >= 0 && g && parts.includes(g) && parts.includes(s.bag[b]) ? fusion(g, s.bag[b]) : null
-  const item = pair || g
-  return (
-    <Dialog title="心相行囊" en="Inventory" close={close} cls="bagPanel">
-      <div className="body">
-        <div className="filters">
-          <button className={!tab ? 'selected' : ''} onClick={() => show(false)}>
-            随身物品　{s.bag.length}
-          </button>
-          <button className={tab ? 'selected' : ''} onClick={() => show(true)}>
-            合成图谱
-          </button>
-        </div>
-        {tab ? (
-          <div className="recipe">
-            {parts.map((p, i) => (
-              <div key={p}>
-                {parts.slice(i).map((q) => (
-                  <button
-                    key={q}
-                    title={gear[p + q].join(' · ')}
-                    onClick={() => {
-                      const x = s.bag.indexOf(p),
-                        y = s.bag.findIndex((v, j) => j !== x && v === q)
-                      if (x >= 0 && y >= 0) {
-                        select(x)
-                        add(y)
-                        show(false)
-                      }
-                    }}
-                  >
-                    <Item code={p} />
-                    <em>+</em>
-                    <Item code={q} />
-                    <ChevronRight size={15} />
-                    <Item code={p + q} />
-                    <span>{gear[p + q][0]}</span>
-                  </button>
-                ))}
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div className="inventory">
-            <section>
-              <p>选一件装备指定角色，或选择两件散件合成。</p>
-              <div className="bagItems">
-                {s.bag.map((x, i) => (
-                  <button
-                    className={i === a || i === b ? 'selected' : ''}
-                    key={i}
-                    onClick={() => {
-                      if (a === i || i === b) {
-                        add(-1)
-                        return
-                      }
-                      if (parts.includes(g) && parts.includes(x) && b === -1) add(i)
-                      else {
-                        select(i)
-                        add(-1)
-                      }
-                    }}
-                  >
-                    <Item code={x} />
-                  </button>
-                ))}
-                {!s.bag.length && <span>行囊为空。补给战、精英战和首领战可掉落散件。</span>}
-              </div>
-              {item && (
-                <article>
-                  <Item code={item} />
-                  <div>
-                    <b>{itemInfo(item)[0]}</b>
-                    <p>{itemInfo(item)[1]}</p>
-                  </div>
-                </article>
-              )}
-              {pair && (
-                <Action
-                  onClick={() => {
-                    act((x) => combine(x, a, b), 'merge')
-                    select(0)
-                    add(-1)
-                  }}
-                >
-                  确认合成
-                </Action>
-              )}
-            </section>
-            <section>
-              <h3>选择佩戴者</h3>
-              <div className="wearers">
-                {s.slots.map(
-                  (u, i) =>
-                    u && (
-                      <button
-                        key={u.uid}
-                        className={Number(detail) === u.uid ? 'active' : ''}
-                        disabled={!g || !!pair}
-                        onClick={() => {
-                          act((x) => equip(x, a, u.uid), 'deal')
-                          select(0)
-                          add(-1)
-                        }}
-                      >
-                        <Avatar u={u} />
-                        <span>
-                          {heroes[u.id].name}
-                          <em>
-                            {i < 5 ? '前线' : i < 11 ? '幕后' : '备战席'}　 {u.equip.length}/3
-                          </em>
-                        </span>
-                      </button>
-                    ),
-                )}
-              </div>
-            </section>
-          </div>
-        )}
       </div>
     </Dialog>
   )
@@ -730,7 +630,7 @@ function Lineup() {
   )
 }
 function Report() {
-  const { s, close } = useMatch(),
+  const { s, close, open } = useMatch(),
     b = s.b!,
     [index, set] = useState(-1)
   const damage = Object.entries(b.damage).sort((a, d) => d[1] - a[1])
@@ -739,6 +639,10 @@ function Report() {
       <div className="body">
         <section>
           <h3>伤害统计</h3>
+          <div className="reportLinks">
+            <button onClick={() => open('support')}>幕后贡献</button>
+            <button onClick={() => open('resist')}>死抗 {b.deaths} 次</button>
+          </div>
           {damage.map(([key, n]) => {
             const u = battleUnit(s, +key)
             if (!u) return null
@@ -780,6 +684,10 @@ function Report() {
 
 export function Panels() {
   const { panel: p, detail, s, close, home, open, savedToDisk } = useMatch()
+  if (p === 'support') return <SupportPanel />
+  if (p === 'resist') return <ResistancePanel />
+  if (p === 'bans') return <BanPanel />
+  if (p === 'drillPick') return <DrillPick />
   if (p === 'sanity') return <SanityInfo />
   if (p === 'pause') return <PauseMenu />
   if (p === 'files' || p === 'loadConfirm' || p === 'saveConfirm') return <SaveDesk />
@@ -818,6 +726,10 @@ export function Panels() {
     return (
       <Dialog title="牌库" en="Draw & Discard" close={close} cls="pilesView">
         <div className="body">
+          <p className="pileSummary">
+            手牌 {b.hand.length}　·　抽牌堆 {b.deck.length}　·　弃牌堆 {b.discard.length}
+            　　每名前线两种神秘术各 4 张，合成牌弃置时拆回原牌。
+          </p>
           {[b.deck, b.discard].map((list, i) => (
             <section key={i}>
               <h3>
@@ -845,14 +757,17 @@ export function Panels() {
             {edicts[s.edict][0]}
           </h3>
           <p>
-            {edicts[s.edict][1]}　{edictRule(s.difficulty)}。
+            {edicts[s.edict][1]}　{edictRule(s.difficulty)}。银钥 {s.b?.silver ?? s.silver ?? 0} /
+            100，未用部分带入下一战。
           </p>
           <hr />
           <h3>名人卡　·　{s.buffs.length} / 3</h3>
-          {!s.buffs.length && <p>在 1-4、3-2、4-2 开战前各有一次三选一的机会。</p>}
+          {!s.buffs.length && <p>在 1-4、3-2、4-2 开始备战时各有一次三选一的机会。</p>}
           {s.buffs.map((a) => (
             <article key={a}>
-              <img src={badge('档案', Number(a))} />
+              <b className={'bookGrade grade' + (a > 22 ? 3 : a > 10 ? 2 : 1)}>
+                {a > 22 ? '彩阶' : a > 10 ? '金阶' : '银阶'}
+              </b>
               <div>
                 <strong>{augments[a][0]}</strong>
                 <p>{augments[a][1]}</p>

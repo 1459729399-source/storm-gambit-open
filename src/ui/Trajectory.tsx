@@ -2,6 +2,8 @@ import { useImperativeHandle, useState, useMemo, type Ref } from 'react'
 import { ArrowLeftRight, Crosshair, X } from 'lucide-react'
 import { cardDrop, forecast } from '../engine/forecast'
 import { actors } from '../stage/layout'
+import { byUid, heroes } from '../engine/model'
+import { itemInfo } from '../engine/town'
 import { Avatar, Item } from './Parts'
 import { useMatch } from './state'
 import './trajectory.css'
@@ -17,6 +19,7 @@ export function DragLayer({ ref }: { ref: Ref<DragControl> }) {
   const { s } = useMatch()
   if (!point) return null
   const [tag, index] = point.tag.split(':')
+  if (tag === 'worn') return <GearGhost point={point} />
   if (tag === 'card') return <Trajectory point={point} index={+index} />
   return (
     <div className="dragGhost" style={{ left: point.x, top: point.y }}>
@@ -26,6 +29,43 @@ export function DragLayer({ ref }: { ref: Ref<DragControl> }) {
         <Item code={s.bag[+index]} />
       ) : null}
     </div>
+  )
+}
+
+function GearGhost({ point }: { point: Ghost }) {
+  const { s } = useMatch()
+  const [, from, index] = point.tag.split(':')
+  const code = byUid(s, +from)?.equip[+index]
+  if (!code) return null
+  const [kind, to, n] = (point.spot || '').split(':')
+  const u = kind === 'worn' ? byUid(s, +to) : kind === 'slot' ? s.slots[+to] : undefined
+  const swapped = u?.equip[+n]
+  const valid = u && u.uid !== +from
+  const hint =
+    kind === 'bag'
+      ? '卸回行囊'
+      : !valid
+        ? '拖至其他角色，或拖回行囊'
+        : swapped
+          ? '交换 · ' + itemInfo(swapped)[0]
+          : u.equip.length === 3
+            ? '装备已满 · 拖到装备上交换'
+            : '交给 ' + heroes[u.id].name
+  return (
+    <>
+      <div className="dragGhost transferGhost" style={{ left: point.x, top: point.y }}>
+        <Item code={code} />
+      </div>
+      <span
+        className="transferHint"
+        style={{
+          left: Math.min(1440, Math.max(160, point.x)),
+          top: point.y < 109 ? point.y + 55 : point.y - 99,
+        }}
+      >
+        {hint}
+      </span>
+    </>
   )
 }
 

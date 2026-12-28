@@ -10,7 +10,22 @@ import { cardDrop, applyDrop } from './engine/forecast'
 import { World } from './stage/World'
 import { Prep, Top } from './ui/Prep'
 import { GameContext, type UI } from './ui/state'
-import { newGame, move, equip, experience, refresh, sell, buy, discover } from './engine/town'
+import { newDrill } from './engine/drill'
+import {
+  newGame,
+  draft,
+  move,
+  equip,
+  transferGear,
+  unequip,
+  experience,
+  refresh,
+  sell,
+  buy,
+  discover,
+  canDeployBench,
+  deployBench,
+} from './engine/town'
 import { type Game, byUid, units, front } from './engine/model'
 import { Combat, start, ritualNeedsTarget } from './engine/battle'
 import { Panels } from './ui/Panels'
@@ -28,7 +43,7 @@ import {
 } from './engine/difficulty'
 import { loadRun, writeRun } from './engine/archive'
 import { readPoint, savePoint } from './engine/saves'
-const optKey = 'storm-gambit-open.history.0.7.1.settings'
+const optKey = 'storm-gambit-open.history.0.8.0.settings'
 function read<T>(name: string): T | undefined {
   try {
     return JSON.parse(localStorage.getItem(name) || 'null') || undefined
@@ -40,6 +55,8 @@ const { game: initial, notice: loadNotice } = loadRun()
 function App() {
   const [scale, setScale] = useState(() => Math.min(innerWidth / 1600, innerHeight / 900))
   const [s, setGame] = useState(() => initial ?? newGame())
+  const drill = useRef<{ before: Game; wasPlaying: boolean; formation: Game } | undefined>(undefined)
+  const training = !!drill.current
   const [saved, save] = useState(!!initial)
   const [savedToDisk, setSavedToDisk] = useState(!!initial)
   const [playing, setPlay] = useState(false)
@@ -48,6 +65,7 @@ function App() {
     return validClears(n) ? n : initialLadder
   })
   useEffect(() => {
+    if (drill.current) return
     const updated = creditRun(s, clears)
     if (updated === clears) return
     setClears(updated)
@@ -84,7 +102,8 @@ function App() {
     setDetail(id)
   }
   const close = () => {
-    if (panel === 'loadConfirm' || panel === 'saveConfirm') open('files')
+    if (panel === 'drillPick') open('unit', detail)
+    else if (panel === 'loadConfirm' || panel === 'saveConfirm') open('files')
     else if (panel === 'files' && playing) open('pause')
     else open('none')
   }
@@ -105,6 +124,7 @@ function App() {
   function persist(g: Game) {
     live.current = g
     setGame(g)
+    if (drill.current) return
     save(true)
     try {
       writeRun(g)
@@ -115,11 +135,11 @@ function App() {
     }
   }
   function startNew(edict: number, difficulty: Difficulty) {
-    if (!validDifficulty(difficulty) || !available(difficulty, clears)) return
+    if (drill.current || !validDifficulty(difficulty) || !available(difficulty, clears)) return
     enterRun(newGame(Date.now(), edict, difficulty))
   }
   function saveToSlot(slot: number, overwrite: boolean) {
-    if (!playing) return false
+    if (drill.current || !playing) return false
     try {
       savePoint(slot, live.current, overwrite)
       cue('deal')
@@ -129,11 +149,16 @@ function App() {
     }
   }
   function loadSlot(slot: number) {
+    if (drill.current) return false
     if (!slot) {
       if (!saved) return false
-      open('none')
-      setPlay(true)
-      cue('deal')
+      const current = structuredClone(live.current)
+      if (draft(current)) enterRun(current)
+      else {
+        open('none')
+        setPlay(true)
+        cue('deal')
+      }
       return true
     }
     const point = readPoint(slot)
@@ -142,6 +167,8 @@ function App() {
     return true
   }
   function enterRun(g: Game) {
+    // Older saves can be on a draft wave before the former start-battle prompt.
+    draft(g)
     stopCue()
     cancelDrag()
     clearTimeout(timer.current)
@@ -160,6 +187,19 @@ function App() {
     open('none')
     cue('deal')
   }
+  function train(index = 0) {
+    const now = live.current
+    const formation = newDrill(index, drill.current && now.level === 11 ? 11 : 10)
+    drill.current = {
+      before: drill.current?.before ?? now,
+      wasPlaying: drill.current?.wasPlaying ?? playing,
+      formation,
+    }
+    enterRun(formation)
+  }
+  function rearm() {
+    if (drill.current) enterRun(drill.current.formation)
+  }
   function home() {
     stopCue()
     clearTimeout(wait.current)
@@ -169,14 +209,25 @@ function App() {
     celebrate(undefined)
     hold(undefined)
     setAuto(false)
-    setPlay(false)
-    close()
+    if (drill.current) {
+      const { before, wasPlaying } = drill.current
+      drill.current = undefined
+      live.current = before
+      setGame(before)
+      setPlay(wasPlaying)
+      clearTimeout(timer.current)
+      notify('')
+      cancelDrag()
+      setSpeed(1)
+    } else setPlay(false)
+    open('none')
     emit(undefined)
   }
   function act(fn: (g: Game) => void, sound?: Cue) {
     const prev = live.current
     const g = structuredClone(prev)
     fn(g)
+    if (drill.current && prev.phase === 'prep' && g.phase === 'fight') drill.current.formation = prev
     if (sound) cue(sound)
     const raised = units(g, 0, 20).find((u) => u.stars > (byUid(prev, u.uid)?.stars || u.stars))
     if (g.phase === 'prep' && raised && !cfg.reduce) {
@@ -329,7 +380,10 @@ function App() {
   }
   function dropElement(e: React.PointerEvent) {
     const el = document.elementFromPoint(e.clientX, e.clientY)
-    const over = el?.closest<HTMLElement>('[data-spot]')
+    const equipment = drag.current?.tag.startsWith('worn:')
+    const over = el?.closest<HTMLElement>(
+      equipment ? '[data-spot]' : '[data-spot]:not(.wornGear):not(.cabinet)',
+    )
     if (over?.dataset.spot === 'play' && el?.closest('button,.commandBar,.auto')) return
     return over
   }
@@ -359,6 +413,20 @@ function App() {
     if (k === 'gear' && t === 'slot') {
       const u = s.slots[+j]
       if (u) act((g) => equip(g, +i, u.uid), 'deal')
+    }
+    if (k === 'worn') {
+      const [, , index, code] = d.tag.split(':')
+      const owner = byUid(s, +i)
+      if (!owner || owner.equip[+index] !== code) return
+      if (t === 'bag') {
+        act((g) => unequip(g, byUid(g, owner.uid)!, +index), 'deal')
+      } else {
+        const target = t === 'slot' ? s.slots[+j] : t === 'worn' ? byUid(s, +j) : undefined
+        if (!target || target.uid === owner.uid) return
+        const swap = t === 'worn' ? Number(dest.split(':')[2]) : undefined
+        act((g) => transferGear(g, owner.uid, +index, target.uid, swap), 'deal')
+      }
+      if (panel === 'unit') close()
     }
     if (k === 'card' && root.current) {
       const action = cardDrop(+i, dest, (e.clientY - root.current.getBoundingClientRect().top) / scale)
@@ -403,6 +471,7 @@ function App() {
       }
       if (e.code === 'Space') e.preventDefault()
       if (s.phase === 'prep') {
+        if (training && e.code !== 'Space') return
         const ticket = s.discoveries?.[0]
         if (ticket && /^Digit[1-3]$/.test(e.code)) {
           act((g) => discover(g, ticket.serial, +e.code.slice(-1) - 1), 'deal')
@@ -410,7 +479,7 @@ function App() {
         }
         if (e.code === 'KeyD') act((g) => refresh(g), 'deal')
         if (e.code === 'KeyF') act((g) => experience(g), 'coin')
-        if (e.code === 'Space') act(start, 'deal')
+        if (e.code === 'Space') act(canDeployBench(s) && !ticket ? deployBench : start, 'deal')
         if (e.code === 'KeyL')
           act((g) => {
             g.locked = !g.locked
@@ -439,6 +508,9 @@ function App() {
           b: {
             ...s.b,
             hp: prior.b.hp,
+            assists: prior.b.assists,
+            resist: prior.b.resist,
+            deaths: prior.b.deaths,
             max: prior.b.max,
             shield: prior.b.shield,
             enemies: prior.b.enemies,
@@ -453,6 +525,9 @@ function App() {
       : s
   const data: UI = {
     s: screen,
+    training,
+    train,
+    rearm,
     savedToDisk,
     playing,
     hasSave: saved,
@@ -493,7 +568,11 @@ function App() {
         onPointerUp={pointerEnd}
         onPointerMove={pointerMove}
         onPointerCancel={pointerEnd}
-        onLostPointerCapture={pointerEnd}
+        onLostPointerCapture={(e) => {
+          // Touch starts with implicit capture on the child. Its loss bubbles
+          // when the drag transfers capture to the game surface.
+          if (e.target === e.currentTarget) pointerEnd(e)
+        }}
         onClickCapture={(e) => {
           if (suppress.current && e.detail) {
             e.stopPropagation()
@@ -509,17 +588,10 @@ function App() {
             <After />
           </>
         ) : (
-          <Cover
-            game={saved ? s : undefined}
-            resume={() => {
-              setPlay(true)
-              cue('deal')
-            }}
-            open={open}
-          />
+          <Cover game={saved ? s : undefined} resume={() => loadSlot(0)} open={open} />
         )}
         <Tools cfg={cfg} prefs={prefs} open={open} inGame={playing} />
-        {panel !== 'none' && <Panels />}
+        {panel !== 'none' && !(panel === 'unit' && dragTag?.startsWith('worn:')) && <Panels />}
         {promotion && playing && s.phase === 'prep' && panel === 'none' && (
           <Ascension key={promotion.at} event={promotion} />
         )}

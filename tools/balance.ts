@@ -1,6 +1,7 @@
 import fs from 'node:fs'
 import { playRun } from '../tests/play-run'
-import { stages } from '../src/engine/model'
+import { activeRoster } from '../src/engine/bans'
+import { stages, roster } from '../src/engine/model'
 import { difficulties, defaultDifficulty, type Difficulty } from '../src/engine/difficulty'
 const count = Number(process.argv[2] || 300)
 if (!Number.isInteger(count) || count < 1 || count > 5000) throw new Error('Expected 1–5000 games')
@@ -23,12 +24,19 @@ function simulate(difficulty: Difficulty) {
     perfect: 0,
     averageSanity: 0,
     averageDiscoveries: 0,
+    averageExcluded: 0,
+    maxExcluded: 0,
+    clearWithBans: 0,
     battles: 0,
     chapters: stages.map((stage) => ({ stage, count: 0, avgTurns: 0, defeats: 0, bossDefeats: 0 })),
   }
   for (let n = 0; n < count; n++) {
     const game = playRun(start + n, undefined, difficulty)
+    const excluded = roster.length - activeRoster(game).length
+    data.averageExcluded += excluded
+    data.maxExcluded = Math.max(data.maxExcluded, excluded)
     if (game.phase === 'won') {
+      if (excluded) data.clearWithBans++
       data.wins++
       data.averageSanity += game.sanity
       if (game.wins === 25 && game.history.length === 25) data.perfect++
@@ -46,6 +54,7 @@ function simulate(difficulty: Difficulty) {
       }
     }
   }
+  data.averageExcluded = round(data.averageExcluded / count)
   data.averageSanity = round(data.averageSanity / (data.wins || 1))
   data.averageDiscoveries = round(data.averageDiscoveries / count)
   for (const ch of data.chapters) ch.avgTurns = round(ch.avgTurns / (ch.count || 1))

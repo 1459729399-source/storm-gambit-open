@@ -1,3 +1,4 @@
+import { deployedGame, clearSeeds, eyeLossSeed } from './boards'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
@@ -99,7 +100,7 @@ test('理智奖励 · 按本档上限的 80% 判断，结算后锁定，不随�
 test('05 档名人卡 · 第 1 次选秀任意位置的首次重随必为彩阶，读档后不会再次保底', () => {
   for (const { id } of difficulties)
     for (let index = 0; index < 3; index++) {
-      const s = newGame(3039 + index, 0, id)
+      const s = deployedGame(3039 + index, 0, id)
       s.wave = 4
       start(s)
       assert.equal(prismReroll(s), id >= 4)
@@ -113,12 +114,12 @@ test('05 档名人卡 · 第 1 次选秀任意位置的首次重随必为彩阶�
       assert.ok(restored.choices[next] <= 22)
       assert.equal(new Set(restored.choices).size, 3)
     }
-  const classic = newGame(912, 0, 10)
+  const classic = deployedGame(912, 0, 10)
   classic.progression = 'classic'
   classic.wave = 4
   start(classic)
   assert.equal(prismReroll(classic), false)
-  const later = newGame(912, 0, 19)
+  const later = deployedGame(912, 0, 19)
   later.wave = 12
   start(later)
   assert.equal(prismReroll(later), false)
@@ -137,9 +138,7 @@ test('09 档精英 · 前四章各增加一名援敌，旧档、首领和原有�
     }
 })
 test('20 档可通关，16 档风眼均可击破，只有补齐跳过的难度才能完成全奖杯', () => {
-  const seeds = [
-    1, 5, 7450, 1, 5, 7238, 5, 7303, 7207, 1, 7207, 7303, 7279, 7208, 7232, 7288, 7355, 7236, 7204, 5,
-  ]
+  const seeds = clearSeeds
   assert.equal(seeds.length, difficulties.length)
   let record = initialLadder
   const path = []
@@ -178,8 +177,8 @@ test('20 档可通关，16 档风眼均可击破，只有补齐跳过的难度�
 test('风眼 · 低档、旧弈局和没有胜利的局不得进入', () => {
   for (const [seed, id, classic] of [
     [1, 0, false],
-    [7238, 4, true],
-    [7450, 2, false],
+    [clearSeeds[4], 4, true],
+    [clearSeeds[2], 2, false],
   ] as const) {
     const s = playRun(seed, undefined, id)
     if (classic) s.progression = 'classic'
@@ -194,9 +193,9 @@ test('风眼 · 低档、旧弈局和没有胜利的局不得进入', () => {
   assert.equal(s.phase, 'prep')
 })
 for (const [seed, id, win] of [
-  [7238, 4, true],
-  [7209, 4, false],
-  [5, 19, true],
+  [clearSeeds[4], 4, true],
+  [eyeLossSeed, 4, false],
+  [clearSeeds[19], 19, true],
 ] as const) {
   test(
     '风眼 · ' + (id + 1) + ' 档' + (win ? '击破' : '失败') + '逐次重载，保留主线、无尽随机数及结算奖励',

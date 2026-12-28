@@ -120,7 +120,7 @@ export function chapterScene(wave: number) {
 }
 export function routeHint(wave: number) {
   if (bossAt(wave)) return chapterOf(wave).clue
-  if (draftWaves.includes(wave)) return '本波开战前将抽取 档案 名人卡，每个位置可单独重随一次。'
+  if (draftWaves.includes(wave)) return '进入本波备战时抽取 档案 名人卡，每个位置可单独重随一次。'
   if (wave % 5 === 1) return '赢得补给战后，可在装备散件、金币和角色复制器中任选一份。'
   if (wave % 5 === 4) return '胜利可选一件散件。下一波是时代首领，优先补强前线。'
   return '查看敌方开场意图，前线决定手牌，幕后提供被动与羁绊。'

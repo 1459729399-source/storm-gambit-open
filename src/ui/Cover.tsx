@@ -13,9 +13,11 @@ import {
   House,
   Hourglass,
   FolderOpen,
+  Users,
 } from 'lucide-react'
 import { useState, useEffect } from 'react'
 import { Dial, Seal, seq, type Panel } from './Parts'
+import { useMatch } from './state'
 import { stage, districts, type Game } from '../engine/model'
 import { rankName } from '../engine/difficulty'
 import { type Options } from '../audio'
@@ -31,6 +33,7 @@ export function Tools({
   open: (p: Panel) => void
   inGame: boolean
 }) {
+  const { training, home } = useMatch()
   const [full, set] = useState(!!document.fullscreenElement)
   useEffect(() => {
     const fn = () => set(!!document.fullscreenElement)
@@ -48,9 +51,9 @@ export function Tools({
       {inGame && (
         <button
           className="icon"
-          aria-label="返回主菜单"
-          title="保存并返回主菜单"
-          onClick={() => open('exit')}
+          aria-label={training ? '退出演练' : '返回主菜单'}
+          title={training ? '退出演练' : '保存并返回主菜单'}
+          onClick={() => (training ? home() : open('exit'))}
         >
           <House />
         </button>
@@ -103,6 +106,7 @@ export function Rain({ soft = false }: { soft?: boolean }) {
   )
 }
 export function Cover({ open, game, resume }: { open: (p: Panel) => void; game?: Game; resume: () => void }) {
+  const { train } = useMatch()
   return (
     <main className="cover">
       <div className="coverArt" />
@@ -166,9 +170,14 @@ export function Cover({ open, game, resume }: { open: (p: Panel) => void; game?:
             玩法指南
           </button>
         </div>
+        <button className="drillEntry" onClick={() => train()}>
+          <Users size={21} />
+          满编演练 <span>10 / 11 人</span>
+          <ChevronRight size={18} />
+        </button>
       </div>
       <footer className="coverFoot">
-        <span>STORM GAMBIT OPEN　/　V.0.7.1</span>
+        <span>STORM GAMBIT OPEN　/　V.0.8.0</span>
         <i />
         <span>伦敦　·　雨季</span>
         <b>ⅩⅨ</b>

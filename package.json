@@ -1,6 +1,6 @@
 {
   "name": "storm-gambit-open",
-  "version": "0.7.1",
+  "version": "0.8.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -42,7 +42,7 @@
     "vite": "8.4.6"
   },
   "license": "GPL-3.0-or-later",
-  "description": "暴雨弈局 · 历史开源构建 0.7.1 · 技能与卡牌",
+  "description": "暴雨弈局 · 历史开源构建 0.8.0 · 随机备战与合成",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/1459729399-source/storm-gambit-open.git"

@@ -27,7 +27,8 @@ import {
 } from '../engine/difficulty'
 import { heroes, face, units, stage, has } from '../engine/model'
 import { discover, canRecruit, defeatBase, defeatLoss } from '../engine/town'
-import { Dialog, Stars, Action, Mark, sortColor } from './Parts'
+import { OfferTraits } from './Bans'
+import { Dialog, Stars, Action, sortColor } from './Parts'
 import { useMatch } from './state'
 
 export function SanityInfo() {
@@ -190,6 +191,7 @@ export function DifficultyPicker({ value, select }: { value: Difficulty; select:
         </div>
         <p>
           首波敌人生命 ×{first.hp.toFixed(2)}　攻击 ×{first.attack.toFixed(2)}
+          {r.banCount > 0 && <span className="rankBan">　·　随机禁用 {r.banCount} 条羁绊</span>}
         </p>
         <p>
           {r.ward ? '精英和首领战初始护盾 ' + Math.round(r.ward * 100) + '%' : '敌方无初始护盾'}　·　
@@ -205,7 +207,26 @@ export function DifficultyPicker({ value, select }: { value: Difficulty; select:
 }
 
 export function PauseMenu() {
-  const { s, home, close, savedToDisk, open } = useMatch()
+  const { s, home, close, savedToDisk, open, training, train, rearm } = useMatch()
+  if (training)
+    return (
+      <Dialog title="演练暂停" en="Training" close={close} cls="pauseMenu">
+        <div className="body">
+          <p>本次演练不写入存档，不影响主线和难度解锁。</p>
+          <div className="actions">
+            <button className="ghost" onClick={home}>
+              退出演练
+            </button>
+            {s.b && (
+              <button className="ghost" onClick={rearm}>
+                重新布阵
+              </button>
+            )}
+            <Action onClick={close}>继续演练</Action>
+          </div>
+        </div>
+      </Dialog>
+    )
   return (
     <Dialog title="弈局暂停" en="Intermission" close={close} cls="pauseMenu">
       <div className="body">
@@ -219,6 +240,11 @@ export function PauseMenu() {
             ? '进度已保存。返回主菜单后，仍可从这里继续。'
             : '进度暂时保存在内存中，关闭客户端可能丢失最近的操作。'}
         </p>
+        {s.phase === 'prep' && (
+          <button className="pauseTraining" onClick={() => train()}>
+            满编演练　·　回到当前进度时保留阵容
+          </button>
+        )}
         <div className="actions">
           <button className="ghost" onClick={home}>
             <House size={18} />
@@ -278,14 +304,7 @@ export function DiscoveryTray() {
           >
             <img src={face(id)} alt="" />
             <kbd>{i + 1}</kbd>
-            <div className="offerTags">
-              {h.traits.slice(0, 2).map((t) => (
-                <span key={t}>
-                  <Mark trait={t} size={16} />
-                  {t}
-                </span>
-              ))}
-            </div>
+            <OfferTraits id={id} />
             {owns > 0 && <small className="pair">{owns >= 2 ? '可再碰' : '已有 1 张'}</small>}
             <div className="offerLabel">
               <b>{h.name}</b>

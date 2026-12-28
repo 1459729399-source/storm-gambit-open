@@ -7,7 +7,7 @@ export type SavePoint =
   { status: 'ready'; game: Game; at: number } | { status: 'damaged' | 'empty' | 'unavailable' }
 export function manualKey(slot: number) {
   if (!manualSlots.some((id) => id === slot)) throw new RangeError('无效的存档位')
-  return 'storm-gambit-open.history.0.7.1.slot.v1.' + slot
+  return 'storm-gambit-open.history.0.8.0.slot.v1.' + slot
 }
 const validStamp = (at: number) =>
   Number.isSafeInteger(at) && at > 0 && Number.isFinite(new Date(at).getTime())

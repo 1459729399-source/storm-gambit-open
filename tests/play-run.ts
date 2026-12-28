@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict'
 import { front, heroes, units, type Game } from '../src/engine/model'
+import { emblemBanned, traitBanned } from '../src/engine/bans'
 import { defaultDifficulty, type Difficulty } from '../src/engine/difficulty'
 import {
   newGame,
+  deployBench,
   move,
   combine,
   buy,
@@ -25,7 +27,9 @@ export function giftDecision(s: Game) {
       id,
       score:
         lineup.filter((u) => u.id === id && u.stars === 1).length * 10 +
-        heroes[id].traits.filter((t) => units(s).some((u) => heroes[u.id].traits.includes(t))).length,
+        heroes[id].traits.filter(
+          (t) => !traitBanned(s, t) && units(s).some((u) => heroes[u.id].traits.includes(t)),
+        ).length,
     }))
     .sort((a, b) => b.score - a.score)
   const best = ranks.find((r) => canRecruit(s, r.id))
@@ -53,6 +57,13 @@ function gifts(s: Game) {
     }
   }
 }
+export function canAutoCombine(s: Game) {
+  return (
+    s.bag.length >= 2 &&
+    /^[A-H]{2}$/.test(s.bag[0] + s.bag[1]) &&
+    !emblemBanned(s, s.bag.slice(0, 2).sort().join(''))
+  )
+}
 export function playRun(
   seed: number,
   modify?: (s: Game) => void,
@@ -60,7 +71,9 @@ export function playRun(
   edict = 0,
 ) {
   const s = newGame(seed, edict, difficulty)
-  while (s.phase === 'prep' && s.wave <= 25 && s.history.length < 60) {
+  deployBench(s)
+  while ((s.phase === 'prep' || s.phase === 'draft') && s.wave <= 25 && s.history.length < 60) {
+    if (s.phase === 'draft') choose(s, 0)
     gifts(s)
     const reserve = s.wave <= 4 ? 4 : 10
     for (let k = 0; k < 3 && s.gold >= reserve + 4 && s.level < 10; k++) experience(s)
@@ -86,12 +99,7 @@ export function playRun(
       }
       if (s.gold > reserve + 8 && r < 2) refresh(s)
     }
-    while (
-      s.bag.length >= 2 &&
-      s.bag[0].length === 1 &&
-      s.bag[1].length === 1 &&
-      /^[A-H]{2}$/.test(s.bag[0] + s.bag[1])
-    ) {
+    while (canAutoCombine(s)) {
       combine(s, 0, 1)
       if (Number(s.bag[0]?.length) === 2) {
         const u = front(s).find((v) => v.equip.length < 3)
@@ -99,11 +107,6 @@ export function playRun(
       }
     }
     start(s)
-    if ((s as Game).phase === 'draft') {
-      choose(s, 0)
-      gifts(s)
-      start(s)
-    }
     modify?.(s)
     let steps = 0
     while ((s as Game).phase === 'fight' && steps++ < 350) new Combat(s).auto()

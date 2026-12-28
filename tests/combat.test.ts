@@ -1,3 +1,4 @@
+import { knownBoard } from './boards'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { front, roster } from '../src/engine/model'
@@ -13,7 +14,7 @@ test('全量棋子与配方', () => {
   for (const h of roster) assert.equal(spells[h.id].length, 3)
 })
 test('拖拽交换、三合一保留装备、出售回收', () => {
-  const s = newGame(42)
+  const s = knownBoard(42)
   const id = s.slots[0]!.uid
   equip(s, 0, id)
   buy(s, 0)
@@ -30,12 +31,14 @@ test('拖拽交换、三合一保留装备、出售回收', () => {
   assert.deepEqual(s.bag, ['AC'])
 })
 test('手牌相邻合成返还银钥，合成的牌打出后还原两张基础牌', () => {
-  const s = newGame(42)
+  const s = knownBoard(42)
   start(s)
   const b = s.b!,
     c = new Combat(s),
     u = front(s)[0]
   b.deck = []
+  b.silver = 0
+  b.meter[u.uid] = 0
   b.hand = [c.card(u.uid, 0), c.card(u.uid, 1), c.card(u.uid, 0)]
   c.move(2, 1)
   assert.equal(b.ap, 2)
@@ -45,8 +48,8 @@ test('手牌相邻合成返还银钥，合成的牌打出后还原两张基础�
   assert.equal(b.discard.length, 2)
   assert.equal(b.meter[u.uid], 50)
 })
-test('后排只提供生命与羁绊，限制界域数', () => {
-  const s = newGame(42)
+test('后排提供生命与羁绊但不入牌库，限制界域数', () => {
+  const s = knownBoard(42)
   move(s, 2, 5)
   start(s)
   const b = s.b!

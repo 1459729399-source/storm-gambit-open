@@ -71,7 +71,10 @@ export function forecast(s: Game, index: number, drop: CardDrop | undefined) {
   if (shield > 0) deltas.push('护盾 +' + formatNum(shield))
   const count = targets.filter(Boolean).length
   const merges = (after.stats.merged || 0) - (b.stats.merged || 0)
-  if (move) deltas.unshift('移至第 ' + (drop.to + 1) + ' 位')
+  if (move)
+    deltas.unshift(
+      merges ? '移牌合卡' + (merges > 1 ? ' ×' + merges : '') : '移至第 ' + (drop.to + 1) + ' 位',
+    )
   else if (count > 1) deltas.unshift('影响 ' + count + ' 名敌人')
   else if (count === 1) deltas.unshift(b.enemies[targets.findIndex(Boolean)]?.name)
   else if (b.enemies[focus] && card.slot === -4) deltas.unshift(b.enemies[focus].name)
@@ -84,7 +87,12 @@ export function forecast(s: Game, index: number, drop: CardDrop | undefined) {
     else if (from.kind !== 1 && from.value * from.count > to.value * to.count)
       deltas.unshift('首领伤害 −' + formatNum(from.value * from.count - to.value * to.count))
   }
-  if (merges > 0) deltas.push(merges > 1 ? merges + ' 次合卡' : '相邻合卡')
+  if (!move && merges > 0) deltas.push(merges > 1 ? merges + ' 次合卡' : '相邻合卡')
+  if (move) {
+    const gain = Object.entries(after.meter).reduce((n, [key, v]) => n + v - (b.meter[+key] || 0), 0)
+    if (gain > 0) deltas.push('激情 +' + gain + '%')
+    if (after.silver > b.silver) deltas.push('银钥 +' + (after.silver - b.silver))
+  }
   deltas.push('算力 ' + b.ap + ' → ' + after.ap)
   return { name, text: deltas.join('　·　'), valid: true, targets }
 }

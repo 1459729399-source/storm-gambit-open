@@ -1,4 +1,5 @@
-import { badge } from '../data/labels'
+import { BattleSupport, ResistanceButton } from './Support'
+import { DrillResult } from './Drill'
 import { useHandMotion } from './handMotion'
 import { CastTitle } from '../stage/CastTitle'
 import type { Signal } from '../stage/timing'
@@ -39,6 +40,7 @@ import {
 import { actors } from '../stage/layout'
 import {
   cardName,
+  canMerge,
   cardInfo,
   cost,
   moveCost,
@@ -67,7 +69,7 @@ import { augments, fields, core } from '../data/rules'
 import { advance, choose, reroll, cash, radiant, itemInfo, tiers, prismReroll } from '../engine/town'
 import { spells } from '../data/spells'
 import { cardArt, skillArt } from '../data/skillArt'
-import { Action, Item, Mark, Stars, Dial, seq } from './Parts'
+import { Action, Item, Mark, SkillAttribute, Stars, Dial, seq } from './Parts'
 
 export function Incantation({ card: c, i, quiet = false }: { card: Card; i: number; quiet?: boolean }) {
   const { s, fight, setAuto, busy, drag } = useMatch()
@@ -87,6 +89,13 @@ export function Incantation({ card: c, i, quiet = false }: { card: Card; i: numb
           : p.all
             ? Wind
             : Swords
+  const dragged = drag?.startsWith('card:') ? b.hand[Number(drag.split(':')[1])] : undefined
+  const pair =
+    !quiet &&
+    !busy &&
+    (dragged
+      ? dragged.cid !== c.cid && canMerge(s, c, dragged)
+      : b.hand.some((other) => other.cid !== c.cid && canMerge(s, c, other)))
   const unpayable = b.ap < price
   const style = (
     { 岩: '#aa7349', 兽: '#963e39', 灵: '#835e91', 智: '#987e46', 星: '#486990', 木: '#497357' } as Record<
@@ -101,6 +110,7 @@ export function Incantation({ card: c, i, quiet = false }: { card: Card; i: numb
         c.rank +
         (b.fx.promoted?.includes(c.cid) && !quiet ? ' promoted' : '') +
         (c.slot >= 0 ? ' illustrated' : '') +
+        (pair ? ' pairable' : '') +
         (quiet ? ' quiet' : '') +
         (unpayable && !quiet ? ' unpaid' : '') +
         (!quiet && drag === 'card:' + i ? ' gripped' : '')
@@ -121,6 +131,7 @@ export function Incantation({ card: c, i, quiet = false }: { card: Card; i: numb
       }}
     >
       {!quiet && b.fx.promoted?.includes(c.cid) && <i className="shimmer" key={b.stats.merged || c.rank} />}
+      {pair && <span className="mergeTag">可合</span>}
       <div className="ink">
         <img src={cardArt(h.id, c.slot)} alt="" draggable={false} />
         <Stars n={c.rank} />
@@ -138,7 +149,7 @@ export function Incantation({ card: c, i, quiet = false }: { card: Card; i: numb
       {!quiet && !drag && (
         <span className="tooltip">
           <b>
-            {cardName(s, c)}　·　{c.rank} 阶
+            {cardName(s, c)}　·　{c.rank} 阶{p && <SkillAttribute spell={p} />}
           </b>
           <span>{cardInfo(s, c)}</span>
           {p?.power && (
@@ -147,6 +158,7 @@ export function Incantation({ card: c, i, quiet = false }: { card: Card; i: numb
               {h.damage}创伤
             </em>
           )}
+          {pair && <em>拖到另一张同阶牌合成 · 移牌合成额外获得 15 银钥</em>}
           <em>{unpayable ? '算力不足' : '点击打出，或拖向目标'}</em>
         </span>
       )}
@@ -208,7 +220,7 @@ function EnemyMarks() {
               </div>
               <div>
                 <span>
-                  <Mark trait={e.affinity} size={14} />
+                  <Mark trait={e.affinity} size={17} />
                   {e.hp} / {e.max}
                 </span>
                 <small>
@@ -271,21 +283,24 @@ function Resources() {
   const allies = actors(s).filter((a) => a.uid > 0)
   return (
     <>
-      <button className="teamHealth" onClick={() => open('lineup')}>
+      <div className="teamHealth">
         <div>
-          <Heart size={21} fill="#a9d5c5" color="#a9d5c5" />
-          <strong>{formatNum(b.hp)}</strong>
-          <em>/ {formatNum(b.max)}</em>
-          <span>
-            <Shield size={18} />
-            {formatNum(b.shield)}
-          </span>
-          <small>死抗 {Math.min(has(s, 31) ? 95 : 85, b.resist + (b.turnBuff.resist || 0))}%</small>
+          <button className="lifeReadout" aria-label="查看队伍" onClick={() => open('lineup')}>
+            <Heart size={21} fill="#a9d5c5" color="#a9d5c5" />
+            <strong>{formatNum(b.hp)}</strong>
+            <em>/ {formatNum(b.max)}</em>
+            <span>
+              <Shield size={18} />
+              {formatNum(b.shield)}
+            </span>
+          </button>
+          <ResistanceButton />
         </div>
         <div className="progress">
           <i style={{ width: (100 * b.hp) / b.max + '%' }} />
         </div>
-      </button>
+      </div>
+      <BattleSupport />
       {front(s).map((u, i) => {
         const a = allies[i],
           value = b.meter[u.uid] || 0,
@@ -325,6 +340,7 @@ function Resources() {
             }}
           >
             <span>
+              <Mark trait={heroes[u.id].affinity} size={16} />
               {aim === u.uid ? '选敌中' : ready ? (over ? '超限爆发' : '至终仪式') : name}
               <b>{main}%</b>
             </span>
@@ -377,7 +393,8 @@ function Resources() {
   )
 }
 export function Fight({ signal }: { signal?: Signal }) {
-  const { s, auto, setAuto, busy, fight, open, speed, setSpeed, drag, cfg, aim, chooseRitual } = useMatch(),
+  const { s, act, auto, setAuto, busy, fight, open, speed, setSpeed, drag, cfg, aim, chooseRitual } =
+      useMatch(),
     b = s.b!
   const { ref, flights } = useHandMotion(s, signal, cfg.reduce)
   const caster = aim !== undefined ? battleUnit(s, aim) : undefined
@@ -472,7 +489,11 @@ export function Fight({ signal }: { signal?: Signal }) {
                 fight((c) => c.command())
               } else open('buffs')
             }}
-            title={edicts[s.edict].join('　') + (cooling ? '　·　' + unlockAt + '，冷却期间照常充能' : '')}
+            title={
+              edicts[s.edict].join('　') +
+              '　银钥可跨波次保留' +
+              (cooling ? '　·　' + unlockAt + '，冷却期间照常充能' : '')
+            }
           >
             <Dial size={128} />
             {cooling ? <Hourglass size={28} /> : <KeyRound size={37} />}
@@ -483,6 +504,21 @@ export function Fight({ signal }: { signal?: Signal }) {
             </b>
           </button>
           <span>{edicts[s.edict][0]}</span>
+          <button
+            className="reserveKey"
+            disabled={s.phase !== 'fight'}
+            aria-pressed={!!s.reserveEdict}
+            aria-label="托管保留银钥"
+            title="未使用的银钥跨波次保留。开启后只由你手动释放律令。"
+            onClick={() =>
+              act((g) => {
+                g.reserveEdict = !g.reserveEdict
+              }, 'tick')
+            }
+          >
+            <i />
+            托管保留
+          </button>
           <button className="piles" onClick={() => open('deck')}>
             <Layers3 size={19} />抽 {b.deck.length}
             <i />弃 {b.discard.length}
@@ -512,21 +548,61 @@ export function Fight({ signal }: { signal?: Signal }) {
           >
             {busy ? '行动中' : '结束回合'}
           </Action>
-          <small>拖动移牌消耗 {moveCost(s)} 算力</small>
+          <small>{moveCost(s) ? '移牌 1 算力 · 可攒激情' : '免费移牌 · 合成获激情'}</small>
         </div>
       </div>
     </section>
   )
 }
+// Original rules for this game. The supplied psychube icons are not 档案 prints.
+const categories = [
+  '',
+  '利息',
+  '牌库',
+  '补给',
+  '商店',
+  '死抗',
+  '算力',
+  '银钥',
+  '移牌',
+  '复制',
+  '幕后',
+  '合成',
+  '激情',
+  '羁绊',
+  '商店',
+  '理智',
+  '序言',
+  '雨燕',
+  '伏安',
+  '塔守',
+  '合成',
+  '死抗',
+  '界域',
+  '等级',
+  '算力',
+  '前线',
+  '装备',
+  '羁绊',
+  '复制',
+  '利息',
+  '出牌',
+  '死抗',
+  '秘藏',
+]
 function Draft() {
   const { s, act } = useMatch()
   const [select, pick] = useState(-1)
   return (
     <div className="veil">
       <section className="draft">
-        <span className="latin">档案　/　CELEBRITY CARDS</span>
+        <span className="latin">档案　/　{stage(s.wave)}　·　备战开始</span>
         <h2>{select === -1 ? '选择一张名人卡' : '选择一件光明心相'}</h2>
-        {select < 0 && prismReroll(s) && <p className="prismOffer">本次选秀首次重随必出一张彩阶名人卡</p>}
+        {select < 0 && (
+          <p className={prismReroll(s) ? 'prismOffer' : 'draftNote'}>
+            {prismReroll(s) ? '本次选秀首次重随必出一张彩阶名人卡' : '收录后立即生效，可继续招募和调整阵容'}
+          </p>
+        )}
         {select < 0 ? (
           <div className="choiceList">
             {s.choices.map((id, i) => (
@@ -535,7 +611,7 @@ function Draft() {
                   <small>
                     {id > 22 ? '彩阶' : id > 10 ? '金阶' : '银阶'}　/　{String(id).padStart(2, '0')}
                   </small>
-                  <img src={badge('档案', Number(id))} />
+                  <span className="draftType">{categories[id]}</span>
                   <h3>{augments[id][0]}</h3>
                   <p>{augments[id][1]}</p>
                   <b>
@@ -617,7 +693,12 @@ function Reward() {
             <strong>+ {r.income}</strong>
           </div>
           <div className="summaryLine">
-            基础 +{r.base}　 利息 +{r.interest}　 连胜败 +{r.streak}　 奖励 +{r.bonus}
+            基础 +{r.base}　利息 +{r.interest}　{r.win ? '连胜' : '连败'} +{r.streak}
+            {!!r.bonus && (
+              <>
+                　{r.win ? '胜利' : '保险'} +{r.bonus}
+              </>
+            )}
           </div>
           {(!!r.drop.length || !r.choices) && (
             <div className="spoils">
@@ -627,7 +708,13 @@ function Reward() {
                   {itemInfo(g)[0]}
                 </span>
               ))}
-              {!r.drop.length && <span>本波无额外掉落</span>}
+              {!r.drop.length && (
+                <span className="payoutNote">
+                  {r.win && [2, 3].includes(s.wave % 5)
+                    ? '常规战 · 金币已入账　｜　' + stage(s.wave + 4 - (s.wave % 5)) + ' 精英战获胜可选散件'
+                    : '金币已入账' + (s.sanity ? '　·　银钥 ' + b.silver + ' 带至下一战' : '')}
+                </span>
+              )}
             </div>
           )}
           <PrizeChoice />
@@ -679,7 +766,8 @@ function EyeResult() {
   )
 }
 export function After() {
-  const { s, busy, home, act, open, clears, setAuto } = useMatch()
+  const { s, busy, home, act, open, clears, setAuto, training } = useMatch()
+  if (training && s.b && s.phase !== 'fight' && !busy) return <DrillResult />
   if (s.phase === 'draft') return <Draft />
   if (s.phase === 'reward' && !busy) return s.eyeOrigin ? <EyeResult /> : <Reward />
   if (s.phase !== 'won' && s.phase !== 'lost') return null

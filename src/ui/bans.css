@@ -1,0 +1,137 @@
+.banSummary {
+  position: absolute;
+  left: 330px;
+  top: 20px;
+  height: 61px;
+  max-width: 244px;
+  text-align: left;
+  line-height: 1.55;
+  border-left: 1px solid #e3c6a960;
+  background: linear-gradient(90deg, #151f20aa, transparent);
+  color: #e4d6be;
+  gap: 10px;
+  padding: 4px 14px;
+  font-size: 16px;
+  white-space: nowrap;
+}
+.banSummary svg:first-child,
+.banTraits,
+.rankBan {
+  color: #ebac97;
+}
+.banSummary:hover {
+  background: #162321c2;
+  color: #ffe6b1;
+}
+.dialog.banPanel {
+  width: 1120px;
+}
+.banPanel .body {
+  padding: 26px 34px 34px;
+}
+.banTraits {
+  display: flex;
+  gap: 32px;
+  font: 600 21px var(--serif);
+  letter-spacing: 1px;
+}
+.banTraits > span,
+.banGrid button {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+.banPanel p {
+  font: 17px/1.6 var(--ui);
+  color: #cdc8b9;
+  margin-top: 16px;
+}
+.banList {
+  max-height: 488px;
+  overflow: auto;
+  margin-top: 24px;
+  scrollbar-gutter: stable;
+}
+.banList section + section {
+  margin-top: 25px;
+}
+.banList h3 {
+  font: 600 21px var(--serif);
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  border-top: 1px solid var(--line);
+  padding: 16px 0 12px;
+}
+.banList h3 b {
+  font: 24px var(--roman);
+}
+.banList h3 small {
+  font: 15px var(--ui);
+  color: #b9bdaf;
+}
+.banList .outOfPool p {
+  margin-top: 2px;
+}
+.outOfPool h3 {
+  color: #efbcab;
+}
+.stillInPool h3 {
+  color: var(--teal);
+}
+.banGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.banGrid button {
+  justify-content: flex-start;
+  background: #070f124d;
+  text-align: left;
+  border: 1px solid transparent;
+  padding: 7px 10px;
+}
+.banGrid button:hover {
+  border-color: var(--gold);
+}
+.banGrid img {
+  width: 54px;
+  height: 54px;
+  object-fit: cover;
+  border: 1px solid #ead0a646;
+}
+.banGrid b {
+  font: 600 18px var(--serif);
+  letter-spacing: 1px;
+}
+.banGrid small {
+  display: flex;
+  font: 15px var(--ui);
+  color: #ccddcf;
+  gap: 10px;
+  margin-top: 4px;
+  white-space: nowrap;
+}
+.banGrid .bannedTrait,
+.offerTags span.bannedTrait,
+.hex span.bannedTrait,
+.bannedTrait {
+  color: #d1a396;
+  text-decoration: line-through;
+  text-decoration-color: #e4a18e;
+  text-decoration-thickness: 1px;
+}
+.outOfPool img,
+.recipe .bannedGear .object {
+  filter: grayscale(0.95);
+  opacity: 0.66;
+}
+.bagPanel .recipe .bannedGear {
+  color: #c99784;
+}
+.bagPanel .recipe .bannedGear > svg {
+  margin-left: auto;
+}
+.bagPanel .recipe .bannedGear:hover {
+  background: #0002;
+}

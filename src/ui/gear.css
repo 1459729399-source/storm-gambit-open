@@ -1,0 +1,234 @@
+.station .forgeCount {
+  color: #b9e1ce;
+  font-weight: 600;
+}
+.dialog.bagPanel {
+  width: 1460px;
+}
+.bagPanel .body {
+  padding: 18px 35px 26px;
+}
+.bagHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.bagHead > span {
+  color: #c7c6b1;
+  font-size: 16px;
+}
+.bagPanel .inventory {
+  grid-template-columns: 310px minmax(0, 1fr) 381px;
+  gap: 26px;
+  margin: 24px 0 0;
+  min-height: 514px;
+}
+.inventory > section {
+  min-width: 0;
+}
+.inventory > section h3 {
+  font: 600 22px var(--serif);
+  letter-spacing: 2px;
+  color: #ede6d6;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 35px;
+}
+.inventory .craftable h3 {
+  color: var(--gold);
+}
+.inventory .craftable h3 b {
+  font: 26px var(--roman);
+}
+.inventory > section > p {
+  font: 16px/1.5 var(--ui);
+  color: #b6b8a9;
+  margin: 7px 0 17px;
+}
+.bagItems {
+  margin: 0 0 17px;
+  gap: 9px;
+  max-height: 293px;
+  min-height: 66px;
+}
+.bagItems > span {
+  font: 16px/1.6 var(--ui);
+  color: #cecabd;
+}
+.bagItems .object {
+  width: 50px;
+  height: 50px;
+}
+.inventory article {
+  padding: 16px 12px;
+  gap: 13px;
+  align-items: flex-start;
+}
+.inventory article b {
+  font: 600 19px var(--serif);
+}
+.inventory article p {
+  font: 16px/1.6 var(--ui);
+  margin-top: 7px;
+}
+.inventory article > .object {
+  height: 54px;
+  width: 54px;
+  flex-shrink: 0;
+}
+.inventory .wearers {
+  margin-top: 0;
+  gap: 9px;
+  padding: 0 6px 0 0;
+  max-height: 448px;
+}
+.inventory .wearers button {
+  padding: 5px 7px;
+  gap: 9px;
+  min-height: 66px;
+}
+.inventory .wearers .avatar {
+  width: 49px;
+  height: 51px;
+  flex: none;
+}
+.inventory .wearers button > span {
+  white-space: nowrap;
+  font-size: 16px;
+}
+.inventory .wearers button:disabled {
+  opacity: 0.69;
+}
+.craftable {
+  border-inline: 1px solid var(--line);
+  padding: 0 21px;
+}
+.recipeScroll {
+  overflow: auto;
+  max-height: 448px;
+  scrollbar-gutter: stable;
+}
+.recipeRow {
+  background: #142324c9;
+  border-block-start: 1px solid #dddcb736;
+  padding: 15px 10px;
+}
+.recipeRow:hover {
+  background: #253435;
+}
+.recipeRow:first-child {
+  border-block-start: 1px solid var(--line);
+}
+.recipeMain {
+  display: grid;
+  grid-template-columns: 115px 55px 1fr auto;
+  gap: 12px;
+  align-items: center;
+  min-height: 65px;
+}
+.materials {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: #c6b899;
+}
+.materials .object {
+  width: 37px;
+  height: 37px;
+}
+.recipeMain > .object {
+  width: 55px;
+  height: 55px;
+  border-color: #dfc28cb3;
+}
+.recipeMain strong {
+  font: 600 19px var(--serif);
+  color: #edd1a0;
+}
+.recipeMain strong em {
+  font: 16px var(--roman);
+  color: #e8e1cd;
+  font-style: normal;
+}
+.recipeMain p {
+  margin: 6px 0 0;
+  color: #d4d9d2;
+  font: 15px/1.5 var(--ui);
+}
+.makeGear,
+.craftConfirm button {
+  height: 44px;
+  min-width: 79px;
+  letter-spacing: 1px;
+  font: 600 17px var(--serif);
+  padding-inline: 11px;
+  color: #211e14;
+  background: linear-gradient(106deg, #c5a36e, #edd8b1);
+}
+.makeGear:hover,
+.craftConfirm button:hover {
+  filter: brightness(1.12);
+}
+.withGear .makeGear {
+  color: var(--gold);
+  background: #d9ae5f0b;
+  font: 16px var(--ui);
+  border: 1px solid #d9ae5f77;
+}
+.makeGear:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+}
+.gearSources,
+.craftConfirm {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 15px;
+  line-height: 1.5;
+  color: #ced9cc;
+  margin-top: 12px;
+}
+.recipeRow:not(.withGear) .gearSources {
+  margin-top: 5px;
+  color: #b9bfaf;
+}
+.craftConfirm {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+  color: #f9dcac;
+}
+.craftConfirm button {
+  font-size: 16px;
+}
+.bagPanel .recipe {
+  max-height: 563px;
+  margin-top: 16px;
+  padding: 6px 0;
+}
+.bagPanel .recipe button {
+  height: 71px;
+  gap: 12px;
+  color: #ccc6ba;
+  border: 1px solid transparent;
+  padding-inline: 18px;
+}
+.bagPanel .recipe .possible {
+  border: 1px solid #bbdfcc6b;
+  background: #ace5cb0f;
+  color: #e2ebd8;
+}
+.recipe .possible > svg {
+  color: var(--teal);
+  margin-left: auto;
+}
+.recipe .possible:hover {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+.bagPanel .recipe span {
+  font-size: 17px;
+}

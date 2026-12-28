@@ -776,7 +776,7 @@ kbd {
   opacity: 0.36;
   z-index: -2;
 }
-.offer img {
+.offer > img {
   position: absolute;
   top: -6%;
   height: 190%;

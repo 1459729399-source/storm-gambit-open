@@ -9,6 +9,8 @@ function grow(record: Record<string, number>, key: string, amount: number) {
 }
 export function improvisation(c: Combat, count: number, crit = false) {
   const { t, b, s } = c
+  if (count > 0 && c.alive.length && c.support(3108))
+    c.assist(3108, '即兴咒语 · 增伤 ' + Math.round(30 * c.amp) + '%')
   const multiplier = (0.58 + (b.stats.improv || 0)) * (1 + 0.3 * c.support(3108)) * (crit ? 1.5 : 1)
   for (let i = 0; i < count && c.alive.length; i++) {
     const targets = t.启示 >= 6 ? c.alive : [pick(s, c.alive)]
@@ -300,7 +302,7 @@ export function onHit(c: Combat, u: Unit, e: Enemy, crit: boolean, kind: string)
   if (b.turnBuff.formula) c.raw(u, e, atk(s, u) * 0.36, '递推', '', false, true)
   if (b.stats.lake) c.poison(e, 2)
   if (e.gilded) grow(b.stats, 'melt', atk(s, u) * 0.5)
-  if (e.voltage && heroes[u.id].traits.includes('电能'))
+  if (e.voltage && heroes[u.id].traits.includes('电能') && !s.bans?.includes('电能'))
     c.raw(u, e, atk(s, u) * 0.18 * e.voltage, '感电', '', false, true)
   if (crit && u.id === 3004 && kind === '术法') c.hit(u, e, 0.95, '追击')
 }

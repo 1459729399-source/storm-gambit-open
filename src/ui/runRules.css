@@ -146,6 +146,7 @@
   color: var(--teal);
   font-size: 15px;
 }
+.draftNote,
 .prismOffer {
   font-size: 19px;
   color: var(--gold);

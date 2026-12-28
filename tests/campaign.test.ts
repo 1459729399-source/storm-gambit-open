@@ -1,3 +1,4 @@
+import { deployedGame, clearSeeds, retrySeed } from './boards'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { decodeSave } from '../src/engine/archive'
@@ -7,10 +8,10 @@ import { bossAt, chapterScene, draftWaves, pickPrize, tactic } from '../src/engi
 import { encounter, intent, openingIntent } from '../src/engine/encounter'
 import { forecast } from '../src/engine/forecast'
 import { type Game, front } from '../src/engine/model'
-import { advance, newGame, settle } from '../src/engine/town'
+import { advance, settle } from '../src/engine/town'
 
 function fight(wave: number) {
-  const s = newGame(75)
+  const s = deployedGame(75)
   s.wave = wave
   s.flags['draft' + wave] = 1
   start(s)
@@ -195,10 +196,10 @@ test('战败、普通波和旧版在途存档不会重复产生战利品', () =>
   restore(saved)
 })
 for (const [seed, level] of [
-  [1, 0],
-  [80, 5],
-  [7236, 10],
-  [5, 19],
+  [clearSeeds[0], 0],
+  [clearSeeds[5], 5],
+  [retrySeed, 10],
+  [clearSeeds[19], 19],
 ] as const)
   test('主线续玩 · 第 ' + (level + 1) + ' 档每步重载与连续运行的目标、行动、随机数及结算一致', (t) => {
     let actions = 0

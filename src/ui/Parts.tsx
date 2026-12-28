@@ -1,11 +1,10 @@
-import { badge, media } from '../data/labels'
+import { badge, media, hasMedia } from '../data/labels'
 import type { ReactNode } from 'react'
 import {
   X,
   ArrowRight,
   Orbit,
   Swords,
-  HeartPulse,
   Zap,
   Ban,
   Flame,
@@ -17,19 +16,19 @@ import {
   ArrowUpFromLine,
   PackageOpen,
   Sparkle,
-  Star,
-  Flower2,
-  Gem,
-  Eye,
-  Brain,
   Feather,
   Coins,
 } from 'lucide-react'
 import { face, heroes, type Unit } from '../engine/model'
 import { itemInfo } from '../engine/town'
+import type { Spell } from '../data/spells'
 import { emblems } from '../data/rules'
 export type Panel =
   | 'pause'
+  | 'bans'
+  | 'drillPick'
+  | 'support'
+  | 'resist'
   | 'files'
   | 'loadConfirm'
   | 'saveConfirm'
@@ -108,7 +107,60 @@ export function Seal({ size = 44 }: { size?: number }) {
     </svg>
   )
 }
+// File order follows the six Career icons in the supplied UI set.
+const affinities: Record<string, number> = { 岩: 1, 星: 2, 木: 3, 兽: 4, 灵: 5, 智: 6 }
+export function AffinitySeal({ id }: { id: number }) {
+  return (
+    <img
+      className="affinitySeal"
+      src={media('affinity/seal-' + affinities[heroes[id].affinity] + '.png', () =>
+        badge(heroes[id].affinity, id, 'mark'),
+      )}
+      alt=""
+      draggable={false}
+    />
+  )
+}
+// The supplied Attribute strips label spell effects, not character stats.
+function actionLabel(p: Spell) {
+  if (p.heal && p.power) return [11, '复合'] as const
+  if (p.heal || p.regen) return [6, '治疗'] as const
+  if (p.counter) return [5, '反击'] as const
+  if (p.weak || p.expose || p.poison || p.frail) return [3, '减益'] as const
+  if (p.power) return [1, '攻击'] as const
+  return [4, '增益'] as const
+}
+export function SkillAttribute({ spell }: { spell: Spell }) {
+  const [n, label] = actionLabel(spell)
+  if (!hasMedia('affinity/action-' + n + '.png'))
+    return (
+      <i role="img" aria-label={label}>
+        {label}
+      </i>
+    )
+  return (
+    <i
+      className="skillAttribute"
+      role="img"
+      aria-label={label}
+      title={label}
+      style={{ backgroundImage: 'url(./affinity/action-' + n + '.png)' }}
+    />
+  )
+}
 export function Mark({ trait, size = 22 }: { trait: string; size?: number }) {
+  if (affinities[trait])
+    return (
+      <img
+        className="affinity"
+        width={size}
+        height={size}
+        src={media('affinity/' + affinities[trait] + '.png', () => badge(trait, 0, 'mark'))}
+        alt=""
+        title={trait + '系灵感'}
+        draggable={false}
+      />
+    )
   const Icon =
     (
       {
@@ -124,12 +176,6 @@ export function Mark({ trait, size = 22 }: { trait: string; size?: number }) {
         缄默: Ban,
         重塑秘藏: PackageOpen,
         机械升华: Swords,
-        木: Flower2,
-        星: Star,
-        岩: Gem,
-        兽: HeartPulse,
-        智: Brain,
-        灵: Eye,
       } as Record<string, typeof Zap>
     )[trait] || Sparkle
   return <Icon size={size} strokeWidth={1.6} />

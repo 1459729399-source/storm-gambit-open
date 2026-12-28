@@ -364,7 +364,7 @@
   color: var(--gold);
   animation: turn 175s linear infinite;
 }
-.portrait img {
+.portrait img:not(.affinitySeal) {
   height: 96%;
   width: 120%;
   object-fit: contain;
@@ -968,12 +968,46 @@
   background: radial-gradient(ellipse at top, #435453, #261f28 78%);
   border-color: #bcdecc;
 }
-.choice img {
-  width: 140px;
-  height: 140px;
-  object-fit: contain;
-  filter: drop-shadow(0 0 9px #0006);
+.draftType {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin: 15px 0;
+  color: #ecf5f2;
+  letter-spacing: 5px;
+  font: 600 31px var(--serif);
 }
+.draftType::before,
+.draftType::after {
+  content: '';
+  height: 1px;
+  width: 25px;
+  background: currentColor;
+  opacity: 0.5;
+}
+.choice > button:first-child {
+  height: 398px;
+}
+.choice.prism .draftType {
+  color: #bdebdc;
+}
+.choice.gilded .draftType {
+  color: #fae1b1;
+}
+.bookGrade {
+  padding: 15px 10px;
+  white-space: nowrap;
+  color: #c2d6e0;
+  border-block: 1px solid currentColor;
+}
+.grade2 {
+  color: var(--gold);
+}
+.grade3 {
+  color: #b4e4d6;
+}
+
 .choice strong,
 .choice b {
   color: var(--gold);

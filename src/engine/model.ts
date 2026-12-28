@@ -14,7 +14,15 @@ export const preview = (id: number, stars = 1) =>
   media('art/' + rig(id, stars) + '.webp', () => badge(heroes[id]?.name || '敌', id, 'piece', stars))
 
 export type Unit = { uid: number; id: number; stars: number; equip: string[] }
-export type Card = { cid: number; uid: number; slot: number; rank: number; base: number[]; off: number }
+export type Card = {
+  cid: number
+  uid: number
+  slot: number
+  rank: number
+  base: number[]
+  owners?: number[]
+  off: number
+}
 export type Enemy = {
   // Missing on ordinary enemies and fights saved before the campaign update.
   cycle?: number
@@ -48,7 +56,15 @@ export type Volley = {
   kind: 'spark' | 'spore' | 'pursuit' | 'ember' | 'starlight' | 'burn'
   count: number
 }
+export type Assist = {
+  turn: number
+  text: string
+  healing: number
+  shield: number
+  prevented: number
+}
 export type FX = {
+  assists?: number[]
   spent?: number
   combined?: Record<number, number>
   volleys?: Volley[]
@@ -64,6 +80,7 @@ export type FX = {
   events: { target: number; value: string; color: string }[]
 }
 export type Battle = {
+  assists?: Record<number, Assist>
   deployment?: Record<number, Unit>
   arrivals?: number[]
   turn: number
@@ -121,6 +138,8 @@ export type Game = {
   version: 1
   difficulty?: Difficulty
   progression?: 'classic' | 'ladder'
+  // Absent on old saves and ranks without bans. Drawn once, before recruiting.
+  bans?: string[]
   // Present only during an optional post-victory encounter.
   eyeOrigin?: Game
   discoveries?: Discovery[]
@@ -143,6 +162,8 @@ export type Game = {
   choices: number[]
   rerolled: boolean[]
   edict: number
+  silver?: number
+  reserveEdict?: boolean
   b?: Battle
   reward?: Reward
   vault: number

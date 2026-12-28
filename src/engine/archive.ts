@@ -1,9 +1,10 @@
 import { art, battleUnit, heroes, type Game, type Unit } from './model'
 import { validDifficulty, rulesFor, legacyRanks } from './difficulty'
 import { bossAt } from './campaign'
-import { gear, augments } from '../data/rules'
+import { heroBanned, emblemBanned, augmentBanned } from './bans'
+import { gear, augments, traits } from '../data/rules'
 
-export const saveKey = 'storm-gambit-open.history.0.7.1.run.v1'
+export const saveKey = 'storm-gambit-open.history.0.8.0.run.v1'
 export const recoveryKey = saveKey + '.previous'
 
 type Shelf = Pick<Storage, 'getItem' | 'setItem'>
@@ -37,6 +38,8 @@ export function decodeSave(raw: string | null): Game | undefined {
       !Number.isInteger(s.level) ||
       s.level < 3 ||
       s.level > 11 ||
+      (s.silver !== undefined && (!Number.isInteger(s.silver) || s.silver < 0 || s.silver > 100)) ||
+      (s.reserveEdict !== undefined && typeof s.reserveEdict !== 'boolean') ||
       ![0, 1, 2, 3].includes(s.edict)
     )
       return
@@ -68,6 +71,15 @@ export function decodeSave(raw: string | null): Game | undefined {
     if (
       s.difficulty !== undefined &&
       (!validDifficulty(s.difficulty) || s.sanity < 0 || s.sanity > rulesFor(s).sanity)
+    )
+      return
+    if (
+      s.bans !== undefined &&
+      (s.progression !== 'ladder' ||
+        !Array.isArray(s.bans) ||
+        s.bans.length !== rulesFor(s).banCount ||
+        new Set(s.bans).size !== s.bans.length ||
+        s.bans.some((t) => typeof t !== 'string' || !Object.hasOwn(traits, t)))
     )
       return
     if (!s.flags || typeof s.flags !== 'object' || Array.isArray(s.flags)) return
@@ -108,6 +120,7 @@ export function decodeSave(raw: string | null): Game | undefined {
         !origin.reward?.win ||
         origin.progression !== 'ladder' ||
         origin.difficulty !== s.difficulty ||
+        origin.bans?.join('/') !== s.bans?.join('/') ||
         origin.sanity !== s.sanity ||
         origin.flags.finishSanity !== finishSanity ||
         finishSanity === undefined ||
@@ -129,12 +142,15 @@ export function decodeSave(raw: string | null): Game | undefined {
             offer.serial > 0 &&
             offer.serial === s.flags.discoveries - s.discoveries!.length + 1 + i &&
             !!heroes[offer.from] &&
+            !heroBanned(s, offer.from) &&
             [2, 3].includes(offer.stars) &&
             [2, 3, 4, 5].includes(offer.cost) &&
             Array.isArray(offer.options) &&
             offer.options.length === 3 &&
             new Set(offer.options).size === 3 &&
-            offer.options.every((id) => Number.isInteger(id) && heroes[id]?.cost === offer.cost),
+            offer.options.every(
+              (id) => Number.isInteger(id) && heroes[id]?.cost === offer.cost && !heroBanned(s, id),
+            ),
         )
       )
         return
@@ -170,6 +186,14 @@ export function decodeSave(raw: string | null): Game | undefined {
     )
       return
     if (s.phase === 'draft' && (s.choices.length !== 3 || !s.choices.every(allowed))) return
+    if (
+      s.bans?.length &&
+      (s.slots.some((u) => u && (heroBanned(s, u.id) || u.equip.some((code) => emblemBanned(s, code)))) ||
+        s.shop.some((id) => id && heroBanned(s, id)) ||
+        s.bag.some((code) => emblemBanned(s, code)) ||
+        s.buffs.concat(s.choices).some((id) => augmentBanned(s, id)))
+    )
+      return
     if (s.phase === 'prep' || s.phase === 'draft') return s.b ? undefined : s
     const b = s.b
     if (
@@ -225,7 +249,12 @@ export function decodeSave(raw: string | null): Game | undefined {
         if (
           !u ||
           !validUnit(u) ||
+          heroBanned(s, u.id) ||
           !Array.isArray(c.base) ||
+          (c.owners !== undefined &&
+            (!Array.isArray(c.owners) ||
+              c.owners.length !== c.base.length ||
+              c.owners.some((uid) => !Number.isInteger(uid) || battleUnit(s, uid)?.id !== u.id))) ||
           ![1, 2, 3].includes(c.rank) ||
           !Number.isInteger(c.slot) ||
           c.slot < -8 ||

@@ -8,6 +8,9 @@ import type { Combat } from '../engine/battle'
 export type Settings = { cfg: Options; prefs: (v: Partial<Options>) => void }
 export type UI = Settings & {
   s: Game
+  training: boolean
+  train: (preset?: number) => void
+  rearm: () => void
   savedToDisk: boolean
   playing: boolean
   hasSave: boolean
