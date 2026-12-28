@@ -1,0 +1,95 @@
+.dragGhost *,
+.trajectory,
+.trajectory * {
+  pointer-events: none !important;
+}
+.trajectory {
+  position: absolute;
+  inset: 0;
+  z-index: 89;
+  color: #ffe09a;
+}
+.trajectory.invalid {
+  color: #e4ab90;
+}
+.trajectory.moving {
+  color: #c6eee6;
+}
+.trajectory > svg:first-child {
+  position: absolute;
+  inset: 0;
+  fill: none;
+  filter: drop-shadow(0 0 5px #f7c25d90);
+}
+.trajectory > .lucide {
+  position: absolute;
+  translate: -50% -50%;
+}
+.pathLight {
+  animation: aimFlow 1.8s linear infinite;
+}
+.reticle {
+  animation: turn 6s linear infinite;
+}
+@keyframes aimFlow {
+  to {
+    stroke-dashoffset: -145;
+  }
+}
+.aimCaption,
+.predict {
+  position: absolute;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  letter-spacing: 1px;
+  border-block: 1px solid currentColor;
+  text-shadow: 0 2px 3px #0008;
+  background: linear-gradient(90deg, transparent, #111c1bf5 12%, #111c1bf5 88%, transparent);
+  white-space: nowrap;
+}
+.aimCaption {
+  bottom: 265px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 8px 84px;
+  gap: 21px;
+  font-size: 18px;
+  min-height: 48px;
+  animation: fade 0.12s;
+}
+.aimCaption b {
+  font: 600 21px var(--serif);
+  padding-right: 21px;
+  color: var(--paper);
+  border-right: 1px solid var(--line);
+}
+.predict {
+  transform: translate(-50%, -100%);
+  color: #ffe7b1;
+  font: 600 18px var(--serif);
+  padding: 7px 19px;
+  min-width: 118px;
+  animation: fade 0.12s;
+  background-color: #311d16a8;
+  border-color: #d3b37b94;
+}
+.handCard.gripped {
+  transform: translateY(-10px);
+  box-shadow: 0 0 22px #f2bd69ad;
+  filter: brightness(0.87);
+}
+.fight.aiming .handCard.over {
+  transform: translateY(-8px);
+  filter: brightness(1.2);
+}
+.fight.aiming .target.chosen:not(.over) .targetMarker {
+  display: none;
+}
+.fight.aiming .target.over .targetMarker {
+  display: none;
+}
+.fight.aiming .target.over .enemyInfo {
+  filter: brightness(1.2);
+  border-bottom: 1px solid #f4e9af;
+}

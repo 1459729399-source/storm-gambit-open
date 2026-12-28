@@ -1,0 +1,27 @@
+import { createContext, useContext } from 'react'
+import { type Game } from '../engine/model'
+import type { Options, Cue } from '../audio'
+import type { Panel } from './Parts'
+import type { Combat } from '../engine/battle'
+
+export type Settings = { cfg: Options; prefs: (v: Partial<Options>) => void }
+export type UI = Settings & {
+  s: Game
+  savedToDisk: boolean
+  act: (fn: (game: Game) => void, sound?: Cue) => void
+  fight: (run: (c: Combat) => void) => void
+  open: (p: Panel, id?: number | string) => void
+  panel: Panel
+  detail: string | number
+  close: () => void
+  auto: boolean
+  setAuto: (x: boolean) => void
+  speed: number
+  setSpeed: (n: number) => void
+  startNew: (edict: number) => void
+  home: () => void
+  busy: boolean
+  drag?: string
+}
+export const GameContext = createContext<UI>(null!)
+export const useMatch = () => useContext(GameContext)

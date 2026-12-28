@@ -1,0 +1,401 @@
+import { plan, type Signal } from './stage/timing'
+import { createRoot } from 'react-dom/client'
+import { useState, useEffect, useRef } from 'react'
+import { defaults, unlock, cue, mix, playCue, stopCue, type Options, type Cue } from './audio'
+import { Ascension, type Promotion } from './ui/Ascension'
+import { Cover, Tools } from './ui/Cover'
+import type { Panel } from './ui/Parts'
+import { DragLayer, type DragControl } from './ui/Trajectory'
+import { cardDrop, applyDrop } from './engine/forecast'
+import { World } from './stage/World'
+import { Prep, Top } from './ui/Prep'
+import { GameContext, type UI } from './ui/state'
+import { newGame, move, equip, experience, refresh, sell, buy } from './engine/town'
+import { type Game, byUid, units } from './engine/model'
+import { Combat, start } from './engine/battle'
+import { Panels } from './ui/Panels'
+import { Fight, After } from './ui/Fight'
+import './style.css'
+
+import { loadRun, writeRun } from './engine/archive'
+const optKey = 'storm-gambit-open.history.0.3.0.settings'
+function read<T>(name: string): T | undefined {
+  try {
+    return JSON.parse(localStorage.getItem(name) || 'null') || undefined
+  } catch {
+    return undefined
+  }
+}
+const { game: initial, notice: loadNotice } = loadRun()
+function App() {
+  const [scale, setScale] = useState(() => Math.min(innerWidth / 1600, innerHeight / 900))
+  const [s, setGame] = useState(() => initial ?? newGame())
+  const [saved, save] = useState(!!initial)
+  const [savedToDisk, setSavedToDisk] = useState(!!initial)
+  const [playing, setPlay] = useState(false)
+  const [panel, setPanel] = useState<Panel>('none'),
+    [detail, setDetail] = useState<string | number>(-1)
+  const [assembled, ready] = useState(false)
+  const [auto, setAuto] = useState(false),
+    [speed, setSpeed] = useState(1),
+    [busy, lock] = useState(false)
+  const [cfg, setCfg] = useState<Options>(() => ({ ...defaults, ...read<Partial<Options>>(optKey) }))
+  const [toast, notify] = useState(''),
+    [signal, emit] = useState<Signal>()
+  const [promotion, celebrate] = useState<Promotion>()
+  const promotionTimer = useRef(0)
+  const [prior, hold] = useState<Game>()
+  const impactTimer = useRef(0)
+  const [dragTag, setDragTag] = useState<string>()
+  const dragLayer = useRef<DragControl>(null)
+  const root = useRef<HTMLDivElement>(null)
+  const live = useRef(s),
+    wait = useRef(0),
+    timer = useRef(0),
+    pending = useRef(false)
+  const open = (p: Panel, id: string | number = -1) => {
+    setPanel(p)
+    setDetail(id)
+  }
+  const close = () => open('none')
+  function show(text: string) {
+    notify(text)
+    clearTimeout(timer.current)
+    timer.current = window.setTimeout(() => notify(''), 1900)
+  }
+  useEffect(() => {
+    if (loadNotice) show(loadNotice)
+    return () => {
+      clearTimeout(timer.current)
+      clearTimeout(impactTimer.current)
+      clearTimeout(wait.current)
+      clearTimeout(promotionTimer.current)
+    }
+  }, [])
+  function persist(g: Game) {
+    live.current = g
+    setGame(g)
+    save(true)
+    try {
+      writeRun(g)
+      setSavedToDisk(true)
+    } catch {
+      setSavedToDisk(false)
+      show('存档空间不足，本次进度暂未保存')
+    }
+  }
+  function startNew(edict: number) {
+    stopCue()
+    celebrate(undefined)
+    setAuto(false)
+    setSpeed(1)
+    lock(false)
+    pending.current = false
+    clearTimeout(wait.current)
+    clearTimeout(impactTimer.current)
+    hold(undefined)
+    emit(undefined)
+    persist(newGame(Date.now(), edict))
+    setPlay(true)
+    close()
+    cue('deal')
+  }
+  function home() {
+    stopCue()
+    clearTimeout(wait.current)
+    lock(false)
+    pending.current = false
+    clearTimeout(impactTimer.current)
+    celebrate(undefined)
+    hold(undefined)
+    setAuto(false)
+    setPlay(false)
+    close()
+    emit(undefined)
+  }
+  function act(fn: (g: Game) => void, sound?: Cue) {
+    const prev = live.current
+    const g = structuredClone(prev)
+    fn(g)
+    if (sound) cue(sound)
+    const raised = units(g, 0, 20).find((u) => u.stars > (byUid(prev, u.uid)?.stars || u.stars))
+    if (g.phase === 'prep' && raised && !cfg.reduce) {
+      const at = performance.now()
+      cue('merge')
+      if (raised.stars === 3) cue('bell', 0.09)
+      celebrate({ u: raised, at })
+      clearTimeout(promotionTimer.current)
+      promotionTimer.current = window.setTimeout(() => celebrate(undefined), raised.stars === 3 ? 2050 : 1180)
+    } else if (g.notice !== prev.notice) {
+      show(g.message)
+      if (g.message.includes('洞悉') || g.message.includes('合成成功')) cue('merge')
+    }
+    if (prev.phase !== g.phase) {
+      emit(undefined)
+      if (g.phase !== 'prep') celebrate(undefined)
+    }
+    persist(g)
+  }
+  const opening = s.phase === 'fight' && !!s.b?.arrivals?.length
+  function fight(fn: (c: Combat) => void, awaken = false) {
+    if (pending.current || live.current.phase !== 'fight' || (!awaken && live.current.b?.arrivals?.length))
+      return
+    const g = structuredClone(live.current)
+    const fx = g.b!.fx
+    const n = g.b!.stats.merged || 0
+    fn(new Combat(g))
+    if (g.notice !== live.current.notice) show(g.message)
+    if (fx === g.b!.fx && g.phase === 'fight') return
+    const effect = g.b!.fx
+    const signal = plan(g, effect, speed, cfg.reduce, cfg.natural)
+    const seconds = signal.span / speed,
+      contact = signal.hit / speed
+    hold(live.current)
+    clearTimeout(impactTimer.current)
+    impactTimer.current = window.setTimeout(() => hold(undefined), Math.round(contact * 1000))
+    pending.current = true
+    lock(true)
+    clearTimeout(wait.current)
+    wait.current = window.setTimeout(() => {
+      pending.current = false
+      lock(false)
+      emit(undefined)
+      if (g.phase === 'reward') cue(g.reward?.win ? 'win' : 'loss')
+    }, seconds * 1000)
+    emit(signal)
+    playCue(signal, (g.b!.stats.merged || 0) > n)
+    persist(g)
+  }
+  useEffect(() => {
+    if (!opening || !playing || busy || panel !== 'none') return
+    const handle = setTimeout(() => fight((c) => c.awaken(), true), assembled ? 450 / speed : 2600)
+    return () => clearTimeout(handle)
+  }, [playing, s, assembled, opening, speed, panel, busy])
+  useEffect(() => {
+    if (!playing || s.phase !== 'fight' || busy || opening || panel !== 'none' || !auto) return
+    const handle = setTimeout(() => fight((c) => c.auto()), 260 / speed)
+    return () => clearTimeout(handle)
+  }, [playing, s, auto, speed, panel, busy])
+  useEffect(() => {
+    mix(cfg, playing && (s.phase === 'fight' || (s.phase === 'reward' && busy)), playing ? s.wave : 1)
+    try {
+      localStorage.setItem(optKey, JSON.stringify(cfg))
+    } catch {}
+  }, [cfg, playing, s.phase, s.wave, busy])
+  useEffect(() => {
+    const resize = () => setScale(Math.min(innerWidth / 1600, innerHeight / 900))
+    resize()
+    window.addEventListener('resize', resize)
+    return () => window.removeEventListener('resize', resize)
+  }, [])
+  const drag = useRef<{ tag: string; x: number; y: number; pointer: number; started: boolean } | undefined>(
+    undefined,
+  )
+  const suppress = useRef(false)
+  const pointerStart = (e: React.PointerEvent) => {
+    if (!e.isPrimary) return
+    unlock()
+    suppress.current = false
+    const el = e.target as HTMLElement
+    const tag = el.closest<HTMLElement>('[data-source]')?.dataset.source
+    if (el.closest('button') && !el.closest('.offer,.handCard,.action,.entry')) cue('tick')
+    if (!tag || e.button !== 0 || el.closest('button:disabled')) return
+    if (tag.startsWith('card:')) {
+      if (busy || opening || s.phase !== 'fight') return
+      setAuto(false)
+    }
+    drag.current = { tag, x: e.clientX, y: e.clientY, pointer: e.pointerId, started: false }
+  }
+  function pointerMove(e: React.PointerEvent) {
+    const d = drag.current
+    if (!d || !root.current || d.pointer !== e.pointerId) return
+    if (!d.started && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 7) return
+    if (!d.started) {
+      d.started = true
+      root.current.setPointerCapture(e.pointerId)
+      setDragTag(d.tag)
+    }
+    const rect = root.current.getBoundingClientRect()
+    const over = dropElement(e)
+    const previous = root.current.querySelector('.over')
+    if (previous !== over) {
+      previous?.classList.remove('over')
+      over?.classList.add('over')
+    }
+    dragLayer.current?.({
+      x: (e.clientX - rect.left) / scale,
+      y: (e.clientY - rect.top) / scale,
+      fromX: (d.x - rect.left) / scale,
+      fromY: (d.y - rect.top) / scale,
+      tag: d.tag,
+      spot: over?.dataset.spot,
+    })
+  }
+  function dropElement(e: React.PointerEvent) {
+    const el = document.elementFromPoint(e.clientX, e.clientY)
+    const over = el?.closest<HTMLElement>('[data-spot]')
+    if (over?.dataset.spot === 'play' && el?.closest('button,.commandBar,.auto')) return
+    return over
+  }
+  function cancelDrag() {
+    const d = drag.current
+    drag.current = undefined
+    if (!d?.started) return
+    suppress.current = true
+    root.current?.querySelector('.over')?.classList.remove('over')
+    dragLayer.current?.()
+    setDragTag(undefined)
+  }
+  useEffect(() => {
+    window.addEventListener('blur', cancelDrag)
+    return () => window.removeEventListener('blur', cancelDrag)
+  }, [])
+  function pointerEnd(e: React.PointerEvent) {
+    const d = drag.current
+    if (!d || d.pointer !== e.pointerId) return
+    const dest = dropElement(e)?.dataset.spot
+    cancelDrag()
+    if (!d.started || e.type !== 'pointerup' || !dest || dest === d.tag) return
+    const [k, i] = d.tag.split(':'),
+      [t, j] = dest.split(':')
+    if (k === 'slot' && t === 'sell') act((g) => sell(g, +i), 'coin')
+    if (k === 'slot' && t === 'slot') act((g) => move(g, +i, +j), 'deal')
+    if (k === 'gear' && t === 'slot') {
+      const u = s.slots[+j]
+      if (u) act((g) => equip(g, +i, u.uid), 'deal')
+    }
+    if (k === 'card' && root.current) {
+      const action = cardDrop(+i, dest, (e.clientY - root.current.getBoundingClientRect().top) / scale)
+      if (action) fight((c) => applyDrop(c, +i, action))
+    }
+  }
+  useEffect(() => {
+    const fn = (e: KeyboardEvent) => {
+      if (e.repeat || e.ctrlKey || e.altKey || e.metaKey || e.target instanceof HTMLInputElement) return
+      unlock()
+      if (drag.current) {
+        if (e.code === 'Escape') cancelDrag()
+        return
+      }
+      if (e.code === 'Escape') {
+        if (panel !== 'none') close()
+        else if (playing) open('settings')
+        return
+      }
+      if (!playing || panel !== 'none') return
+      if (e.code === 'Space') e.preventDefault()
+      if (s.phase === 'prep') {
+        if (e.code === 'KeyD') act((g) => refresh(g), 'deal')
+        if (e.code === 'KeyF') act((g) => experience(g), 'coin')
+        if (e.code === 'Space') act(start, 'deal')
+        if (e.code === 'KeyL')
+          act((g) => {
+            g.locked = !g.locked
+          })
+        if (/^Digit[1-5]$/.test(e.code)) act((g) => buy(g, +e.code.slice(-1) - 1), 'coin')
+      } else if (s.phase === 'fight') {
+        if (e.code === 'KeyA') setAuto(!auto)
+        if (e.code === 'Space') {
+          setAuto(false)
+          fight((c) => c.end())
+        }
+        if (/^Digit[1-8]$/.test(e.code)) {
+          setAuto(false)
+          fight((c) => c.play(+e.code.slice(-1) - 1))
+        }
+      }
+    }
+    window.addEventListener('keydown', fn)
+    return () => window.removeEventListener('keydown', fn)
+  })
+  const prefs = (patch: Partial<Options>) => setCfg({ ...cfg, ...patch })
+  const screen: Game =
+    prior?.b && s.b
+      ? {
+          ...s,
+          b: {
+            ...s.b,
+            hp: prior.b.hp,
+            max: prior.b.max,
+            shield: prior.b.shield,
+            enemies: prior.b.enemies,
+            target: prior.b.target,
+            meter: prior.b.meter,
+            domains: prior.b.domains,
+            silver: prior.b.silver,
+            turn: prior.b.turn,
+          },
+        }
+      : s
+  const data: UI = {
+    s: screen,
+    savedToDisk,
+    act,
+    fight,
+    open,
+    panel,
+    detail,
+    close,
+    auto,
+    setAuto,
+    speed,
+    setSpeed,
+    startNew,
+    home,
+    busy: busy || opening,
+    cfg,
+    prefs,
+    drag: dragTag,
+  }
+  return (
+    <GameContext.Provider value={data}>
+      <div
+        ref={root}
+        className={'game ' + (playing ? 'play ' : '') + (cfg.reduce ? 'reduced' : '')}
+        style={{ transform: 'translate(-50%,-50%) scale(' + scale + ')' }}
+        onContextMenu={(e) => e.preventDefault()}
+        onPointerDownCapture={pointerStart}
+        onPointerUp={pointerEnd}
+        onPointerMove={pointerMove}
+        onPointerCancel={pointerEnd}
+        onLostPointerCapture={pointerEnd}
+        onClickCapture={(e) => {
+          if (suppress.current && e.detail) {
+            e.stopPropagation()
+            suppress.current = false
+          }
+        }}
+      >
+        {playing ? (
+          <>
+            <World s={screen} onReady={ready} speed={speed} reduced={cfg.reduce} signal={signal} />
+            <Top />
+            {s.b ? <Fight signal={signal} /> : <Prep />}
+            <After />
+          </>
+        ) : (
+          <Cover
+            game={saved ? s : undefined}
+            resume={() => {
+              setPlay(true)
+              cue('deal')
+            }}
+            open={open}
+          />
+        )}
+        <Tools cfg={cfg} prefs={prefs} open={open} inGame={playing} />
+        {panel !== 'none' && <Panels />}
+        {promotion && playing && s.phase === 'prep' && panel === 'none' && (
+          <Ascension key={promotion.at} event={promotion} />
+        )}
+        {toast && (
+          <div className="toast" role="status" key={toast}>
+            {toast}
+          </div>
+        )}
+        <DragLayer ref={dragLayer} />
+      </div>
+    </GameContext.Provider>
+  )
+}
+createRoot(document.getElementById('root')!).render(<App />)
