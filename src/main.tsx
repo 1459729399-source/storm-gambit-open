@@ -1,7 +1,7 @@
 import { plan, type Signal } from './stage/timing'
 import { createRoot } from 'react-dom/client'
 import { useState, useEffect, useRef } from 'react'
-import { defaults, unlock, cue, mix, playCue, stopCue, type Options, type Cue } from './audio'
+import { defaults, unlock, cue, mix, playCue, stopCue, aimVoice, type Options, type Cue } from './audio'
 import { Ascension, type Promotion } from './ui/Ascension'
 import { Cover, Tools } from './ui/Cover'
 import type { Panel } from './ui/Parts'
@@ -11,15 +11,16 @@ import { World } from './stage/World'
 import { Prep, Top } from './ui/Prep'
 import { GameContext, type UI } from './ui/state'
 import { newGame, move, equip, experience, refresh, sell, buy, discover } from './engine/town'
-import { type Game, byUid, units } from './engine/model'
-import { Combat, start } from './engine/battle'
+import { type Game, byUid, units, front } from './engine/model'
+import { Combat, start, ritualNeedsTarget } from './engine/battle'
 import { Panels } from './ui/Panels'
 import { Fight, After } from './ui/Fight'
 import './style.css'
 
 import { available, earned, standardClears, type Difficulty, validDifficulty } from './engine/difficulty'
 import { loadRun, writeRun } from './engine/archive'
-const optKey = 'storm-gambit-open.history.0.6.0.settings'
+import { readPoint, savePoint } from './engine/saves'
+const optKey = 'storm-gambit-open.history.0.6.1.settings'
 function read<T>(name: string): T | undefined {
   try {
     return JSON.parse(localStorage.getItem(name) || 'null') || undefined
@@ -54,6 +55,7 @@ function App() {
   const [panel, setPanel] = useState<Panel>('none'),
     [detail, setDetail] = useState<string | number>(-1)
   const [assembled, ready] = useState(false)
+  const [aim, setAim] = useState<number>()
   const [auto, setAuto] = useState(false),
     [speed, setSpeed] = useState(1),
     [busy, lock] = useState(false)
@@ -72,10 +74,15 @@ function App() {
     timer = useRef(0),
     pending = useRef(false)
   const open = (p: Panel, id: string | number = -1) => {
+    if (aim !== undefined) chooseRitual()
     setPanel(p)
     setDetail(id)
   }
-  const close = () => open('none')
+  const close = () => {
+    if (panel === 'loadConfirm' || panel === 'saveConfirm') open('files')
+    else if (panel === 'files' && playing) open('pause')
+    else open('none')
+  }
   function show(text: string) {
     notify(text)
     clearTimeout(timer.current)
@@ -104,7 +111,36 @@ function App() {
   }
   function startNew(edict: number, difficulty: Difficulty) {
     if (!validDifficulty(difficulty) || !available(difficulty, clears)) return
+    enterRun(newGame(Date.now(), edict, difficulty))
+  }
+  function saveToSlot(slot: number, overwrite: boolean) {
+    if (!playing) return false
+    try {
+      savePoint(slot, live.current, overwrite)
+      cue('deal')
+      return true
+    } catch {
+      return false
+    }
+  }
+  function loadSlot(slot: number) {
+    if (!slot) {
+      if (!saved) return false
+      open('none')
+      setPlay(true)
+      cue('deal')
+      return true
+    }
+    const point = readPoint(slot)
+    if (point.status !== 'ready') return false
+    enterRun(point.game)
+    return true
+  }
+  function enterRun(g: Game) {
     stopCue()
+    cancelDrag()
+    clearTimeout(timer.current)
+    notify('')
     celebrate(undefined)
     setAuto(false)
     setSpeed(1)
@@ -114,9 +150,9 @@ function App() {
     clearTimeout(impactTimer.current)
     hold(undefined)
     emit(undefined)
-    persist(newGame(Date.now(), edict, difficulty))
+    persist(g)
     setPlay(true)
-    close()
+    open('none')
     cue('deal')
   }
   function home() {
@@ -157,10 +193,36 @@ function App() {
       }
       emit(undefined)
       if (g.phase !== 'prep') celebrate(undefined)
+      else stopCue()
     }
     persist(g)
   }
   const opening = s.phase === 'fight' && !!s.b?.arrivals?.length
+  function chooseRitual(uid?: number) {
+    if (uid === undefined || uid === aim) {
+      setAim(undefined)
+      aimVoice()
+      return
+    }
+    const current = live.current
+    if (current.phase !== 'fight' || opening || pending.current || panel !== 'none') return
+    const unit = front(current).find((u) => u.uid === uid)
+    if (!unit || !(current.b!.meter[uid] >= 100)) return
+    setAuto(false)
+    if (ritualNeedsTarget(unit)) {
+      setAim(uid)
+      aimVoice(unit.id)
+    } else {
+      setAim(undefined)
+      fight((c) => c.ritual(uid))
+    }
+  }
+  function confirmRitual(index: number) {
+    const target = live.current.b?.enemies[index]
+    if (aim === undefined || pending.current || !target || target.hp <= 0) return
+    setAim(undefined)
+    fight((c) => c.ritual(aim, index))
+  }
   function fight(fn: (c: Combat) => void, awaken = false) {
     if (pending.current || live.current.phase !== 'fight' || (!awaken && live.current.b?.arrivals?.length))
       return
@@ -230,7 +292,7 @@ function App() {
     if (el.closest('button') && !el.closest('.offer,.handCard,.action,.entry')) cue('tick')
     if (!tag || e.button !== 0 || el.closest('button:disabled')) return
     if (tag.startsWith('card:')) {
-      if (busy || opening || s.phase !== 'fight') return
+      if (aim !== undefined || busy || opening || s.phase !== 'fight') return
       setAuto(false)
     }
     drag.current = { tag, x: e.clientX, y: e.clientY, pointer: e.pointerId, started: false }
@@ -313,6 +375,16 @@ function App() {
         if (e.code === 'Escape') cancelDrag()
         return
       }
+      if (aim !== undefined) {
+        if (e.code === 'Escape') {
+          e.preventDefault()
+          chooseRitual()
+        } else if (/^(Digit|Numpad)[1-9]$/.test(e.code)) {
+          e.preventDefault()
+          confirmRitual(Number(e.code.slice(-1)) - 1)
+        } else if (e.code === 'Space') e.preventDefault()
+        return
+      }
       if (e.code === 'Escape') {
         e.preventDefault()
         if (panel !== 'none') close()
@@ -369,6 +441,7 @@ function App() {
             meter: prior.b.meter,
             domains: prior.b.domains,
             silver: prior.b.silver,
+            nextEdict: prior.b.nextEdict,
             turn: prior.b.turn,
           },
         }
@@ -376,9 +449,16 @@ function App() {
   const data: UI = {
     s: screen,
     savedToDisk,
+    playing,
+    hasSave: saved,
+    saveToSlot,
+    loadSlot,
     clears,
     act,
     fight,
+    aim,
+    chooseRitual,
+    confirmRitual,
     open,
     panel,
     detail,
@@ -400,7 +480,10 @@ function App() {
         ref={root}
         className={'game ' + (playing ? 'play ' : '') + (cfg.reduce ? 'reduced' : '')}
         style={{ transform: 'translate(-50%,-50%) scale(' + scale + ')' }}
-        onContextMenu={(e) => e.preventDefault()}
+        onContextMenu={(e) => {
+          e.preventDefault()
+          if (aim !== undefined) chooseRitual()
+        }}
         onPointerDownCapture={pointerStart}
         onPointerUp={pointerEnd}
         onPointerMove={pointerMove}

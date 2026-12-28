@@ -15,7 +15,7 @@ import {
   choose,
   cash,
 } from '../src/engine/town'
-import { start, Combat } from '../src/engine/battle'
+import { start, Combat, canCommand, edictWait } from '../src/engine/battle'
 import { heroes, units, type Game } from '../src/engine/model'
 import { decodeSave } from '../src/engine/archive'
 import {
@@ -283,6 +283,60 @@ test('难度 · 严格回合上限、首领战失利须重试、最终战全档�
     }
   }
 })
+test('律令间隔 · 手动与自动共享窗口，保留冷却中的充能与存档，跨战重置', () => {
+  for (const difficulty of [0, 1, 2, 3] as const) {
+    for (const law of [0, 1, 2, 3]) {
+      let s = newGame(714, law, difficulty)
+      start(s)
+      let combat = new Combat(s)
+      const interval = [0, 2, 3, 4][difficulty]
+      combat.b.silver = 100
+      assert.ok(canCommand(combat.b))
+      combat.command()
+      assert.equal(edictWait(combat.b), interval)
+      combat.key(100)
+      assert.equal(combat.b.silver, 100)
+      assert.equal(canCommand(combat.b), interval === 0)
+      for (const foe of combat.b.enemies) foe.atk = 1
+      for (let remaining = interval; remaining > 0; remaining--) {
+        s = reload(s)
+        combat = new Combat(s)
+        assert.equal(edictWait(combat.b), remaining)
+        const previous = structuredClone(s)
+        combat.command()
+        assert.deepEqual(s, previous)
+        const automation = new Combat(structuredClone(s))
+        automation.auto()
+        assert.equal(automation.b.silver, 100)
+        assert.equal(automation.b.nextEdict, combat.b.nextEdict)
+        combat.end()
+        assert.equal(s.phase, 'fight')
+        assert.equal(combat.b.silver, 100)
+      }
+      assert.ok(canCommand(combat.b))
+      combat.command()
+      assert.equal(edictWait(combat.b), interval)
+      assert.ok(combat.b.silver < 100)
+      settle(s, true)
+      advance(s)
+      start(s)
+      assert.equal(edictWait(s.b!), 0)
+      assert.equal(s.b!.nextEdict, undefined)
+    }
+  }
+})
+
+test('旧版没有律令计时的战斗可继续，非法冷却日期不会覆盖有效存档', () => {
+  const s = newGame(974, 1, 2)
+  start(s)
+  s.b!.silver = 100
+  assert.equal(canCommand(reload(s).b!), true)
+  s.b!.nextEdict = s.b!.turn + 99
+  assert.equal(decodeSave(JSON.stringify(s)), undefined)
+  s.b!.nextEdict = 1.1
+  assert.equal(decodeSave(JSON.stringify(s)), undefined)
+})
+
 test('配乐 · 五种场景、首次序奏、循环点与重返续播', () => {
   assert.deepEqual(
     [

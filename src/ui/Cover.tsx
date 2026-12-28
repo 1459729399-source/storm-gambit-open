@@ -12,6 +12,7 @@ import {
   Minimize,
   House,
   Hourglass,
+  FolderOpen,
 } from 'lucide-react'
 import { useState, useEffect } from 'react'
 import { Dial, Seal, seq, type Panel } from './Parts'
@@ -38,6 +39,12 @@ export function Tools({
   }, [])
   return (
     <nav className="tools">
+      {!inGame && (
+        <button className="fileEntry" onClick={() => open('files')}>
+          <FolderOpen size={19} />
+          读取存档
+        </button>
+      )}
       {inGame && (
         <button
           className="icon"
@@ -155,7 +162,7 @@ export function Cover({ open, game, resume }: { open: (p: Panel) => void; game?:
         </div>
       </div>
       <footer className="coverFoot">
-        <span>STORM GAMBIT OPEN　/　V.0.6.0</span>
+        <span>STORM GAMBIT OPEN　/　V.0.6.1</span>
         <i />
         <span>伦敦　·　雨季</span>
         <b>ⅩⅨ</b>

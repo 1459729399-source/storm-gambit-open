@@ -62,7 +62,7 @@ export function Theater({ id, stars, change, skin, back }: Props) {
     pick(index)
     show(mark)
     lock(true)
-    playCue(mark)
+    playCue(mark, false, true)
     wait.current = window.setTimeout(
       () => {
         lock(false)

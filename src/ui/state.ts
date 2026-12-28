@@ -9,12 +9,19 @@ export type Settings = { cfg: Options; prefs: (v: Partial<Options>) => void }
 export type UI = Settings & {
   s: Game
   savedToDisk: boolean
+  playing: boolean
+  hasSave: boolean
+  saveToSlot: (slot: number, overwrite: boolean) => boolean
+  loadSlot: (slot: number) => boolean
   act: (fn: (game: Game) => void, sound?: Cue) => void
   fight: (run: (c: Combat) => void) => void
   open: (p: Panel, id?: number | string) => void
   panel: Panel
   detail: string | number
   close: () => void
+  aim?: number
+  chooseRitual: (uid?: number) => void
+  confirmRitual: (index: number) => void
   auto: boolean
   setAuto: (x: boolean) => void
   speed: number

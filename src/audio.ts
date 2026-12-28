@@ -1,9 +1,11 @@
-import { hasMedia, hasSound } from './data/labels'
+import { hasSound, hasMedia } from './data/labels'
+import { BattleVoice } from './stage/voice'
 import { score, positionAt, themeFor, type Theme } from './stage/music'
 import type { Signal } from './stage/timing'
 export type Options = {
   music: number
   sound: number
+  voice: number
   rain: number
   mute: boolean
   reduce: boolean
@@ -11,7 +13,8 @@ export type Options = {
 }
 export const defaults: Options = {
   music: 48,
-  sound: 62,
+  sound: 52,
+  voice: 90,
   rain: 52,
   mute: false,
   natural: false,
@@ -31,9 +34,11 @@ type Loop = {
   retire?: number
   sources: Set<AudioBufferSourceNode>
 }
+let speech: BattleVoice | undefined
 let ctx: AudioContext | undefined,
   options = defaults,
   master: DynamicsCompressorNode | undefined,
+  backing: GainNode | undefined,
   orchestra: GainNode | undefined,
   effects: GainNode | undefined
 const buffers = new Map<Track, Promise<AudioBuffer>>()
@@ -120,10 +125,10 @@ function background(k: Stem): k is Ambience {
   return k === 'rain' || k === 'auditorium' || k === 'clockroom'
 }
 function playStem(key: Stem) {
-  if (!hasMedia('sounds/' + key + '.mp3') || loops.has(key) || !ctx || !master || !orchestra) return
+  if (!hasMedia('sounds/' + key + '.mp3') || loops.has(key) || !ctx || !backing || !orchestra) return
   const volume = ctx.createGain()
   volume.gain.value = 0
-  volume.connect(background(key) ? master : orchestra)
+  volume.connect(background(key) ? backing : orchestra)
   const bus: Loop = { volume, at: 0, sources: new Set() }
   loops.set(key, bus)
   void decode(key)
@@ -156,11 +161,22 @@ export function unlock() {
     master.attack.value = 0.002
     master.release.value = 0.13
     master.connect(ctx.destination)
+    // Keep voice clear across action changes, even when a line outlasts its animation.
+    const mixBus = ctx.createGain()
+    mixBus.connect(master)
+    backing = mixBus
     orchestra = ctx.createGain()
-    orchestra.connect(master)
+    orchestra.connect(mixBus)
     effects = ctx.createGain()
-    effects.connect(master)
-    for (const key of Object.keys(trims) as Cue[]) void decode(key).catch(console.warn)
+    effects.connect(mixBus)
+    speech = new BattleVoice(ctx, master, (level) => {
+      const gain = mixBus.gain
+      const now = mixBus.context.currentTime
+      gain.cancelAndHoldAtTime(now)
+      gain.setTargetAtTime(1 - level * 0.42, now, level ? 0.035 : 0.25)
+    })
+    for (const key of Object.keys(trims) as Cue[])
+      if (hasMedia('sounds/' + key + '.mp3')) void decode(key).catch(console.warn)
     mix(options, fighting, waveNumber, inGame)
   } catch (err) {
     console.warn('无法启用音频', err)
@@ -173,7 +189,8 @@ export function mix(cfg: Options, battle: boolean, wave = 1, playing = true) {
   waveNumber = wave
   if (!ctx || !effects) return
   const current = ctx.currentTime
-  if (cfg.mute || !cfg.sound) stopCue()
+  if (cfg.mute || !cfg.sound) stopEffects()
+  speech?.level(cfg.mute ? 0 : cfg.voice)
   effects.gain.setTargetAtTime(cfg.mute ? 0 : cfg.sound / 100, current, 0.015)
   const theme = themeFor(playing, battle, wave)
   const weather: Stem = (['rain', 'rain', 'auditorium', 'clockroom', 'rain'] as const)[
@@ -223,7 +240,15 @@ type Group = {
   end: number
 }
 let active: Group | undefined
+export function aimVoice(id?: number) {
+  if (id) speech?.speak(id, 3)
+  else speech?.stop(true)
+}
 export function stopCue() {
+  speech?.stop()
+  stopEffects()
+}
+function stopEffects() {
   if (!ctx || !active) return
   const { bus, voices, end } = active
   active = undefined
@@ -239,9 +264,13 @@ export function stopCue() {
 
 // All hits, including late decodes, use a single Web Audio clock. Clamp
 // the tail of a cue group at high speeds so the next turn is intelligible.
-export function playCue(signal: Signal, merged = false) {
-  stopCue()
-  if (!ctx || !effects || options.mute || !options.sound) return
+export function playCue(signal: Signal, merged = false, preview = false) {
+  stopEffects()
+  if (!ctx || !effects || options.mute) return
+  const dialogue = signal.big ? 2 : signal.card
+  const voiced = dialogue !== undefined && speech?.speak(signal.hero, dialogue, signal.speed, preview)
+  // A combined voice and effect cue can opt out of the second layer.
+  if (!options.sound || (voiced && signal.hero === 3006 && signal.big)) return
   const ac = ctx
   const now = ac.currentTime
   const bus = ac.createGain()
@@ -252,7 +281,9 @@ export function playCue(signal: Signal, merged = false) {
   const group = { bus, voices, end }
   active = group
   bus.connect(effects)
-  bus.gain.setValueAtTime(1, fade)
+  const volume = voiced ? 1 - (0.69 * options.voice) / 100 : 1
+  bus.gain.value = volume
+  bus.gain.setValueAtTime(volume, fade)
   bus.gain.linearRampToValueAtTime(0, end)
   for (const { key, at, offset, gain, pan } of soundtrack(signal, merged)) {
     void decode(key)

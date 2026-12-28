@@ -11,6 +11,7 @@ export const difficulties = [
     recovery: 8,
     interest: 5,
     turns: 35,
+    edictInterval: 0,
     ward: 0,
   },
   {
@@ -23,6 +24,7 @@ export const difficulties = [
     recovery: 5,
     interest: 5,
     turns: 25,
+    edictInterval: 2,
     ward: 0,
   },
   {
@@ -35,6 +37,7 @@ export const difficulties = [
     recovery: 3,
     interest: 4,
     turns: 20,
+    edictInterval: 3,
     ward: 0.06,
   },
   {
@@ -47,6 +50,7 @@ export const difficulties = [
     recovery: 0,
     interest: 3,
     turns: 12,
+    edictInterval: 4,
     ward: 0.1,
   },
 ] as const
@@ -63,7 +67,7 @@ export function bossGate(wave: number, level: Difficulty = 0) {
 export const defaultDifficulty: Difficulty = 1
 export const available = (n: Difficulty, cleared: number) => n < 3 || !!(cleared & (1 << 2))
 export const earned = (n: Difficulty, cleared: number) => cleared | (1 << n)
-export const standardClears = 'storm-gambit-open.history.0.6.0.clears.v1'
+export const standardClears = 'storm-gambit-open.history.0.6.1.clears.v1'
 
 export function difficultyBoost(wave: number, d: Difficulty) {
   const rules = difficulties[d]

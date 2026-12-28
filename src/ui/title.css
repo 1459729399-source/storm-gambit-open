@@ -167,6 +167,8 @@
   letter-spacing: 6px;
 }
 .entry .entryHint {
+  gap: 10px;
+  padding-right: 7px;
   font:
     15px var(--roman),
     var(--serif);

@@ -3,7 +3,7 @@ import { validDifficulty, rulesFor } from './difficulty'
 import { bossAt } from './campaign'
 import { gear, augments } from '../data/rules'
 
-export const saveKey = 'storm-gambit-open.history.0.6.0.run.v1'
+export const saveKey = 'storm-gambit-open.history.0.6.1.run.v1'
 export const recoveryKey = saveKey + '.previous'
 
 type Shelf = Pick<Storage, 'getItem' | 'setItem'>
@@ -121,6 +121,9 @@ export function decodeSave(raw: string | null): Game | undefined {
       !b ||
       !b.fx ||
       !b.meter ||
+      typeof b.meter !== 'object' ||
+      Array.isArray(b.meter) ||
+      Object.values(b.meter).some((n) => !Number.isInteger(n) || n < 0 || n > 200) ||
       !b.stats ||
       !b.turnBuff ||
       !b.domains ||
@@ -131,6 +134,10 @@ export function decodeSave(raw: string | null): Game | undefined {
       return
     if (
       !numberList([b.turn, b.ap, b.hp, b.max, b.shield, b.silver, b.resist, b.target]) ||
+      (b.nextEdict !== undefined &&
+        (!Number.isInteger(b.nextEdict) ||
+          b.nextEdict < 1 ||
+          b.nextEdict > b.turn + rulesFor(s).edictInterval)) ||
       b.max < 1 ||
       !b.enemies[b.target]
     )

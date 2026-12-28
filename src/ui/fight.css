@@ -332,6 +332,22 @@
   position: relative;
   padding: 1px 5px;
 }
+.key.cooling {
+  color: #c4d6da;
+}
+.key.cooling .dial {
+  opacity: 0.46;
+}
+.key.cooling > svg + svg {
+  margin-top: 0;
+}
+.keyWait {
+  position: relative;
+  padding: 2px 6px;
+  background: #122124ef;
+  font: 15px var(--ui);
+  white-space: nowrap;
+}
 .key em {
   font: 14px var(--roman);
 }

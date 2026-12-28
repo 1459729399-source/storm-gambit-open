@@ -27,6 +27,10 @@ import { rulesFor } from './difficulty'
 import { encounter, intent, patterns } from './encounter'
 import { bossAt, bossStep, shiftBoss } from './campaign'
 
+// The wait affects casting only. Cards, merges and rituals keep charging the silver key.
+export const edictWait = (b: Battle) => Math.max(0, (b.nextEdict ?? 0) - b.turn)
+export const canCommand = (b: Battle) => b.silver >= 100 && !edictWait(b)
+
 export function start(s: Game) {
   if (s.phase !== 'prep') return
   if (s.discoveries?.length) return tell(s, '请先选择碰牌奖励')
@@ -100,6 +104,11 @@ export const moveCost = (s: Game) =>
   has(s, 11) || (has(s, 8) && !s.b!.turnBuff.moves) || tiers(s).升阶 >= 6 || s.b!.turnBuff.slide ? 0 : 1
 export const meterMax = (s: Game, u: Unit) =>
   u.stars >= 2 || has(s, 12) || tiers(s).仪式 >= 4 || countItem(u, 'CD') ? 200 : 100
+// Only spells that affect a specific opponent need a manual target.
+export function ritualNeedsTarget(u: Unit) {
+  const p = spells[u.id][2]
+  return !p.all && !!(p.power || p.stun || p.follow || p.poison || p.frail || p.weak || p.expose)
+}
 const add = (o: Record<string, number>, k: string, n = 1) => (o[k] = (o[k] || 0) + n)
 const limit = (n: number, a: number, b: number) => Math.max(a, Math.min(b, n))
 const negative = (e: Enemy) => [e.frail, e.weak, e.expose, e.poison, e.stun].filter(Boolean).length
@@ -662,7 +671,7 @@ export class Combat {
     prepareSpell(this, u, p, slot, rank, over)
     if (id === 3023 && slot === 0 && rank >= 2) p.stun = 1
     if (id === 3006 && this.target?.hp <= this.target?.max * 0.5) p.crit = 1
-    if (id === 3006 && has(s, 17) && u.stars === 3) p.all = true
+    if (!ritual && id === 3006 && has(s, 17) && u.stars === 3) p.all = true
     if (id === 3026 && ritual) {
       s.gold += 1 + Number(rand(s) > 0.5)
       if (over) s.vault += 25
@@ -917,10 +926,14 @@ export class Combat {
     }
     this.check()
   }
-  ritual(uid: number) {
+  ritual(uid: number, target?: number) {
     const { s, b, t } = this,
       u = this.f.find((x) => x.uid === uid)
-    if (s.phase !== 'fight' || !u || b.meter[uid] < 100) return
+    if (s.phase !== 'fight' || !u || !(b.meter[uid] >= 100) || !this.alive.length) return
+    if (target !== undefined) {
+      if (!Number.isInteger(target) || !(b.enemies[target]?.hp > 0)) return
+      b.target = target
+    }
     const over = b.meter[uid] >= 200 || t.仪式 >= 8
     b.meter[uid] = Math.max(0, b.meter[uid] - (over ? 200 : 100))
     b.fx = { actor: uid, clip: 'unique', name: over ? '超限狂想' : '至终的仪式', events: [] }
@@ -948,9 +961,11 @@ export class Combat {
   }
   command() {
     const { s, b } = this
-    if (s.phase !== 'fight' || b.silver < 100) return
+    if (s.phase !== 'fight' || !canCommand(b)) return
     b.fx = { ...noFX(), clip: 'command', name: '领队律令' }
     b.silver = 0
+    const interval = rulesFor(s).edictInterval
+    if (interval) b.nextEdict = b.turn + interval
     b.turnBuff.decree = 1
     if (s.edict === 0) {
       this.draw(2)
@@ -1160,7 +1175,7 @@ export class Combat {
     if (b.turnBuff.played >= 20 || add(b.turnBuff, 'autoSteps') > 25) return this.end()
     const u = this.f.find((v) => b.meter[v.uid] >= 100)
     if (u) return this.ritual(u.uid)
-    if (b.silver >= 100 && (b.hand.length < 7 || s.edict !== 0)) return this.command()
+    if (canCommand(b) && (b.hand.length < 7 || s.edict !== 0)) return this.command()
     let best = -1,
       score = -1
     for (const [i, c] of b.hand.entries()) {

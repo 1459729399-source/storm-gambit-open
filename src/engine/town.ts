@@ -364,6 +364,9 @@ export function choose(s: Game, i: number, relic = 0) {
 }
 export const interest = (s: Game) =>
   Math.min(has(s, 29) ? 10 : has(s, 1) ? 7 : rulesFor(s).interest, Math.floor(s.gold / 10))
+export const defeatBase = (wave: number) => [6, 9, 12, 16, 20][Math.ceil(wave / 5) - 1] ?? 20
+export const defeatLoss = (s: Game, remaining: number) =>
+  Math.ceil((defeatBase(s.wave) + remaining * 3) * (has(s, 15) ? 0.5 : 1))
 export function settle(s: Game, win: boolean) {
   const b = s.b!
   if (s.phase !== 'fight') return
@@ -376,9 +379,7 @@ export function settle(s: Game, win: boolean) {
   const bonus = win ? Number(s.wave % 5 !== 1) : has(s, 15) ? 3 : 0
   const extra = interest(s),
     income = base + extra + streak + bonus
-  const harm =
-    ([6, 9, 12, 16, 20][Math.ceil(s.wave / 5) - 1] || 20) + b.enemies.filter((e) => e.hp > 0).length * 3
-  const lost = win ? 0 : Math.ceil(harm * (has(s, 15) ? 0.5 : 1))
+  const lost = win ? 0 : defeatLoss(s, b.enemies.filter((e) => e.hp > 0).length)
   const items: string[] = []
   const choices = win && [0, 1, 4].includes(s.wave % 5) ? choicesFor(s.wave, drop(s)) : undefined
   const previousSanity = s.sanity

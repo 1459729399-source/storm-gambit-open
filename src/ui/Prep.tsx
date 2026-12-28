@@ -39,7 +39,6 @@ import { start } from '../engine/battle'
 import { DiscoveryTray } from './RunRules'
 import { discoveryCost, rulesFor, shopTier } from '../engine/difficulty'
 import { CampaignBadge } from './Campaign'
-import { chapterScene } from '../engine/campaign'
 import { traits } from '../data/rules'
 import { deployPoint } from '../stage/layout'
 import { useMatch } from './state'
@@ -47,7 +46,7 @@ import { Mark, Action, Avatar, Stars, Coin, Item, seq, sortColor, Seal } from '.
 export function Top() {
   const { s, open } = useMatch()
   return (
-    <header className="top">
+    <header className={'top' + (s.b ? ' inBattle' : '')}>
       <button className="stageLabel" title="主线历程（M）" onClick={() => open('history')}>
         <Seal size={58} />
         <div>
@@ -74,12 +73,16 @@ export function Top() {
           )
         })}
       </button>
-      <div className="sanity" title="理智归零时，本局游戏结束">
+      <button
+        className={'sanity' + (s.sanity <= 25 ? ' danger' : '')}
+        onClick={() => open('sanity')}
+        title="整局的生命值。战败扣除理智，归零后本局结束。点击查看规则。"
+      >
         <Heart size={22} fill="#e0a18e" color="#e0a18e" />
         <span>理智</span>
         <b>{s.sanity}</b>
         <em>/ {rulesFor(s).sanity}</em>
-      </div>
+      </button>
     </header>
   )
 }
@@ -89,12 +92,14 @@ function TraitRail() {
     levels = tiers(s)
   const [all, setAll] = useState(false)
   const names = Object.keys(counts).sort((a, b) => levels[b] - levels[a] || counts[b] - counts[a])
-  const rows = all ? names : names.slice(0, 6)
+  const active = names.filter((n) => levels[n] > 0)
+  const featured = active.length ? active.slice(0, 3) : names.slice(0, 2)
+  const rows = all ? names : featured
   return (
     <aside className={'traitRail ' + (all ? 'all' : '')}>
       <h3>
         <Waypoints />
-        共鸣羁绊 <small>{names.filter((n) => levels[n] > 0).length} 已激活</small>
+        羁绊 {active.length > 0 && <small>{active.length} 已激活</small>}
       </h3>
       {rows.map((name) => {
         const thresholds = traits[name][0],
@@ -117,8 +122,8 @@ function TraitRail() {
         )
       })}
       {!names.length && <p>上阵角色激活羁绊</p>}
-      {names.length > 6 && (
-        <button className="moreTraits" onClick={() => setAll(!all)}>
+      {names.length > featured.length && (
+        <button className="moreTraits" aria-expanded={all} onClick={() => setAll(!all)}>
           {all ? '收起' : '全部 ' + names.length + ' 项'} <ChevronDown size={17} />
         </button>
       )}
@@ -233,7 +238,7 @@ function Shop() {
     next = needed(s)
   const moving = drag?.startsWith('slot:') && s.slots[Number(drag.split(':')[1])]
   return (
-    <div className={'shop' + (ticket ? ' claiming' : '')}>
+    <div className={'shop' + (s.locked ? ' locked' : '') + (ticket ? ' claiming' : '')}>
       <section className="education">
         <button
           className="xp"
@@ -292,6 +297,11 @@ function Shop() {
                   onClick={() => act((g) => buy(g, i), 'coin')}
                 >
                   <img src={face(id)} alt="" />
+                  {s.locked && (
+                    <i className="offerLock" aria-hidden="true">
+                      <Lock size={15} />
+                    </i>
+                  )}
                   <div className="offerTags">
                     {h.traits.slice(0, 2).map((t) => (
                       <span key={t}>
@@ -346,7 +356,8 @@ function Shop() {
               }, 'tick')
             }
             aria-label="锁定商店"
-            title={s.locked ? '已锁定下波商店，点击解锁' : '锁定商店至下波'}
+            aria-pressed={s.locked}
+            title={s.locked ? '已锁定，保留至下波。点击解锁（L）' : '锁定商店至下波（L）'}
           >
             {s.locked ? <Lock /> : <LockOpen />}
           </button>
@@ -354,8 +365,19 @@ function Shop() {
         <Action onClick={() => act(start, 'deal')} disabled={!!ticket || !units(s, 0, 5).length}>
           {ticket ? '请选奖励' : '开始战斗'}
         </Action>
-        <small>
-          {stage(s.wave)}　·　{chapterScene(s.wave).title}
+        <small role="status">
+          {s.locked ? (
+            <>
+              <Lock size={15} />
+              已锁定 · 下波保留
+            </>
+          ) : ticket ? (
+            '数字键 1 – 3 选择'
+          ) : (
+            <>
+              <kbd>空格</kbd> 开战
+            </>
+          )}
         </small>
       </div>
     </div>

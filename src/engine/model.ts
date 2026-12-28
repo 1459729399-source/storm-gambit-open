@@ -74,6 +74,7 @@ export type Battle = {
   resist: number
   deaths: number
   silver: number
+  nextEdict?: number
   meter: Record<number, number>
   enemies: Enemy[]
   target: number

@@ -9,6 +9,7 @@ import {
   FastForward,
   Heart,
   KeyRound,
+  Hourglass,
   Layers3,
   Pause,
   Play,
@@ -37,13 +38,22 @@ import {
   type Card,
 } from '../engine/model'
 import { actors } from '../stage/layout'
-import { cardName, cardInfo, cost, moveCost } from '../engine/battle'
+import {
+  cardName,
+  cardInfo,
+  cost,
+  moveCost,
+  edictWait,
+  canCommand,
+  meterMax,
+  ritualNeedsTarget,
+} from '../engine/battle'
 import { intent } from '../engine/encounter'
 import { PrizeChoice, RoundHeader } from './Campaign'
 import { bossGate, rulesFor } from '../engine/difficulty'
 import { bossAt, chapterScene, phaseNames } from '../engine/campaign'
 import { augments, fields, core } from '../data/rules'
-import { advance, choose, reroll, cash, radiant, itemInfo } from '../engine/town'
+import { advance, choose, reroll, cash, radiant, itemInfo, tiers } from '../engine/town'
 import { spells } from '../data/spells'
 import { Action, Item, Mark, Stars, Dial, seq } from './Parts'
 
@@ -135,7 +145,7 @@ export function Incantation({ card: c, i, quiet = false }: { card: Card; i: numb
   )
 }
 function EnemyMarks() {
-  const { s, act, drag, busy, setAuto } = useMatch(),
+  const { s, act, drag, busy, setAuto, aim, confirmRitual } = useMatch(),
     b = s.b!
   const list = actors(s).filter((x) => x.uid < 0)
   return (
@@ -148,10 +158,14 @@ function EnemyMarks() {
         return (
           <button
             key={i}
-            className={'target ' + (b.target === i ? 'chosen' : '')}
+            className={'target ' + (aim !== undefined ? 'pickTarget' : b.target === i ? 'chosen' : '')}
             data-spot={'enemy:' + i}
             style={{ left: a.x, top: a.y, height: a.h + 129 }}
             onClick={() => {
+              if (aim !== undefined) {
+                confirmRitual(i)
+                return
+              }
               if (!busy) {
                 setAuto(false)
                 act((g) => {
@@ -159,7 +173,7 @@ function EnemyMarks() {
                 })
               }
             }}
-            aria-label={'目标 ' + e.name}
+            aria-label={(aim !== undefined ? '选择目标 ' + (i + 1) + ' ' : '目标 ') + e.name}
           >
             <div className={'intent kind' + m.kind}>
               <Icon size={20} />
@@ -196,10 +210,8 @@ function EnemyMarks() {
                 </small>
               </div>
             </div>
-            <div className="targetMarker">
-              <Target size={25} />
-            </div>
-            {!drag && !busy && (
+            <div className="targetMarker">{aim !== undefined ? <b>{i + 1}</b> : <Target size={25} />}</div>
+            {!drag && !busy && aim === undefined && (
               <span className="readIntent" style={{ left: 910 - a.x, top: 194 - a.y + (a.h + 129) * 0.79 }}>
                 <strong>
                   {e.name}　·　{e.affinity}
@@ -244,8 +256,9 @@ function EnemyMarks() {
   )
 }
 function Resources() {
-  const { s, open, fight, setAuto, busy } = useMatch(),
+  const { s, open, chooseRitual, aim, busy } = useMatch(),
     b = s.b!
+  const quick = tiers(s).仪式 >= 8
   const allies = actors(s).filter((a) => a.uid > 0)
   return (
     <>
@@ -267,36 +280,64 @@ function Resources() {
       {front(s).map((u, i) => {
         const a = allies[i],
           value = b.meter[u.uid] || 0,
-          ready = value >= 100
+          ready = value >= 100,
+          main = Math.min(value, 100),
+          over = ready && (value >= 200 || quick),
+          extra = ready && meterMax(s, u) === 200 && !quick ? Math.min(100, value - 100) : 0
+        const name = heroes[u.id].name
+        const description = ready
+          ? (aim === u.uid ? '取消选敌' : ritualNeedsTarget(u) ? '点击选择目标' : '点击施放') +
+            (over ? ' · 超限爆发' : ' · 至终的仪式')
+          : '激情满 100% 可使用至终的仪式'
+        const energyInfo = quick
+          ? '仪式羁绊使满激情直接超限'
+          : meterMax(s, u) === 200
+            ? '满激情后可继续积累超限。两条均满时强化施放，提前施放时，余量转回激情。'
+            : ''
         return (
           <button
-            className={'passion ' + (ready ? 'ready' : '') + (value >= 200 ? ' overdrive' : '')}
+            className={
+              'passion ' +
+              (ready ? 'ready' : '') +
+              (over ? ' overdrive' : '') +
+              (aim === u.uid ? ' focusing' : '')
+            }
             key={u.uid}
             style={{ left: a.x, top: a.y + 3, width: front(s).length > 4 ? 123 : 158 }}
-            disabled={busy}
+            disabled={busy || (aim !== undefined && aim !== u.uid)}
+            aria-pressed={aim === u.uid}
+            aria-label={
+              name + ' · 激情 ' + main + '%' + (extra ? ' · 超限 ' + extra + '%' : '') + ' · ' + description
+            }
+            title={[name + '　' + description, energyInfo].filter(Boolean).join('\n')}
             onClick={() => {
-              if (ready) {
-                setAuto(false)
-                fight((c) => c.ritual(u.uid))
-              } else open('unit', s.slots.indexOf(u))
+              if (ready) chooseRitual(u.uid)
+              else open('unit', s.slots.indexOf(u))
             }}
           >
             <span>
-              {ready ? (value >= 200 ? '超限爆发' : '至终的仪式') : heroes[u.id].name}
-              <b>{value}%</b>
+              {aim === u.uid ? '选敌中' : ready ? (over ? '超限爆发' : '至终仪式') : name}
+              <b>{main}%</b>
             </span>
             <div className="gauge">
               {seq(5).map((j) => (
                 <i key={j}>
                   <b
                     style={{
-                      width:
-                        Math.max(0, Math.min(100, ((value > 100 ? value - 100 : value) - j * 20) * 5)) + '%',
+                      width: Math.max(0, Math.min(100, (main - j * 20) * 5)) + '%',
                     }}
                   />
                 </i>
               ))}
             </div>
+            {extra > 0 && (
+              <span className="extraEnergy">
+                <i>
+                  <b style={{ width: extra + '%' }} />
+                </i>
+                超限 {extra}%
+              </span>
+            )}
             {ready && (
               <i>
                 <Crown size={23} />
@@ -327,20 +368,45 @@ function Resources() {
   )
 }
 export function Fight({ signal }: { signal?: Signal }) {
-  const { s, auto, setAuto, busy, fight, open, speed, setSpeed, drag, cfg } = useMatch(),
+  const { s, auto, setAuto, busy, fight, open, speed, setSpeed, drag, cfg, aim, chooseRitual } = useMatch(),
     b = s.b!
   const { ref, flights } = useHandMotion(s, signal, cfg.reduce)
+  const caster = aim !== undefined ? battleUnit(s, aim) : undefined
+  const ready = canCommand(b)
+  const cooling = edictWait(b) > 0
+  const unlockAt = cooling
+    ? b.nextEdict! <= rulesFor(s).turns
+      ? '第 ' + b.nextEdict + ' 回合解锁'
+      : '本场已用尽'
+    : ''
   const fx = signal?.fx,
     hero = fx?.actor && battleUnit(s, fx.actor)
   return (
     <section
       className={
-        'fight' + (busy && signal?.big ? ' casting' : '') + (drag?.startsWith('card:') ? ' aiming' : '')
+        'fight' +
+        (caster ? ' selecting' : '') +
+        (busy && signal?.big ? ' casting' : '') +
+        (drag?.startsWith('card:') ? ' aiming' : '')
       }
       data-spot="play"
     >
-      <RoundHeader />
-      <div className="auto">
+      {caster ? (
+        <div className="targeting">
+          <Target size={25} />
+          <span>
+            {heroes[caster.id].name} ·{' '}
+            {b.meter[caster.uid] >= 200 || tiers(s).仪式 >= 8 ? '超限爆发' : '至终的仪式'}
+          </span>
+          <strong role="status">选择目标</strong>
+          <button onClick={() => chooseRitual()}>
+            取消 <kbd>Esc</kbd>
+          </button>
+        </div>
+      ) : (
+        <RoundHeader />
+      )}
+      <div className="auto" inert={!!caster}>
         <button className={auto ? 'active' : ''} onClick={() => setAuto(!auto)} title="切换托管 A">
           {auto ? <Pause size={18} /> : <Play size={18} />}
           {auto ? '托管中' : '自动托管'}
@@ -386,21 +452,22 @@ export function Fight({ signal }: { signal?: Signal }) {
         </div>
       )}
       {busy && hero && signal && <CastTitle key={signal.id} signal={signal} stars={hero.stars} />}
-      <div className="commandBar">
+      <div className="commandBar" inert={!!caster}>
         <div className="tuning">
           <button
-            className={'key ' + (b.silver === 100 ? 'ready' : '')}
+            className={'key ' + (ready ? 'ready' : cooling ? 'cooling' : '')}
             disabled={busy}
             onClick={() => {
-              if (b.silver >= 100) {
+              if (ready) {
                 setAuto(false)
                 fight((c) => c.command())
               } else open('buffs')
             }}
-            title={edicts[s.edict].join('　')}
+            title={edicts[s.edict].join('　') + (cooling ? '　·　' + unlockAt + '，冷却期间照常充能' : '')}
           >
             <Dial size={128} />
-            <KeyRound size={37} />
+            {cooling ? <Hourglass size={28} /> : <KeyRound size={37} />}
+            {cooling && <span className="keyWait">{unlockAt}</span>}
             <b>
               {b.silver}
               <em> / 100</em>

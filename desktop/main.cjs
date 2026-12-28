@@ -2,7 +2,7 @@ const { app, BrowserWindow, protocol, net, Menu } = require('electron')
 const path = require('node:path')
 const { pathToFileURL } = require('node:url')
 const root = path.join(__dirname, '..', 'dist')
-app.setName('Storm Gambit Open 0.6.0')
+app.setName('Storm Gambit Open 0.6.1')
 protocol.registerSchemesAsPrivileged([
   {
     scheme: 'storm',
@@ -32,7 +32,7 @@ if (!app.requestSingleInstanceLock()) {
     })
     Menu.setApplicationMenu(null)
     window = new BrowserWindow({
-      title: '暴雨弈局开源版 0.6.0',
+      title: '暴雨弈局开源版 0.6.1',
       width: 1440,
       height: 810,
       minWidth: 1024,

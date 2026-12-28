@@ -11,12 +11,58 @@ import {
   Pause,
   House,
   Play,
+  FolderOpen,
 } from 'lucide-react'
 import { available, difficulties, rulesFor, type Difficulty } from '../engine/difficulty'
-import { heroes, face, units, stage } from '../engine/model'
-import { discover, canRecruit } from '../engine/town'
+import { heroes, face, units, stage, has } from '../engine/model'
+import { discover, canRecruit, defeatBase, defeatLoss } from '../engine/town'
 import { Dialog, Stars, Action, Mark, sortColor } from './Parts'
 import { useMatch } from './state'
+
+export function SanityInfo() {
+  const { s, close } = useMatch(),
+    r = rulesFor(s)
+  const count = s.phase === 'fight' && s.b ? s.b.enemies.filter((e) => e.hp > 0).length : 1
+  return (
+    <Dialog title="理智" en="Sanity" cls="sanityInfo" close={close}>
+      <div className="body">
+        <div className="sanityReadout">
+          <b>
+            {s.sanity} / {r.sanity}
+          </b>
+          <span>
+            {r.name}　·　{stage(s.wave)}
+          </span>
+        </div>
+        <div className="progress">
+          <i style={{ width: (100 * s.sanity) / r.sanity + '%' }} />
+        </div>
+        <p>
+          理智是整局的生命值，归零后本局结束。每场战斗开始时，小队生命会回满，理智则会保留。出牌只消耗算力。
+        </p>
+        <hr />
+        <h3>战败会损失多少？</h3>
+        <p>
+          本章基础扣除 {defeatBase(s.wave)} 点，每剩一名敌人再扣 3 点。
+          {has(s, 15) && '已激活减免，损失减半并向上取整。'}
+        </p>
+        <p className="lossExample">
+          {s.phase === 'fight' ? '当前还剩 ' + count + ' 名敌人，若现在战败' : '例如，战败时若剩一名敌人'}
+          会损失 {defeatLoss(s, count)} 点理智。
+        </p>
+        <p>
+          {r.recovery
+            ? '击败章节首领可恢复 ' + r.recovery + ' 点理智，最多恢复至 ' + r.sanity + ' 点。'
+            : '此难度击败章节首领不会恢复理智。'}
+        </p>
+      </div>
+    </Dialog>
+  )
+}
+export function edictRule(value: Difficulty = 0) {
+  const interval = difficulties[value].edictInterval
+  return interval ? '每 ' + interval + ' 回合限用一次，冷却期间照常充能' : '充满即可再次发动'
+}
 
 export function DifficultyPicker({ value, select }: { value: Difficulty; select: (d: Difficulty) => void }) {
   const { clears } = useMatch()
@@ -71,7 +117,7 @@ export function DifficultyPicker({ value, select }: { value: Difficulty; select:
 }
 
 export function PauseMenu() {
-  const { s, home, close, savedToDisk } = useMatch()
+  const { s, home, close, savedToDisk, open } = useMatch()
   return (
     <Dialog title="弈局暂停" en="Intermission" close={close} cls="pauseMenu">
       <div className="body">
@@ -89,6 +135,10 @@ export function PauseMenu() {
           <button className="ghost" onClick={home}>
             <House size={18} />
             返回主菜单
+          </button>
+          <button className="ghost" onClick={() => open('files')}>
+            <FolderOpen size={18} />
+            存档与读档
           </button>
           <Action onClick={close}>
             <Play size={18} />
