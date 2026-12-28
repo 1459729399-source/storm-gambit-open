@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { Resvg } from '@resvg/resvg-js'
 
-// The same icon and unmodified Eagle card used by the client. Windows needs
+// Use the project seal for the icon and welcome panel. Windows needs
 // bottom-up BGR scan lines in wizard bitmaps and BGRA in small ICO frames.
 function bitmap(image, icon = false) {
   const { width, height, pixels } = image

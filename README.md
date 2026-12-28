@@ -1,12 +1,14 @@
 # 暴雨弈局 · Storm Gambit Open
 
+**[下载 Windows x64 安装包 · v0.8.1](https://github.com/1459729399-source/storm-gambit-open/releases/download/v0.8.1/StormGambitOpen-0.8.1-x64.msi)** · [版本索引与免安装包](docs/RELEASES.md) · [GitHub Releases](https://github.com/1459729399-source/storm-gambit-open/releases)
+
 单人策略卡牌游戏。用金币招募角色，把主力放在前线组成牌库，安排幕后成员提供支援，再用合卡、装备和羁绊打过五个章节。第 25 波获胜后可以继续挑战无尽模式。
 
-**克隆后即可用浏览器试玩。** 开源版有 44 个可招募角色、18 条羁绊、20 档逐级解锁难度、满编演练和本地存读档。角色和卡面使用文字铭牌，战斗保留程序特效。默认静音，不需要下载其他游戏的资源。
+**安装后即可离线游玩。** 开源版有 44 个可招募角色、18 条羁绊、20 档逐级解锁难度、满编演练和本地存读档。角色和卡面使用文字铭牌，战斗保留程序特效。默认静音，不需要下载其他游戏的资源。
 
 [操作手册](docs/CONTROLS.md) · [本地素材接口](docs/MEDIA.md) · [版权与使用声明](NOTICE.md) · [GPL-3.0-or-later](LICENSE)
 
-## 本地启动
+## 从源码启动浏览器版
 
 使用 Node.js 24 和 npm。在项目根目录运行以下命令。
 
