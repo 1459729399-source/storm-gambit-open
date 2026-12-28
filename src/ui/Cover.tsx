@@ -146,7 +146,7 @@ export function Cover({ open, game, resume }: { open: (p: Panel) => void; game?:
         </div>
       </div>
       <footer className="coverFoot">
-        <span>STORM GAMBIT OPEN　/　V.0.4.0</span>
+        <span>STORM GAMBIT OPEN　/　V.0.4.1</span>
         <i />
         <span>伦敦　·　雨季</span>
         <b>ⅩⅨ</b>

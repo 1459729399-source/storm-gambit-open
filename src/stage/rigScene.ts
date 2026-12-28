@@ -1,4 +1,4 @@
-import { Application, Assets, Container } from 'pixi.js'
+import { Application, Assets, Container, RendererType } from 'pixi.js'
 import { Spine } from '@esotericsoftware/spine-pixi-v8'
 import { gsap } from 'gsap'
 import type { Signal } from './timing'
@@ -20,6 +20,14 @@ interface Entry {
   skin: string
   actor: Actor
 }
+const screenOptions = {
+  width: 1600,
+  height: 900,
+  backgroundAlpha: 0,
+  resolution: 1.25,
+  antialias: true,
+  autoDensity: true,
+}
 export class Scene {
   app = new Application()
   crew = new Map<number, Entry>()
@@ -31,6 +39,8 @@ export class Scene {
   list: Actor[] = []
   failed = new Set<string>()
   impact?: gsap.core.Tween
+  private interrupted = false
+  private resume = new Set<number>()
   private offInsert?: () => void
   private alternate?: { uid: number; rig: Spine }
   phase?: number
@@ -39,43 +49,79 @@ export class Scene {
     public root: HTMLElement,
     public onReady: (ids: number[], fallback: number[]) => void,
   ) {}
-  async init() {
-    await this.app.init({
-      width: 1600,
-      height: 900,
-      backgroundAlpha: 0,
-      resolution: 1.25,
-      antialias: true,
-      preference: 'webgl',
-      autoDensity: true,
-      autoStart: true,
-      powerPreference: 'high-performance',
-    })
+  async init(forceCanvas = false) {
+    try {
+      await this.app.init({
+        ...screenOptions,
+        preference: forceCanvas ? ['canvas'] : ['webgl', 'canvas'],
+        powerPreference: 'high-performance',
+        failIfMajorPerformanceCaveat: true,
+      })
+    } catch (error) {
+      if (forceCanvas) throw error
+      // A driver can vanish between the WebGL probe and renderer creation.
+      if (this.stopped) return
+      await this.app.init({ ...screenOptions, preference: ['canvas'] })
+    }
     if (this.stopped) {
-      this.app.destroy(true, { children: true })
+      this.app.destroy({ removeView: true, releaseGlobalResources: false }, { children: true })
       return
     }
     this.app.stage.sortableChildren = true
     this.app.ticker.maxFPS = 60
+    const webgl = this.app.renderer.type === RendererType.WEBGL
+    this.root.dataset.renderer = webgl ? 'webgl' : 'canvas'
+    if (webgl) this.app.canvas.addEventListener('webglcontextlost', this.onLost)
     this.root.appendChild(this.app.canvas)
     this.ready = true
+    this.interrupted = false
     this.update(this.list)
+  }
+  // A renderer owns its batches and its rig listeners. Rebuild from the
+  // cached atlas, then seek the active animation to the current action time.
+  // The camera, damage, audio clock and game state continue independently.
+  private onLost = (event: Event) => {
+    event.preventDefault()
+    if (this.stopped || this.interrupted) return
+    this.interrupted = true
+    this.resume = new Set(this.crew.keys())
+    this.root.dataset.renderer = 'recovering'
+    this.publish()
+    this.removeApp()
+    this.app = new Application()
+    void this.init(true).catch((err) => {
+      if (this.stopped) return
+      this.root.dataset.renderer = 'static'
+      this.publish()
+      console.warn('角色渲染已切换到静态外观', err)
+    })
+  }
+  private removeApp() {
+    if (!this.ready) return
+    this.ready = false
+    this.clearInsert()
+    const renderer = this.app.renderer
+    this.app.canvas.removeEventListener('webglcontextlost', this.onLost)
+    // Do not ask the driver to lose a context that has already been lost.
+    if ('gl' in renderer && renderer.context.isLost) delete renderer.context.extensions.loseContext
+    for (const e of this.crew.values()) this.discard(e)
+    this.crew.clear()
+    this.requests.clear()
+    this.app.destroy({ removeView: true, releaseGlobalResources: false }, { children: true })
   }
   discard(entry: Entry) {
     gsap.killTweensOf([entry.box, entry.box.scale, entry.model, entry.model.state, entry.flash])
     entry.box.destroy({ children: true })
   }
   dispose() {
-    this.clearInsert()
     this.stopped = true
-    if (!this.ready) return
-    for (const e of this.crew.values()) this.discard(e)
-    this.crew.clear()
     this.impact?.kill()
-    this.app.destroy(true, { children: true })
+    this.removeApp()
   }
   update(list: Actor[]) {
     this.list = list
+    if (this.interrupted) this.publish()
+    for (const id of this.resume) if (!list.some((a) => a.uid === id)) this.resume.delete(id)
     if (!this.ready || this.stopped) return
     for (const [uid, entry] of this.crew)
       if (!list.find((a) => a.uid === uid && a.skin === entry.skin)) {
@@ -90,19 +136,28 @@ export class Scene {
     this.publish()
   }
   private publish() {
+    if (this.stopped) return
+    if (this.interrupted) {
+      this.onReady(
+        [],
+        this.list.map((a) => a.uid),
+      )
+      return
+    }
     this.onReady(
       [...this.crew.keys()],
       this.list.filter((a) => this.failed.has(a.skin)).map((a) => a.uid),
     )
   }
   async load(wanted: Actor) {
+    const instance = this.app
     const { skin, uid } = wanted,
       base = './art/' + skin
     this.requests.set(uid, skin)
     try {
       await Promise.all([Assets.load(base + '.atlas'), Assets.load(base + '.skel')])
       const a = this.list.find((v) => v.uid === uid && v.skin === skin)
-      if (!a || this.stopped || this.crew.get(uid)?.skin === skin) return
+      if (!a || this.stopped || this.app !== instance || this.crew.get(uid)?.skin === skin) return
       const model = Spine.from({ skeleton: base + '.skel', atlas: base + '.atlas', ticker: this.app.ticker })
       const box = new Container()
       const follow = new Container()
@@ -124,24 +179,33 @@ export class Scene {
       model.update(0)
       this.app.stage.addChild(box)
       this.crew.set(uid, entry)
-      this.pose(entry, a, true)
+      this.pose(entry, a, true, this.resume.delete(uid))
       const playing = this.performance
-      if (playing && playing.action.fx.actor === a.uid) {
+      if (
+        playing &&
+        (playing.action.fx.actor === a.uid ||
+          (playing.action.enemy &&
+            a.uid < 0 &&
+            !a.dead &&
+            (!playing.action.fx.strikers || playing.action.fx.strikers.includes(a.uid))))
+      ) {
         const age = (performance.now() - playing.start) / 1000
-        if (age * playing.action.speed < playing.action.span) this.attack(entry, playing.action, true, age)
+        if (age * playing.action.speed < playing.action.span) {
+          this.attack(entry, playing.action, playing.action.fx.actor === a.uid, age)
+        }
       }
       this.publish()
     } catch (e) {
-      if (!this.stopped) {
+      if (!this.stopped && this.app === instance) {
         console.warn('骨骼加载失败', skin, String(e))
         this.failed.add(skin)
         this.publish()
       }
     } finally {
-      if (this.requests.get(uid) === skin) this.requests.delete(uid)
+      if (this.app === instance && this.requests.get(uid) === skin) this.requests.delete(uid)
     }
   }
-  pose(entry: Entry, a: Actor, first = false) {
+  pose(entry: Entry, a: Actor, first = false, resumed = false) {
     const { model, box, actor: before } = entry
     entry.actor = a
     if (a.dead) {
@@ -163,7 +227,7 @@ export class Scene {
     box.zIndex = a.y
     if (first || this.reduce) {
       box.position.set(a.x, a.y)
-      if (first && !this.reduce) gsap.from(box, { alpha: 0, duration: 0.36 })
+      if (first && !resumed && !this.reduce) gsap.from(box, { alpha: 0, duration: 0.36 })
     } else if (a.x !== before.x || a.y !== before.y) {
       gsap.to(box, { x: a.x, y: a.y, duration: 0.48, ease: 'power2.inOut', overwrite: 'auto' })
     }
@@ -332,6 +396,7 @@ export class Scene {
     this.impact?.kill()
     this.impact = gsap.delayedCall(hit / speed, () => {
       if (this.stopped) return
+      const actor = this.crew.get(fx.actor)
       if (actor && big && !signal.natural && !actor.box.destroyed) {
         actor.model.state.timeScale = 0.04
         gsap.to(actor.model.state, {
