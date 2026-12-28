@@ -1,0 +1,63 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+  <Package Name="暴雨弈局开源版" Manufacturer="Storm Gambit Open" Version="$(var.Version)"
+           ProductCode="$(var.ProductCode)" UpgradeCode="7879EBCF-F1D6-4D58-93DE-C5CA5774946E"
+           Scope="perUser" Language="2052" Codepage="936" InstallerVersion="500">
+    <SummaryInformation Codepage="936" Description="暴雨弈局开源版 · Windows x64 离线客户端" />
+    <MajorUpgrade Schedule="afterInstallInitialize" DowngradeErrorMessage="已安装较新的版本。请使用当前版本或更新的安装包。" />
+    <Media Id="1" Cabinet="client.cab" EmbedCab="yes" CompressionLevel="high" />
+    <Icon Id="StormIcon" SourceFile="$(var.Work)\setup.ico" />
+    <Property Id="ARPPRODUCTICON" Value="StormIcon" />
+    <Property Id="MSIRESTARTMANAGERCONTROL" Value="DisableShutdown" />
+
+    <!-- Remember the user's directory across maintenance, upgrades and uninstalls. -->
+    <Property Id="INSTALLFOLDER" Secure="yes">
+      <RegistrySearch Id="ExistingFolder" Root="HKCU" Key="Software\StormGambitOpen\Setup"
+                      Name="Path" Type="raw" Bitness="always64" />
+    </Property>
+    <SetProperty Id="ARPINSTALLLOCATION" Value="[INSTALLFOLDER]" After="CostFinalize" Sequence="execute" />
+
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="UserPrograms" Name="Programs">
+        <Directory Id="INSTALLFOLDER" Name="StormGambitOpen">
+          <Component Id="Location" Guid="4720EF1E-1C36-40D3-B96D-02EC15909BCB">
+            <RegistryValue Root="HKCU" Key="Software\StormGambitOpen\Setup" Name="Path"
+                           Type="string" Value="[INSTALLFOLDER]" KeyPath="yes" />
+            <RemoveFolder Id="EmptyRoot" On="uninstall" />
+            <RemoveFolder Id="EmptyPrograms" Directory="UserPrograms" On="uninstall" />
+          </Component>
+          <Directory Id="GAME" Name="Game">
+            <Directory Id="LOCALES" Name="locales" />
+            <Directory Id="RESOURCES" Name="resources" />
+          </Directory>
+        </Directory>
+      </Directory>
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Component Id="Menu" Guid="E854292C-4D44-4257-A535-5E442B4A9F97">
+        <Shortcut Id="StartMenu" Name="暴雨弈局开源版" Target="[#GameExe]" WorkingDirectory="GAME" Icon="StormIcon" />
+        <RegistryValue Root="HKCU" Key="Software\StormGambitOpen\Setup" Name="Menu" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </StandardDirectory>
+    <StandardDirectory Id="DesktopFolder">
+      <Component Id="Desktop" Guid="622F3FC5-4A20-4C8C-989D-ED590FC3665C">
+        <Shortcut Id="DesktopLink" Name="暴雨弈局开源版" Target="[#GameExe]" WorkingDirectory="GAME" Icon="StormIcon" />
+        <RegistryValue Root="HKCU" Key="Software\StormGambitOpen\Setup" Name="Desktop" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </StandardDirectory>
+    <Feature Id="Complete" Title="暴雨弈局开源版" Level="1">
+      <ComponentRef Id="Location" />
+      <ComponentRef Id="Menu" />
+      <ComponentRef Id="Desktop" />
+      <ComponentGroupRef Id="Payload" />
+    </Feature>
+
+    <ui:WixUI Id="WixUI_InstallDir" InstallDirectory="INSTALLFOLDER" />
+    <UI>
+      <Publish Dialog="WelcomeDlg" Control="Next" Event="NewDialog" Value="InstallDirDlg" Order="9" Condition="NOT Installed" />
+      <Publish Dialog="InstallDirDlg" Control="Back" Event="NewDialog" Value="WelcomeDlg" Order="9" Condition="1" />
+    </UI>
+    <WixVariable Id="WixUIDialogBmp" Value="$(var.Work)\welcome.bmp" />
+    <WixVariable Id="WixUIBannerBmp" Value="$(var.Work)\header.bmp" />
+    <WixVariable Id="WixUILicenseRtf" Value="$(var.Work)\notice.rtf" />
+  </Package>
+</Wix>

@@ -1,0 +1,377 @@
+/* The desk shares the same scale and ink colours as the other dialogs. */
+.fileEntry {
+  display: flex;
+  gap: 10px;
+  font: 600 18px var(--serif);
+  letter-spacing: 2px;
+  height: 44px;
+  padding: 0 16px;
+  background: linear-gradient(90deg, transparent, #10191799, transparent);
+  color: var(--paper);
+  text-shadow: 0 1px 4px #010c10;
+}
+.fileEntry:hover,
+.fileEntry svg {
+  color: var(--gold);
+}
+.pauseMenu {
+  width: 820px;
+}
+.saveDesk {
+  width: 1080px;
+}
+.saveDesk .body {
+  padding: 16px 40px 28px;
+}
+.saveRow {
+  display: grid;
+  grid-template-columns: 170px 1fr 221px 205px;
+  min-height: 111px;
+  align-items: center;
+  gap: 18px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+}
+.saveRow:first-child {
+  background: linear-gradient(90deg, #a6cfbb0a, transparent);
+}
+.saveRow:hover {
+  background-color: #dbc18109;
+}
+.saveName,
+.saveSummary {
+  display: grid;
+  gap: 8px;
+}
+.saveName strong,
+.saveButtons,
+.saveFaces,
+.saveNote {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.saveName strong,
+.saveSummary strong {
+  font: 600 20px var(--serif);
+  color: var(--paper);
+}
+.saveName strong {
+  color: var(--gold);
+  letter-spacing: 2px;
+}
+.saveRow:first-child .saveName strong {
+  color: var(--teal);
+}
+.saveName time,
+.saveSummary small {
+  font: 16px var(--ui);
+  font-variant-numeric: tabular-nums;
+  color: #c7c4b7;
+}
+.saveName time {
+  font-size: 15px;
+  white-space: pre;
+}
+.saveSummary.blank {
+  color: #bab29f;
+  font-size: 17px;
+  letter-spacing: 2px;
+}
+.saveFaces {
+  gap: 5px;
+}
+.saveFaces img {
+  width: 40px;
+  height: 47px;
+  object-fit: cover;
+  object-position: 50% 25%;
+  border-bottom: 2px solid #c8b180;
+  background: #4252515c;
+}
+.saveButtons {
+  justify-content: flex-end;
+}
+.saveButtons .ghost {
+  min-width: 94px;
+  padding: 10px 12px;
+  height: 46px;
+  font-size: 17px;
+}
+.saveButtons .ghost:last-child {
+  color: var(--gold);
+}
+.saveNote {
+  margin-top: 24px;
+  color: #c5c6b9;
+  font-size: 17px;
+}
+.manualConfirm .saveSummary {
+  border-block: 1px solid var(--line);
+  margin-top: 24px;
+  padding: 18px;
+}
+.manualConfirm [role='alert'] {
+  color: #edb595;
+  margin-top: 16px;
+}
+
+/* Keep secondary information available without filling the scene. */
+.sanity {
+  padding: 0 4px;
+  gap: 8px;
+}
+.sanity:hover,
+.sanity:hover b {
+  color: var(--gold);
+}
+.sanity.danger b {
+  color: #ff9b84;
+}
+.sanityInfo {
+  width: 742px;
+}
+.sanityReadout {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: var(--gold);
+}
+.sanityReadout b {
+  font: 600 34px var(--roman);
+  color: #f9b399;
+}
+.sanityInfo .progress {
+  height: 6px;
+  margin: 10px 0 22px;
+}
+.sanityInfo .progress i {
+  background: #e6a487;
+}
+.sanityInfo h3 {
+  font-size: 21px;
+  letter-spacing: 1px;
+  margin-bottom: 12px;
+}
+.sanityInfo .lossExample {
+  color: #f6d5a6;
+  margin-bottom: 13px;
+}
+.formation {
+  font-size: 16px;
+  gap: 19px;
+  background: linear-gradient(90deg, transparent, #0a1419ab 18%, #0a1419ab 82%, transparent);
+}
+.formation .campaignBadge {
+  font-size: 17px;
+}
+.formation b {
+  font-size: 20px;
+}
+.formation span + span:before {
+  margin-right: 9px;
+}
+.traitRail:not(.all) .traitLine:not(.lit) {
+  background: linear-gradient(90deg, #0e1d20ab, transparent);
+  height: 42px;
+}
+.traitRail:not(.all) .moreTraits {
+  justify-content: flex-start;
+  padding-left: 14px;
+  gap: 12px;
+  color: #e3d9be;
+}
+.traitRail.all .moreTraits {
+  position: sticky;
+  bottom: 0;
+  background: #121d1d;
+}
+.station {
+  gap: 1px;
+}
+.station .scout,
+.station .cabinet,
+.station .supportTools {
+  border-top: none;
+  background: linear-gradient(90deg, #0c191baa, #14212394, transparent);
+}
+.station .supportTools {
+  color: #ddd8c9;
+  border: 0;
+  font-size: 17px;
+}
+.station .supportTools button + button {
+  border: 0;
+}
+.station .scout:hover,
+.station .cabinet:hover {
+  background-color: #7a6c464f;
+}
+.reserves .slot.empty:not(:hover):not(.over) {
+  background: #080e0f35;
+  border-color: #dac59529;
+}
+.reserves .slot.empty:not(:hover):not(.over) svg {
+  opacity: 0.48;
+}
+.reserves .rear .slot.empty:not(:hover):not(.over) {
+  background: #79c8bd0d;
+  border-color: #a1d9d43d;
+}
+.openSeat span {
+  opacity: 0;
+}
+.unit.empty:hover .openSeat span,
+.unit.over .openSeat span,
+.unit:focus-visible .openSeat span {
+  opacity: 1;
+}
+.money button.pinned {
+  background: #e7ca91;
+  border-color: #ffebbb;
+  color: #2f2a1e;
+  box-shadow: 0 0 14px #ffd28c3b;
+}
+.cashdesk > small {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 9px;
+  height: 23px;
+  margin-top: 12px;
+  letter-spacing: 1px;
+}
+.locked .cashdesk > small {
+  color: #ffdb97;
+  font-weight: 600;
+}
+.locked .offer {
+  border-color: #e6c685;
+  box-shadow: inset 0 2px 0 #e6c685;
+}
+.offerLock {
+  position: absolute;
+  right: 8px;
+  top: 0;
+  z-index: 2;
+  width: 25px;
+  height: 31px;
+  display: grid;
+  place-items: center;
+  padding-bottom: 4px;
+  background: #f1ce8f;
+  color: #322d25;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 85%, 0 100%);
+}
+
+/* Reserve the top centre for the current decision in battle. */
+.top.inBattle .timeline {
+  display: none;
+}
+.fight .roundNo {
+  top: 26px;
+}
+.fight .bossPlan {
+  top: 17px;
+}
+.fight .targeting {
+  display: flex;
+  position: absolute;
+  top: 22px;
+  left: 50%;
+  transform: translateX(-50%);
+  height: 64px;
+  align-items: center;
+  gap: 17px;
+  background: linear-gradient(90deg, transparent, #101a1ee8 13%, #101a1ee8 87%, transparent);
+  padding: 0 58px;
+  white-space: nowrap;
+  color: var(--gold);
+  font: 600 18px var(--serif);
+  z-index: 3;
+}
+.targeting strong {
+  font-size: 24px;
+  letter-spacing: 2px;
+  color: var(--paper);
+}
+.targeting button {
+  border-left: 1px solid var(--line);
+  padding-left: 18px;
+  gap: 10px;
+  font: 17px var(--ui);
+}
+.targeting button:hover {
+  color: #fff;
+}
+.selecting .commandBar,
+.selecting .fields,
+.selecting .auto,
+.selecting .passion:not(.focusing) {
+  opacity: 0.36;
+  pointer-events: none;
+}
+.selecting .pickTarget {
+  cursor: crosshair;
+}
+.pickTarget .intent {
+  opacity: 0.54;
+}
+.pickTarget .targetMarker {
+  display: grid;
+  left: 50%;
+  translate: -50% 0;
+  bottom: 96px;
+  width: 38px;
+  height: 38px;
+  font: 600 23px var(--roman);
+  background: #181e1cf0;
+  border-color: #f3ce82;
+  outline: 1px solid #f3ce8285;
+  outline-offset: 4px;
+}
+.pickTarget:is(:hover, :focus-visible) .targetMarker {
+  color: #1c1a15;
+  background: #f5cf86;
+  scale: 1.12;
+}
+.pickTarget:is(:hover, :focus-visible) .enemyInfo {
+  background: linear-gradient(90deg, transparent, #4f3921ed 15%, #4f3921ed 85%, transparent);
+}
+.passion:disabled:not(.focusing) {
+  pointer-events: none;
+}
+.passion.focusing {
+  color: #ffe4a2;
+  background: linear-gradient(90deg, transparent, #594627ed 20%, #594627ed 80%, transparent);
+}
+.passion span.extraEnergy {
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  top: 56px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #f1d6ff;
+  font: 14px var(--ui);
+  white-space: nowrap;
+  text-shadow: 0 1px 3px #000;
+}
+.extraEnergy i {
+  height: 5px;
+  flex: 1;
+  background: #140d20ab;
+  transform: skew(-20deg);
+}
+.extraEnergy i b {
+  display: block;
+  height: 100%;
+  background: #d1a6f3;
+}
+.passion.overdrive .gauge i b {
+  background: linear-gradient(to top, #dbac64, #fbe9ac);
+}
+.passion.overdrive span.extraEnergy {
+  font-weight: 600;
+}

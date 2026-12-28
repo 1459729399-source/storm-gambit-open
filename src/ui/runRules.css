@@ -1,0 +1,378 @@
+.edict {
+  width: 1190px;
+}
+.edict > header {
+  height: 78px;
+}
+.edict .body {
+  padding: 22px 40px 29px;
+}
+.difficulty {
+  display: grid;
+  grid-template-columns: 590px 1fr;
+  gap: 38px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 20px;
+}
+.difficultyList {
+  display: grid;
+  gap: 9px;
+}
+.rankBand {
+  display: grid;
+  grid-template-columns: 108px repeat(5, 1fr);
+  gap: 9px;
+  align-items: center;
+  color: #b8b8a7;
+}
+.rankBand > span {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding-left: 6px;
+  font: 600 19px var(--serif);
+  letter-spacing: 1px;
+}
+.rankBand.currentBand > span {
+  color: #f2d4a2;
+}
+.rankBand button {
+  gap: 11px;
+  height: 46px;
+  color: var(--gold);
+  font: 22px var(--roman);
+  border: 1px solid #b4986259;
+  background: #131d1e8f;
+}
+.rankBand button b {
+  font-weight: 500;
+  letter-spacing: 1px;
+}
+.rankBand button[data-locked='true'] {
+  color: #c4c3b9;
+  border-color: #d5c29b35;
+  background: #0e18192b;
+}
+.rankBand button[data-locked='true'] svg {
+  opacity: 0.63;
+}
+.rankBand button[aria-pressed='true'] {
+  background: linear-gradient(125deg, #c4dec8, #80b7ad);
+  border-color: #ccdecf;
+  color: #132928;
+  box-shadow: inset 0 0 0 3px #22393124;
+}
+.rankBand button[aria-pressed='true'][data-locked='true'] {
+  background: #443c2ee0;
+  color: #f5deac;
+  border-color: #d9be89;
+}
+.rankBand button[aria-pressed='false']:hover {
+  border-color: var(--gold);
+  color: #f1d9ac;
+  background-color: #8f75422b;
+}
+.difficultyDetail {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  border-left: 1px solid var(--line);
+  padding: 0 0 0 36px;
+  gap: 8px;
+  color: #d8d3c6;
+}
+.rankTitle {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.rankTitle strong {
+  font: 600 24px var(--serif);
+  letter-spacing: 2px;
+  color: var(--paper);
+}
+.rankTitle span {
+  color: var(--teal);
+  font-size: 15px;
+}
+.rankTitle .lockedRank {
+  color: #e6c690;
+}
+.rankTitle small {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--gold);
+  font: 19px var(--roman);
+}
+.rankStats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 37px;
+  margin: 4px 0 6px;
+  padding: 11px 0;
+  border-block: 1px solid #d1b68634;
+}
+.rankStats span {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 17px;
+}
+.rankStats b {
+  font: 23px var(--roman);
+  color: var(--teal);
+}
+.edict .difficultyDetail p {
+  font: 16px/1.42 var(--ui);
+  color: #d5cdbb;
+}
+.edict .difficultyDetail p + p {
+  color: #dabc8e;
+}
+.edict .returnRank {
+  height: 49px;
+  font-size: 17px;
+}
+.sanityInfo .sanityGoal {
+  color: var(--teal);
+}
+.rankBand button[data-eye='true']:not([aria-pressed='true']) {
+  border-color: #ccb17a;
+  background: #79663a30;
+}
+.edict .difficultyDetail .rankPerks {
+  color: var(--teal);
+  font-size: 15px;
+}
+.draftNote,
+.prismOffer {
+  font-size: 19px;
+  color: var(--gold);
+  margin: 6px 0 12px;
+  text-align: center;
+  letter-spacing: 1px;
+}
+.ending .rankBadges {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  margin-top: 18px;
+}
+.rankBadges span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 17px;
+  color: #bce6d5;
+}
+.eyeInvitation {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  border-block: 1px solid var(--line);
+  padding: 21px 24px 21px 0;
+  margin-top: 28px;
+  background: linear-gradient(90deg, #10161982, transparent);
+}
+.eyeInvitation strong {
+  font: 600 23px var(--serif);
+  color: var(--paper);
+  letter-spacing: 1px;
+}
+.ending .eyeInvitation p {
+  font: 17px/1.45 var(--ui);
+  margin: 8px 0 0;
+  color: #d3d1c9;
+  letter-spacing: 0;
+}
+.eyeInvitation .enterEye {
+  color: var(--gold);
+  border-color: var(--gold);
+  height: 58px;
+}
+.ending:has(.eyeInvitation) .actions {
+  margin-top: 32px;
+}
+.ending.eyeResult h2 {
+  font-size: 70px;
+}
+.ending.eyeResult .action {
+  min-width: 259px;
+}
+.edictHeading {
+  display: flex;
+  align-items: center;
+  gap: 17px;
+  margin: 14px 0 0;
+  color: var(--faint);
+  font-size: 16px;
+}
+.edictHeading strong {
+  font: 600 24px var(--serif);
+  color: var(--paper);
+  letter-spacing: 2px;
+}
+.edict .laws {
+  padding: 14px 0 21px;
+  gap: 14px;
+}
+.edict .laws button {
+  height: 270px;
+  padding: 14px 15px 19px;
+  gap: 9px;
+}
+.edict .laws button > div {
+  height: 88px;
+  width: 92px;
+}
+.edict .laws .dial {
+  width: 88px;
+  height: 88px;
+}
+.edict .laws p {
+  font-size: 17px;
+  line-height: 1.55;
+  text-align: center;
+}
+.edict .laws strong {
+  font-size: 22px;
+}
+.edict .laws i {
+  width: 20px;
+  height: 20px;
+}
+.edict .actions .action {
+  min-width: 254px;
+}
+.stageLabel .difficultyTag {
+  font: 15px var(--ui);
+  padding-left: 8px;
+  border-left: 1px solid #d8c7a377;
+  letter-spacing: 2px;
+  margin-left: 3px;
+  color: var(--teal);
+}
+.shopTier {
+  padding: 2px 7px;
+  border: 1px solid #bbab715c;
+  color: #dfcf9e;
+  margin-left: 9px;
+  font: 15px var(--ui);
+}
+.discoveries {
+  display: flex;
+  gap: 16px;
+  height: 185px;
+}
+.shop.claiming {
+  background: radial-gradient(ellipse at 46% 105%, #534531, #202825 61%, #111919);
+  box-shadow: inset 0 1px 0 #e5c98999;
+}
+.permit {
+  width: 190px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+  border: 1px solid #eed59d80;
+  outline: 1px solid #e8d1944d;
+  outline-offset: -7px;
+  background: radial-gradient(ellipse at 50% 12%, #b1955c6b, #302e21a8 100%);
+  color: #f3d59e;
+}
+.permit > div {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font: 600 22px var(--serif);
+  margin-bottom: 3px;
+}
+.permit > div small {
+  font: 18px var(--roman);
+}
+.permit > span {
+  color: var(--paper);
+  font-size: 17px;
+  white-space: nowrap;
+}
+.permit > strong {
+  font: 600 17px var(--serif);
+  letter-spacing: 0.5px;
+}
+.giftOffer > img {
+  right: -1%;
+  height: 202%;
+}
+.giftOffer kbd {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  color: var(--paper);
+  font-size: 16px;
+  background: #0e171aca;
+  z-index: 1;
+}
+.giftOffer .offerLabel > span {
+  color: #a4e4c6;
+  font: 600 17px var(--serif);
+  display: flex;
+  align-items: center;
+}
+.giftOffer.tight .offerLabel > span {
+  color: #ffbb96;
+  font-size: 14px;
+}
+.giftOffer .offerTags {
+  left: 12px;
+}
+.giftOffer .pair {
+  left: 12px;
+}
+.shop.claiming .cashdesk .action:disabled {
+  color: #e5d1a7;
+  background: #252a238f;
+  border: 1px solid #c1ac7975;
+  opacity: 1;
+}
+.shop.claiming .cashdesk .action:disabled > svg {
+  display: none;
+}
+.pauseMenu {
+  width: 715px;
+}
+.pauseLine {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  color: var(--gold);
+  letter-spacing: 2px;
+}
+.pauseLine span {
+  margin-left: auto;
+  color: var(--teal);
+}
+.pauseMenu .body p {
+  padding: 17px 0 34px;
+  color: #ded7c8;
+}
+.pauseMenu .action > span {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.pauseMenu kbd {
+  border-color: #51463880;
+  color: #4c4333;
+}
+.ending .clearUnlock {
+  color: var(--gold);
+  margin-top: 0;
+}
+.roundNo .lastTurns,
+.bossPlan .lastTurns {
+  color: #fba47e;
+}

@@ -1,0 +1,220 @@
+.cover,
+.coverArt,
+.shade,
+.rain,
+.edge {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.cover {
+  isolation: isolate;
+  pointer-events: auto;
+}
+.coverArt {
+  background: radial-gradient(ellipse at 68% 42%, #426362, #0d191d 82%) 66% center/cover no-repeat;
+  filter: brightness(1.15) saturate(1.18);
+  animation: cinema 22s ease-in-out infinite alternate;
+}
+@keyframes cinema {
+  from {
+    scale: 1.005;
+  }
+  to {
+    scale: 1.045;
+  }
+}
+.shade {
+  background:
+    linear-gradient(88deg, #0b1012ed 0%, #0c1416b8 22%, #111d1e42 45%, #151e1e00 70%),
+    linear-gradient(#10171855, transparent 23%, transparent 74%, #0e1215ce);
+}
+.rain {
+  mix-blend-mode: screen;
+  z-index: 1;
+}
+.rain i {
+  position: absolute;
+  top: -70px;
+  background: linear-gradient(transparent, #cfe2dd);
+  width: 1px;
+  animation: rain linear infinite;
+  transform-origin: bottom;
+}
+.rain.soft i {
+  width: 1.5px;
+  filter: blur(0.65px);
+}
+@keyframes rain {
+  from {
+    transform: translate(0, 0) rotate(15deg);
+  }
+  to {
+    transform: translate(-300px, 1020px) rotate(15deg);
+  }
+}
+.edge {
+  margin: 0 32px;
+  border-inline: 1px solid #f3d9a021;
+  mask-image: linear-gradient(transparent 6%, #000 30%, #000 74%, transparent 97%);
+}
+.imprint {
+  display: flex;
+  gap: 15px;
+  align-items: center;
+  position: absolute;
+  top: 40px;
+  left: 59px;
+  color: var(--gold);
+}
+.imprint div {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.imprint span {
+  font: 600 20px var(--serif);
+  letter-spacing: 6px;
+}
+.imprint small {
+  font: 11px var(--roman);
+  letter-spacing: 2px;
+  opacity: 0.82;
+}
+.coverText {
+  position: absolute;
+  top: 236px;
+  left: 103px;
+  width: 550px;
+  text-align: center;
+  animation: arrive 0.7s ease-out;
+}
+.coverText .dial {
+  position: absolute;
+  left: -40px;
+  top: -166px;
+  color: #dfc28024;
+  mask-image: linear-gradient(#000b, #0008 36%, transparent 77%);
+  animation: turn 205s linear infinite;
+}
+.overline,
+.subtitle {
+  display: flex;
+  align-items: center;
+  gap: 21px;
+  font: 16px var(--roman);
+  color: #e4cca0;
+  letter-spacing: 6px;
+  justify-content: center;
+}
+.overline i,
+.coverFoot i {
+  height: 1px;
+  background: var(--line);
+  width: 46px;
+}
+.cover h1 {
+  font: 700 117px/1.35 var(--serif);
+  letter-spacing: 11px;
+  padding-left: 11px;
+  background: linear-gradient(155deg, #fee9bf, #fff6e7 44%, #d0b484);
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 5px 14px #0006);
+  white-space: nowrap;
+}
+.subtitle {
+  font-size: 22px;
+  letter-spacing: 9px;
+  gap: 12px;
+}
+.subtitle span {
+  height: 1px;
+  background: linear-gradient(to right, transparent, #e6cb99a3);
+  width: 66px;
+}
+.subtitle span:last-child {
+  rotate: 180deg;
+}
+.subtitle em {
+  font-size: 15px;
+  font-style: normal;
+}
+.entry {
+  margin: 85px auto 0;
+  display: flex;
+  width: 454px;
+  height: 78px;
+  position: relative;
+  justify-content: space-between;
+  padding: 0 27px 0 35px;
+  color: #261e15;
+  background: linear-gradient(111deg, #b99360 0%, #f4dfb5 38%, #d9bd87);
+  box-shadow: 0 8px 30px #0004;
+}
+.entry.savedEntry {
+  width: 546px;
+}
+.entry > span {
+  display: flex;
+  white-space: nowrap;
+  align-items: center;
+  gap: 17px;
+}
+.entry span:first-child {
+  font: 700 29px var(--serif);
+  letter-spacing: 6px;
+}
+.entry .entryHint {
+  gap: 10px;
+  padding-right: 7px;
+  font:
+    15px var(--roman),
+    var(--serif);
+  letter-spacing: 2px;
+  color: #54432d;
+}
+.menuLinks {
+  display: flex;
+  margin: 31px auto 0;
+  justify-content: space-evenly;
+  width: 475px;
+}
+.menuLinks button {
+  font: 500 20px var(--serif);
+  letter-spacing: 2px;
+  color: #e6dbc7;
+  gap: 12px;
+}
+.menuLinks button + button:before {
+  content: '';
+  height: 14px;
+  border-left: 1px solid #e9d9b869;
+  margin-right: 19px;
+}
+.menuLinks button svg {
+  width: 21px;
+}
+.coverFoot {
+  position: absolute;
+  bottom: 32px;
+  left: 67px;
+  right: 55px;
+  color: #d9ccafb5;
+  display: flex;
+  align-items: center;
+  gap: 23px;
+  font:
+    14px var(--roman),
+    var(--serif);
+  letter-spacing: 3px;
+}
+.coverFoot i {
+  flex: 1;
+  background: linear-gradient(90deg, #ccb89152, transparent 30%, transparent 70%, #ccb89152);
+}
+.coverFoot b {
+  font: 24px var(--roman);
+  letter-spacing: -2px;
+}

@@ -1,0 +1,324 @@
+.supportEntry {
+  padding: 0;
+  gap: 0;
+  position: relative;
+  height: 76px;
+}
+.supportEntry::after {
+  position: absolute;
+  content: '';
+  bottom: 1px;
+  left: 0;
+  right: 5px;
+  border-bottom: 1px dotted var(--gold);
+}
+.supportEntry:hover strong,
+.supportEntry:hover small {
+  color: var(--teal);
+}
+.supportHover {
+  position: absolute;
+  top: 178px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: linear-gradient(90deg, transparent, #101b1cf2 10%, #101b1cf2 90%, transparent);
+  padding: 14px 70px;
+  min-width: 635px;
+  max-width: 875px;
+  text-align: center;
+  z-index: 8;
+  pointer-events: none;
+  color: var(--paper);
+  text-shadow: 0 1px 3px #000;
+}
+.supportHover b {
+  font: 600 20px var(--serif);
+  color: var(--gold);
+}
+.supportHover em {
+  font: 16px var(--ui);
+  color: var(--teal);
+  margin-left: 20px;
+}
+.supportHover p {
+  line-height: 1.6;
+  margin: 6px 0 0;
+  font-size: 17px;
+}
+.supportSummary {
+  border-left: 2px solid #92cfb1;
+  background: linear-gradient(90deg, #7ed0c117, transparent);
+  padding: 9px 11px;
+  text-align: left;
+}
+.supportSummary b {
+  font: 600 18px var(--serif);
+  color: #bce8d6;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.supportSummary em {
+  font: 15px var(--ui);
+  color: #ecd299;
+}
+.supportSummary .live {
+  color: #b0e6ce;
+}
+.dialog .supportSummary p {
+  font: 16px/1.52 var(--ui);
+  color: #d9e0d7;
+  margin: 4px 0 0;
+}
+.teamHealth {
+  display: flex;
+}
+.lifeReadout {
+  display: flex;
+  flex: 1;
+  gap: 8px;
+  white-space: nowrap;
+  justify-content: flex-start;
+}
+.lifeReadout:hover strong {
+  color: var(--teal);
+}
+.resistance {
+  font: 16px var(--ui);
+  color: #e8dbbf;
+  white-space: nowrap;
+  border-bottom: 1px dotted #e6d7b791;
+  padding: 4px 1px;
+}
+.resistance:hover {
+  color: var(--gold);
+  border-color: var(--gold);
+}
+.battleSupport {
+  position: absolute;
+  left: 482px;
+  top: 108px;
+  display: block;
+  color: #e1d7b5;
+  background: #101b1ca6;
+  padding: 5px 11px 5px 15px;
+  border-block: 1px solid #abcac76b;
+  z-index: 2;
+}
+.battleSupport > div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.battleSupport strong {
+  font: 600 17px var(--serif);
+  margin-right: 6px;
+  letter-spacing: 2px;
+  color: #bcdfd1;
+}
+.battleSupport img {
+  width: 37px;
+  height: 37px;
+  object-fit: cover;
+  object-position: center top;
+  border: 1px solid #d5cca757;
+  background: #101a1c;
+  transition: filter 0.2s;
+  filter: saturate(0.64) brightness(0.84);
+}
+.battleSupport img.triggered {
+  border-color: #f5d797;
+  box-shadow: 0 0 7px #f8d88872;
+  filter: brightness(1.2);
+}
+.battleSupport:hover {
+  border-color: var(--gold);
+  background: #101b1c;
+}
+.assistCue {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  background: linear-gradient(90deg, #112427f2, #112427a3 87%, transparent);
+  white-space: nowrap;
+  padding: 6px 32px 6px 12px;
+  font-size: 16px;
+  max-width: 612px;
+  text-shadow: 0 1px 2px black;
+  color: #d4eddc;
+  pointer-events: none;
+  animation: assistShow 3s ease both;
+}
+@keyframes assistShow {
+  0% {
+    opacity: 0;
+    translate: 0 -8px;
+  }
+  10%,
+  85% {
+    opacity: 1;
+    translate: 0;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.battleSupport:hover .assistCue {
+  animation: none;
+  opacity: 1;
+}
+.fight.casting .battleSupport,
+.fight.selecting .battleSupport {
+  visibility: hidden;
+}
+.dialog.supportPanel {
+  width: 1200px;
+}
+.supportPanel .body {
+  padding: 22px 34px 30px;
+}
+.supportIntro {
+  display: flex;
+  align-items: center;
+  gap: 34px;
+  color: #cccebf;
+  font-size: 17px;
+}
+.supportIntro strong {
+  font: 600 24px var(--serif);
+  color: #bbe7d4;
+}
+.supportIntro b {
+  color: var(--gold);
+  font: 23px var(--roman);
+}
+.supportIntro button {
+  margin-left: auto;
+  color: var(--gold);
+  font-size: 16px;
+}
+.supportPanel .body > p {
+  margin: 10px 0 18px;
+  font-size: 16px;
+  color: #c0baaa;
+}
+.supportList {
+  overflow: auto;
+  max-height: 564px;
+}
+.assistRow {
+  display: grid;
+  grid-template-columns: 66px 120px 1fr 317px 20px;
+  text-align: left;
+  gap: 16px;
+  border-top: 1px solid var(--line);
+  padding: 11px;
+  width: 100%;
+  min-height: 91px;
+}
+.assistRow:hover {
+  background: #b1d6c913;
+}
+.assistRow img {
+  width: 65px;
+  height: 65px;
+  object-fit: cover;
+  object-position: center top;
+  background: #dfc28c12;
+  border: 1px solid var(--line);
+}
+.assistRow strong,
+.assistRow b {
+  display: block;
+  line-height: 1.8;
+}
+.assistRow b {
+  font: 600 17px var(--serif);
+  color: var(--gold);
+}
+.supportPanel .assistRow p {
+  font-size: 16px;
+  color: #d5d6cc;
+  line-height: 1.55;
+  margin: 0;
+}
+.assistRow > svg {
+  color: var(--faint);
+}
+.supportOutcome {
+  padding-left: 16px;
+  border-left: 1px solid var(--line);
+  font-size: 15px;
+}
+.supportOutcome strong {
+  font-size: 16px;
+  color: #bce3ce;
+  font-weight: 500;
+}
+.supportOutcome span,
+.supportOutcome .off {
+  color: var(--faint);
+}
+.resistPanel {
+  width: 735px;
+}
+.resistPanel .body {
+  padding: 30px 45px 40px;
+}
+.resistPanel h3 {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  color: var(--gold);
+  font: 600 38px var(--serif);
+}
+.resistPanel h3 small {
+  margin-left: auto;
+  font: 18px var(--ui);
+  color: #bedfce;
+}
+.resistPanel p {
+  color: #d2cdbf;
+  font-size: 17px;
+  line-height: 1.7;
+  margin: 15px 0;
+}
+.resistSources {
+  border-block: 1px solid var(--line);
+  padding-block: 8px;
+}
+.resistSources > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 0;
+}
+.resistSources b {
+  font: 21px var(--roman);
+  color: var(--gold);
+}
+.resistPanel aside {
+  border-left: 2px solid var(--teal);
+  padding: 8px 15px;
+  color: var(--teal);
+  background: #c8ffdf0e;
+}
+.resistPanel aside p {
+  margin: 5px 0 0;
+}
+.reportLinks {
+  display: flex;
+  margin-bottom: 12px;
+  gap: 12px;
+}
+.reportLinks button {
+  flex: 1;
+  justify-content: center;
+  border: 1px solid var(--line);
+  font-size: 16px;
+  color: #b3ddcc;
+}
+.spoils .payoutNote {
+  font: 17px var(--ui);
+  color: #c7dbcd;
+}

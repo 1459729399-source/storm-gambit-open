@@ -1,0 +1,409 @@
+.traitMark {
+  display: block;
+  object-fit: contain;
+  flex-shrink: 0;
+  pointer-events: none;
+  filter: drop-shadow(0 1px 2px #080c0dc9);
+}
+.traitMark:is([src*='Buff-'], [src*='Rule-']) {
+  scale: 1.22;
+}
+.traitIndex [aria-pressed='true'] .traitMark,
+.traitIcon .traitMark,
+.traitMark[data-mark='羁绊'] {
+  filter: sepia(45%) drop-shadow(0 1px 1px #080c0d9a);
+}
+.blocked .traitMark,
+.bannedTrait .traitMark {
+  opacity: 0.55;
+}
+.trainingMenu {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 31px auto 0;
+  gap: 12px;
+}
+.trainingMenu .drillEntry {
+  margin: 0;
+  padding-inline: 20px;
+  gap: 9px;
+  font-size: 20px;
+  letter-spacing: 1.5px;
+}
+.trainingMenu .traitShortcut {
+  color: #eed6a3;
+}
+.traitEntry {
+  font: 16px var(--ui);
+  letter-spacing: 0;
+  padding: 6px 3px 6px 8px;
+  margin: -6px 0 -6px auto;
+  gap: 2px;
+  color: #f7daa5;
+  border: 1px solid #dabc8144;
+  background: #0b181cb0;
+}
+.emptyTraits {
+  width: 100%;
+  min-height: 38px;
+  font-size: 16px;
+  color: #e4dbcb;
+  text-shadow: 1px 1px 4px #000;
+}
+.traitEntry:hover,
+.emptyTraits:hover,
+.hex button:hover,
+.exclusiveHero button:hover {
+  color: #ffe6ae;
+  background-color: #977a4c55;
+}
+.hex button {
+  background: #e5ddc013;
+  padding: 6px 9px;
+  gap: 6px;
+  color: #e8dbbd;
+  font-size: 17px;
+}
+.hex button svg:last-child {
+  color: var(--gold);
+}
+.traitBook {
+  width: 1344px;
+  height: 788px;
+  background:
+    radial-gradient(ellipse at 0 0, #383930aa, transparent 55%),
+    linear-gradient(118deg, #202e2c 5%, #142021 76%, #172625);
+}
+.traitBook > header {
+  height: 78px;
+}
+.traitLayout {
+  display: grid;
+  height: calc(100% - 85px);
+  grid-template-columns: 267px 1fr;
+  margin-inline: 7px;
+}
+.traitIndex {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  border-right: 1px solid var(--line);
+  background: #0b121554;
+  padding: 18px 16px;
+}
+.traitTabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin-bottom: 8px;
+}
+.traitTabs button {
+  padding: 9px 0 12px;
+  border-bottom: 1px solid var(--line);
+  font: 600 20px var(--serif);
+  color: #b5bdb4;
+}
+.traitTabs [aria-pressed='true'] {
+  color: var(--gold);
+  border-color: var(--gold);
+  box-shadow: inset 0 -1px var(--gold);
+}
+.traitTabs small {
+  font: 17px var(--roman);
+}
+.traitIndex > button {
+  border-left: 3px solid transparent;
+  height: 51px;
+  justify-content: flex-start;
+  padding: 0 14px;
+  gap: 13px;
+  font-size: 19px;
+  color: #e6e0d3;
+}
+.traitIndex > button svg {
+  color: #aebdb6;
+}
+.traitIndex > button > :last-child {
+  margin-left: auto;
+}
+.traitIndex small {
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+  color: #b8c6bf;
+}
+.traitIndex small b {
+  font-size: 18px;
+  font-weight: 500;
+}
+.traitIndex .formed small b,
+.traitIndex .formed svg {
+  color: var(--teal);
+}
+.traitIndex button:hover {
+  background-color: #d4c59615;
+}
+.traitIndex > [aria-pressed='true'] {
+  color: #ffe1a5;
+  border-color: #e4bc75;
+  background: linear-gradient(90deg, #b8944c45, #bd9b5514);
+}
+.traitIndex > [aria-pressed='true'] svg,
+.traitIndex > [aria-pressed='true'] small {
+  color: inherit;
+}
+.traitBook .blocked,
+.traitIndex button.blocked svg,
+.traitBook .blocked strong {
+  color: #f3a28d;
+}
+.traitSheet {
+  display: flex;
+  flex-direction: column;
+  padding: 20px 35px 17px;
+  min-width: 0;
+}
+.traitHeading {
+  display: flex;
+  align-items: center;
+  gap: 19px;
+  margin-bottom: 15px;
+}
+.traitIcon {
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  color: #efd49e;
+  border: 1px solid #d8b97999;
+  border-radius: 50%;
+  outline: 1px solid #d8b9793b;
+  outline-offset: 4px;
+  margin: 4px;
+  background: #d4b26c0c;
+}
+.traitSheet h3 {
+  color: var(--paper);
+  font-size: 32px;
+  letter-spacing: 3px;
+  line-height: 1.25;
+}
+.traitHeading small,
+.traitRoster h4 small {
+  color: #c1cec5;
+  font: 16px var(--ui);
+}
+.traitProgress {
+  margin-left: auto;
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  color: #ced2c1;
+}
+.traitProgress b {
+  font: 32px var(--roman);
+  color: var(--paper);
+}
+.traitProgress strong {
+  color: var(--teal);
+  font-size: 19px;
+  font-weight: 500;
+}
+.tierList {
+  border-block: 1px solid var(--line);
+  background: #07101233;
+}
+.traitLevel {
+  position: relative;
+  min-height: 82px;
+  display: grid;
+  align-items: center;
+  grid-template-columns: 114px minmax(0, 1fr) auto;
+  gap: 22px;
+  padding: 9px 18px 9px 0;
+}
+.traitLevel + .traitLevel {
+  border-top: 1px solid #d6c59030;
+}
+.tierNumber {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  border-right: 1px solid #dfcf9c38;
+}
+.tierNumber strong {
+  color: #eed4a2;
+  font: 600 30px/1 var(--roman);
+}
+.tierNumber small {
+  font: 18px var(--serif);
+}
+.tierNumber span {
+  font-size: 15px;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  color: #c3c9c3;
+}
+.traitLevel.current {
+  background: linear-gradient(90deg, #78c5b230, #83c5af0e);
+  box-shadow: inset 3px 0 #9ad1ba;
+}
+.traitLevel.achieved .tierNumber span,
+.traitLevel.current .tierNumber :is(span, strong) {
+  color: #abdfc9;
+}
+.traitLevel p,
+.exclusiveHero p {
+  font-size: 19px;
+  line-height: 1.52;
+  color: #ece7d9;
+}
+.traitLevel.current p {
+  color: #fff7e4;
+}
+.traitSource {
+  display: flex;
+  align-items: center;
+  gap: 36px;
+  min-height: 44px;
+  color: #c6d2c9;
+  font-size: 16px;
+}
+.traitSource b {
+  color: var(--gold);
+  font-weight: 500;
+}
+.exclusiveHero {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  padding: 26px 18px;
+}
+.exclusiveHero > img {
+  width: 148px;
+  height: 148px;
+  object-fit: cover;
+  object-position: 50% 12%;
+}
+.exclusiveHero b {
+  display: block;
+  margin-bottom: 10px;
+  font: 600 22px var(--serif);
+  color: var(--gold);
+}
+.exclusiveHero button {
+  margin: 14px 15px 0 0;
+  padding: 6px 12px;
+  color: var(--teal);
+  background: #c1e2d909;
+}
+.traitRoster {
+  margin-top: auto;
+}
+.traitRoster h4 {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  color: #f4dcac;
+  font-size: 20px;
+  margin: 10px 0 13px;
+}
+.traitRoster h4 em {
+  font: 20px var(--roman);
+}
+.traitRoster h4 small {
+  margin-left: auto;
+}
+.traitRoster > div {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 10px;
+}
+.traitRoster button {
+  display: flex;
+  position: relative;
+  flex-direction: column;
+  font: 16px var(--ui);
+  color: #deded0;
+  gap: 5px;
+  white-space: nowrap;
+}
+.traitRoster button img {
+  width: 74px;
+  height: 65px;
+  border: 1px solid #c9bc9266;
+  background: #0b12139c;
+  object-fit: cover;
+  object-position: 50% 13%;
+}
+.traitRoster i {
+  font: 14px var(--ui);
+  color: var(--gold);
+  position: absolute;
+  top: 43px;
+  background: #142024ec;
+  width: 72px;
+  padding: 1px;
+}
+.traitRoster [data-location='上阵'] img {
+  border-color: var(--teal);
+}
+.traitRoster [data-location='上阵'] i {
+  color: var(--teal);
+}
+.traitRoster [data-location='禁用'] i {
+  color: var(--red);
+}
+.traitRoster [data-location='禁用'] img {
+  filter: grayscale(1);
+}
+.traitRoster button:hover img {
+  border-color: var(--gold);
+}
+.traitRoster button:hover {
+  color: var(--gold);
+}
+.traitSheet footer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-top: 1px solid var(--line);
+  margin-top: 18px;
+  padding-top: 12px;
+  color: #b6c3ba;
+  font-size: 16px;
+}
+.traitSheet footer span {
+  margin-left: auto;
+  color: var(--teal);
+}
+.tryTier {
+  align-self: center;
+  color: #efd59e;
+  padding: 10px 14px;
+  font-size: 17px;
+  border: 1px solid #d7bc7e66;
+  background: #b8a3750c;
+}
+.tryTier:hover,
+.drillGoal:hover {
+  color: #fff1c4;
+  border-color: var(--gold);
+  background-color: #906e323d;
+}
+.drillGoal {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  top: 25px;
+  z-index: 2;
+  gap: 13px;
+  color: var(--gold);
+  font: 600 21px var(--serif);
+  border-block: 1px solid var(--line);
+  padding: 12px 30px;
+}
+.drillGoal span {
+  font: 16px var(--ui);
+  color: var(--teal);
+}

@@ -1,0 +1,9 @@
+<WixLocalization xmlns="http://wixtoolset.org/schemas/v4/wxl" Culture="zh-CN" Codepage="936">
+  <String Id="WelcomeDlgTitle" Value="{\WixUI_Font_Bigger}安装 [ProductName] [ProductVersion]" />
+  <String Id="WelcomeDlgDescription" Value="Windows x64 离线客户端&#13;&#10;&#13;&#10;安装前请先退出游戏。&#13;&#10;更新和卸载都会保留本机存档。&#13;&#10;&#13;&#10;安装完成后，可从桌面或开始菜单启动。" />
+  <String Id="InstallDirDlgDescription" Value="选择当前 Windows 用户的游戏安装位置。" />
+  <String Id="InstallDirDlgFolderLabel" Value="请选择独立的游戏文件夹，安装需要约 650 MB 空间。" />
+  <String Id="VerifyReadyDlgInstallText" Value="将安装到 [INSTALLFOLDER]&#13;&#10;&#13;&#10;单击“安装”继续，或单击“上一步”更改位置。" />
+  <String Id="ExitDialogTitle" Value="{\WixUI_Font_Bigger}[ProductName] 安装向导已完成" />
+  <String Id="ExitDialogDescription" Value="单击“完成”退出向导。&#13;&#10;&#13;&#10;本机存档由当前 Windows 用户保管。" />
+</WixLocalization>

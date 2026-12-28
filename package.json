@@ -1,0 +1,51 @@
+{
+  "name": "storm-gambit-open",
+  "version": "0.8.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "check": "tsc -p tsconfig.json --noEmit",
+    "test": "tsx --test tests/*.test.ts",
+    "build": "npm run check && vite build",
+    "package": "npm run build && node tools/pack.mjs",
+    "desktop": "node tools/launch.mjs",
+    "installer": "npm run build && node tools/pack.mjs --stage-only && node tools/installer.mjs",
+    "installer:stage": "node tools/installer.mjs",
+    "balance": "tsx tools/balance.ts",
+    "balance:edicts": "tsx tools/check-edicts.ts",
+    "test:bundle": "node tools/verify-bundle.mjs",
+    "test:campaign": "tsx tests/campaign.mjs",
+    "format": "prettier --write --single-quote --no-semi --print-width 110 \"src/**/*.{ts,tsx,css}\" \"tools/*.{mjs,ts}\" \"tests/*.{ts,mjs}\" vite.config.ts",
+    "preview": "vite preview --host 127.0.0.1",
+    "test:smoke": "node tests/smoke.mjs",
+    "test:public": "node tools/check-public.mjs",
+    "verify": "npm run test:public && npm test && npm run build"
+  },
+  "dependencies": {
+    "lucide-react": "1.96.0",
+    "pixi.js": "8.24.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@electron/packager": "^20.3.1",
+    "@resvg/resvg-js": "^2.6.2",
+    "@types/node": "^24.0.0",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.4.0",
+    "electron": "45.8.2",
+    "playwright": "1.66.1",
+    "prettier": "^3.10.3",
+    "tsx": "4.23.16",
+    "typescript": "~5.9.3",
+    "vite": "8.4.6"
+  },
+  "license": "GPL-3.0-or-later",
+  "description": "暴雨弈局开源版 · 单人招募、布阵与卡牌策略游戏",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/1459729399-source/storm-gambit-open.git"
+  }
+}
