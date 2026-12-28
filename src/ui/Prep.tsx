@@ -36,6 +36,8 @@ import {
   sale,
 } from '../engine/town'
 import { start } from '../engine/battle'
+import { CampaignBadge } from './Campaign'
+import { chapterScene } from '../engine/campaign'
 import { traits } from '../data/rules'
 import { deployPoint } from '../stage/layout'
 import { useMatch } from './state'
@@ -44,7 +46,7 @@ export function Top() {
   const { s, open } = useMatch()
   return (
     <header className="top">
-      <button className="stageLabel" title="本局历程" onClick={() => open('history')}>
+      <button className="stageLabel" title="主线历程（M）" onClick={() => open('history')}>
         <Seal size={58} />
         <div>
           <span className="latin">STAGE　{stage(s.wave)}</span>
@@ -54,7 +56,7 @@ export function Top() {
           </h3>
         </div>
       </button>
-      <button className="timeline" onClick={() => open('history')}>
+      <button className="timeline" aria-label="主线历程" onClick={() => open('history')}>
         {seq(5).map((i) => {
           const current = (s.wave - 1) % 5,
             Icon = [PackageOpen, Swords, Swords, Medal, Skull][i]
@@ -335,7 +337,7 @@ function Shop() {
           开始战斗
         </Action>
         <small>
-          第 {stage(s.wave)} 波　·　{waveType(s.wave)}战
+          {stage(s.wave)}　·　{chapterScene(s.wave).title}
         </small>
       </div>
     </div>
@@ -346,6 +348,7 @@ export function Prep() {
   return (
     <div className="prep">
       <div className="formation">
+        <CampaignBadge />
         <span>
           <Users size={21} />
           上阵{' '}

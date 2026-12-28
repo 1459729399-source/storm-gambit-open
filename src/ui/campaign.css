@@ -1,0 +1,505 @@
+/* Five eras, one route. All layout values use the 1600 × 900 design space. */
+.menuLinks.routeMenu {
+  width: 590px;
+  margin-left: -20px;
+}
+.menuLinks.routeMenu button {
+  font-size: 19px;
+  letter-spacing: 1px;
+  gap: 8px;
+}
+.menuLinks.routeMenu button + button:before {
+  margin-right: 9px;
+}
+.formation {
+  white-space: nowrap;
+  padding-inline: 68px;
+  background: linear-gradient(90deg, transparent, #102023b8 10%, #102023b8 90%, transparent);
+}
+.formation .campaignBadge {
+  font: 600 19px var(--serif);
+  color: #f0d7a4;
+  letter-spacing: 1px;
+}
+.formation .campaignBadge:hover {
+  color: white;
+}
+.campaignBadge + span {
+  border-left: 1px solid #d6bf93ab;
+  padding-left: 22px;
+}
+.bossPlan {
+  position: absolute;
+  top: 106px;
+  left: 50%;
+  transform: translateX(-50%);
+  min-width: 530px;
+  flex-direction: column;
+  gap: 3px;
+  padding: 5px 40px 9px;
+  z-index: 3;
+  background: linear-gradient(90deg, transparent, #11191cef 14%, #121b1ef2 86%, transparent);
+  color: #ead9b2;
+}
+.bossPlan span,
+.bossPlan strong {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.bossPlan span {
+  font: 16px var(--ui);
+  letter-spacing: 1px;
+}
+.bossPlan span i {
+  padding: 0 13px;
+  border-inline: 1px solid var(--line);
+  font-style: normal;
+  color: #e2c693;
+}
+.bossPlan strong {
+  font: 600 18px var(--serif);
+  color: #ffc69b;
+  letter-spacing: 1px;
+}
+.bossPlan.met strong {
+  color: #a1dbc2;
+}
+.bossPlan:hover strong {
+  color: white;
+}
+.fight.casting .bossPlan {
+  opacity: 0;
+  pointer-events: none;
+}
+.enemyInfo .progress {
+  position: relative;
+}
+.bossThreshold {
+  position: absolute;
+  display: block;
+  background: #201713;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  border-right: 1px solid #ffddab;
+}
+.campaignMap {
+  width: 1350px;
+  max-height: 836px;
+}
+.campaignMap > header {
+  height: 77px;
+}
+.routeBook {
+  display: grid;
+  grid-template-columns: 441px minmax(0, 1fr);
+  margin: 0 8px 9px;
+  min-height: 680px;
+}
+.routeBook aside {
+  padding: 12px 29px 10px;
+  border-right: 1px solid var(--line);
+  background: linear-gradient(152deg, #19212360, #081113a8);
+}
+.routeTools,
+.routeFoot,
+.routes section > div,
+.routeInfoTitle,
+.routeEnemies > div,
+.routeOutcome,
+.routePhoto > div,
+.routeLedger header,
+.prizes > div {
+  display: flex;
+  align-items: center;
+}
+.routeTools,
+.routeFoot,
+.routeInfoTitle,
+.routePhoto > div,
+.routeLedger header,
+.prizes > div:first-child {
+  justify-content: space-between;
+}
+.routeTools,
+.routeFoot {
+  height: 45px;
+  gap: 11px;
+}
+.routeTools span {
+  font: 600 19px var(--serif);
+  letter-spacing: 2px;
+}
+.routeTools button,
+.routeFoot button {
+  font-size: 16px;
+  color: var(--gold);
+  padding: 8px 0;
+}
+.routeTools button:hover,
+.routeFoot button:hover {
+  color: var(--paper);
+}
+.routeFoot small {
+  margin-left: auto;
+  color: #c2c5bd;
+  font-size: 16px;
+}
+.routes section {
+  position: relative;
+  height: 114px;
+  padding: 10px 6px 0;
+  border-top: 1px solid #b6a38436;
+}
+.routes section.visiting {
+  background: linear-gradient(100deg, #daa65d1f, transparent);
+}
+.routes section.visiting::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -9px;
+  width: 3px;
+  background: var(--gold);
+}
+.routes em {
+  font: 19px var(--roman);
+  width: 35px;
+  text-align: center;
+  color: #c9b08a;
+}
+.routes section > div > b {
+  font: 600 20px var(--serif);
+  letter-spacing: 2px;
+}
+.routes section > div > small {
+  margin-left: auto;
+  font: 17px var(--roman);
+  color: #cbb897;
+  padding-right: 11px;
+}
+.routeStops {
+  width: 100%;
+  justify-content: space-between;
+  position: relative;
+  margin-top: 7px;
+}
+.routeStops:before {
+  content: '';
+  height: 1px;
+  background: #b6a68688;
+  position: absolute;
+  inset: 19px 25px auto;
+}
+.routeStops button {
+  min-width: 52px;
+  flex-direction: column;
+  gap: 4px;
+  isolation: isolate;
+  color: #c4cec9;
+  position: relative;
+}
+.routeStops button i {
+  display: grid;
+  place-items: center;
+  width: 37px;
+  height: 37px;
+  border-radius: 50%;
+  background: #192424;
+  border: 1px solid #8e907b;
+  color: #cecdc2;
+}
+.routeStops button span {
+  font: 16px var(--roman);
+  letter-spacing: 1px;
+}
+.routeStops button.cleared i {
+  background: #254944;
+  border-color: #90c3ac;
+  color: #b5ecd6;
+}
+.routeStops button.fallen i {
+  background: #4e2924;
+  border-color: #c87564;
+  color: #fdc3a3;
+}
+.routeStops button.here i {
+  outline: 1px dashed #ffe0a0;
+  outline-offset: 4px;
+}
+.routeStops button[aria-pressed='true'] i,
+.routeStops button:hover i {
+  color: #182625;
+  background: #e3c385;
+  border-color: #ffe8b7;
+  box-shadow: 0 0 19px #efc07663;
+}
+.routeStops button[aria-pressed='true'] span {
+  color: #f0cc88;
+}
+.smallTicket {
+  position: absolute;
+  right: -2px;
+  top: 0;
+  transform: rotate(36deg);
+  color: #ffd998;
+  background: #172022;
+}
+.routeDetail {
+  display: flex;
+  flex-direction: column;
+}
+.routePhoto {
+  min-height: 248px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 27px 37px;
+  background-size: cover;
+  background-position: center 43%;
+  border-bottom: 1px solid var(--inlay, #c19f6570);
+  text-shadow: 0 2px 10px black;
+}
+.routePhoto > div {
+  margin-bottom: auto;
+  color: #f3e1b8;
+  letter-spacing: 2px;
+  font: 600 17px var(--serif);
+}
+.routePhoto > div b {
+  padding: 5px 14px;
+  border: 1px solid #f0d49f88;
+  background: #141f24bf;
+  font: 16px var(--ui);
+}
+.routePhoto h2 {
+  font: 600 40px var(--serif);
+  letter-spacing: 5px;
+  margin: 17px 0 9px;
+  color: #ffe4b6;
+}
+.routePhoto p {
+  color: #fff8ed;
+  line-height: 1.7;
+  max-width: 758px;
+  font: 19px/1.7 var(--serif);
+}
+.routeInfo {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  padding: 18px 36px 24px;
+}
+.routeInfoTitle b,
+.routeNote b,
+.routeEnemies strong,
+.routeEnemies span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.routeInfoTitle b,
+.routeNote b {
+  font: 600 20px var(--serif);
+  letter-spacing: 1px;
+  color: #f6ddad;
+}
+.routeInfoTitle span {
+  font-size: 16px;
+  color: var(--faint);
+}
+.routeEnemies {
+  margin-top: 7px;
+}
+.routeEnemies > div {
+  height: 63px;
+  border-bottom: 1px solid #d0ae752b;
+  gap: 13px;
+  font-size: 17px;
+}
+.routeEnemies img {
+  width: 50px;
+  height: 50px;
+  object-fit: cover;
+  background: #132227;
+  border: 1px solid #98836066;
+}
+.routeEnemies strong {
+  width: 157px;
+  font: 600 19px var(--serif);
+}
+.routeEnemies strong svg {
+  color: var(--gold);
+}
+.routeEnemies span {
+  color: #d5d9d4;
+}
+.routeEnemies span:nth-of-type(1) {
+  min-width: 55px;
+}
+.routeEnemies span:nth-of-type(2) {
+  min-width: 123px;
+}
+.routeEnemies b {
+  font: 600 17px var(--ui);
+  margin-left: auto;
+  color: #f3c49f;
+}
+.routeNote {
+  margin: 17px 0 13px;
+  padding: 12px 18px 13px;
+  background: linear-gradient(90deg, #3d433a8c, #43433d32);
+  border-left: 2px solid #cead71;
+}
+.routeNote p {
+  font-size: 17px;
+  line-height: 1.65;
+  margin-top: 6px;
+}
+.routeOutcome {
+  margin-top: auto;
+  gap: 18px;
+  font-size: 16px;
+  color: #d3d7c9;
+}
+.routeOutcome b {
+  color: #bae0ce;
+}
+.routeLedger {
+  padding: 30px 38px;
+}
+.routeLedger > div {
+  margin-top: 20px;
+  max-height: 565px;
+  overflow-y: auto;
+  touch-action: pan-y;
+  padding-right: 8px;
+}
+.routeLedger p {
+  margin-top: 30px;
+}
+.routeLedger > div > button {
+  width: 100%;
+  height: 57px;
+  display: grid;
+  grid-template-columns: 26px 57px 1.25fr 85px 1fr 95px 20px;
+  justify-items: start;
+  border-bottom: 1px solid #d6c18345;
+  font-size: 17px;
+  padding: 0 11px;
+}
+.routeLedger > div > button:hover {
+  background: #ccd0b811;
+}
+.routeLedger > div > button strong {
+  color: var(--gold);
+  font: 600 19px var(--serif);
+}
+.routeLedger > div > button small {
+  color: var(--teal);
+  font-size: 15px;
+}
+.routeLedger header span {
+  color: #d6c6ac;
+}
+.hasPrizes .settlement {
+  padding: 32px 53px 34px 25px;
+}
+.hasPrizes .settlement h2 {
+  font-size: 48px;
+  letter-spacing: 5px;
+}
+.hasPrizes .settlement > .latin {
+  letter-spacing: 2px;
+}
+.hasPrizes .revenue {
+  margin-top: 13px;
+  padding: 8px 0;
+}
+.hasPrizes .spoils,
+.hasPrizes .cash {
+  min-height: 53px;
+}
+.hasPrizes .summaryLine {
+  margin: 10px 0;
+}
+.hasPrizes .settlement .actions {
+  margin-top: 17px;
+}
+.hasPrizes .spoils .object {
+  width: 37px;
+  height: 37px;
+}
+.prizes {
+  margin: 14px 0 4px;
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+.prizes > div:first-child span {
+  color: #c8c7b8;
+  font-size: 15px;
+}
+.prizes > div:first-child b {
+  font: 600 21px var(--serif);
+  letter-spacing: 1px;
+  color: var(--gold);
+}
+.prizeTray {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 12px 0 8px;
+}
+.prizeTray button {
+  position: relative;
+  flex-direction: column;
+  height: 100px;
+  border: 1px solid var(--line);
+  background: #111a1c91;
+  gap: 5px;
+  font-size: 16px;
+}
+.prizeTray button > svg:first-child {
+  color: #e8c58a;
+  min-height: 41px;
+  width: 30px;
+}
+.prizeTray button > svg:last-child {
+  position: absolute;
+  right: 6px;
+  top: 5px;
+}
+.prizeTray .object {
+  width: 41px;
+  height: 41px;
+}
+.prizeTray button[aria-pressed='true'],
+.prizeTray button:hover {
+  border-color: var(--gold);
+  background: linear-gradient(#ac824035, #e5c48840);
+  color: #ffe1aa;
+}
+.prizes small {
+  display: block;
+  line-height: 1.45;
+  min-height: 23px;
+  font-size: 15px;
+  color: #d9dccf;
+}
+.chapterEnding {
+  margin-top: 8px;
+  font-size: 16px;
+  color: #daceb7;
+  line-height: 1.65;
+}
+.enemyInfo > div:first-child:has(small) strong {
+  font-size: 16px;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+.enemyInfo > div:first-child small {
+  flex: none;
+  white-space: nowrap;
+}

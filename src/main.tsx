@@ -18,7 +18,7 @@ import { Fight, After } from './ui/Fight'
 import './style.css'
 
 import { loadRun, writeRun } from './engine/archive'
-const optKey = 'storm-gambit-open.history.0.4.3.settings'
+const optKey = 'storm-gambit-open.history.0.5.0.settings'
 function read<T>(name: string): T | undefined {
   try {
     return JSON.parse(localStorage.getItem(name) || 'null') || undefined
@@ -131,6 +131,11 @@ function App() {
       if (g.message.includes('洞悉') || g.message.includes('合成成功')) cue('merge')
     }
     if (prev.phase !== g.phase) {
+      // A preparation message must not hide the new turn's boss instructions.
+      if (prev.notice === g.notice) {
+        clearTimeout(timer.current)
+        notify('')
+      }
       emit(undefined)
       if (g.phase !== 'prep') celebrate(undefined)
     }
@@ -283,6 +288,10 @@ function App() {
         return
       }
       if (!playing || panel !== 'none') return
+      if (e.code === 'KeyM') {
+        open('history')
+        return
+      }
       if (e.code === 'Space') e.preventDefault()
       if (s.phase === 'prep') {
         if (e.code === 'KeyD') act((g) => refresh(g), 'deal')

@@ -34,10 +34,7 @@ import {
   units,
   formatNum,
   battleUnit,
-  stage,
-  waveType,
   capacity,
-  districts,
   type Unit,
 } from '../engine/model'
 import {
@@ -56,14 +53,14 @@ import {
   sell,
   canField,
 } from '../engine/town'
-import { encounter } from '../engine/encounter'
+import { CampaignMap } from './Campaign'
 import { augments, odds, traits, gear } from '../data/rules'
 import { spells } from '../data/spells'
 
 const guides = [
   [
     '如何开始',
-    '每局共有五个时代、25 波战斗。开局已有 3 名神秘学家，点击「开始战斗」即可交锋。每波结算金币、经验与掉落。战败会损失理智，归零时本局结束。通关后可挑战无尽模式。',
+    '每局共有五个时代、25 波战斗。开局已有 3 名神秘学家，点击「开始战斗」即可交锋。点击「主线地图」或按 M 查看每波敌人和奖励。补给、精英与首领战胜利后可选择一份战利品。战败会损失理智，归零时本局结束。通关后可挑战无尽模式。',
     '入门建议　保留至少一名伤害型角色。点击神秘学家查看技能与装备，缺少算力时结束回合。',
   ],
   [
@@ -692,26 +689,7 @@ export function Panels() {
       </Dialog>
     )
   }
-  if (p === 'enemies') {
-    return (
-      <Dialog title={'敌情预览 · ' + stage(s.wave)} en="Reconnaissance" close={close}>
-        <div className="body enemies">
-          {encounter(s.wave).map((e, i) => (
-            <div key={i}>
-              <img src={face(e.id)} />
-              <h3>{e.name}</h3>
-              <p>
-                {e.affinity}　·　{waveType(s.wave)}
-              </p>
-              <p>
-                生命 {e.max}　 攻击 {e.atk}　 防御 {e.def}
-              </p>
-            </div>
-          ))}
-        </div>
-      </Dialog>
-    )
-  }
+  if (p === 'enemies' || p === 'history') return <CampaignMap />
   if (p === 'buffs')
     return (
       <Dialog title="领队手册" en="档案" close={close}>
@@ -733,34 +711,6 @@ export function Panels() {
               </div>
             </article>
           ))}
-        </div>
-      </Dialog>
-    )
-  if (p === 'history')
-    return (
-      <Dialog title="时代历程" en="Chronicle" close={close}>
-        <div className="body notebook">
-          <h3>
-            第 {stage(s.wave)} 波　·　{districts(s.wave)}
-          </h3>
-          <p>
-            已获胜 {s.wins} 次　　{Math.abs(s.streak)} {s.streak < 0 ? '连败' : '连胜'}　　当前理智 {s.sanity}
-          </p>
-          <hr />
-          <div className="history">
-            {s.history
-              .slice()
-              .reverse()
-              .map((item, i) => (
-                <div key={i}>
-                  <b>{item.stage}</b>
-                  <span>{item.win ? '胜利' : '战败'}</span>
-                  <span>{item.turn} 回合</span>
-                  <span>伤害 {formatNum(item.total)}</span>
-                </div>
-              ))}
-            {!s.history.length && <p>完成首战后，此处将记录逐波战果。</p>}
-          </div>
         </div>
       </Dialog>
     )

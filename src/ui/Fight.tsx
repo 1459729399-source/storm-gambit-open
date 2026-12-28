@@ -39,6 +39,8 @@ import {
 import { actors } from '../stage/layout'
 import { cardName, cardInfo, cost, moveCost } from '../engine/battle'
 import { intent } from '../engine/encounter'
+import { PrizeChoice, RoundHeader } from './Campaign'
+import { bossAt, chapterScene, phaseNames } from '../engine/campaign'
 import { augments, fields, core } from '../data/rules'
 import { advance, choose, reroll, cash, radiant, itemInfo } from '../engine/town'
 import { spells } from '../data/spells'
@@ -175,6 +177,10 @@ function EnemyMarks() {
               </div>
               <div className="progress">
                 <i style={{ width: (e.hp / e.max) * 100 + '%' }} />
+                {e.cycle !== undefined &&
+                  bossAt(s.wave)?.thresholds.map((p) => (
+                    <b className="bossThreshold" key={p} style={{ left: p * 100 + '%' }} />
+                  ))}
               </div>
               <div>
                 <span>
@@ -196,7 +202,7 @@ function EnemyMarks() {
               <span className="readIntent" style={{ left: 910 - a.x, top: 194 - a.y + (a.h + 129) * 0.79 }}>
                 <strong>
                   {e.name}　·　{e.affinity}
-                  {e.phase ? '　第二阶段' : ''}
+                  {e.phase ? '　' + phaseNames[e.phase] : ''}
                 </strong>
                 <span>
                   {m.kind === 1
@@ -205,7 +211,11 @@ function EnemyMarks() {
                       ? '本回合无法行动'
                       : m.label + '　' + m.text + '　预计合计 ' + formatNum(m.value * m.count)}
                 </span>
-                {m.kind === 3 && <span>将一张污染牌置入弃牌堆</span>}
+                {m.kind === 3 && (
+                  <span>
+                    {m.noise ? '抽牌堆顶加入 ' + m.noise + ' 张暴雨杂讯' : '将一张污染牌置入弃牌堆'}
+                  </span>
+                )}
                 <span>
                   防御 {Math.round(e.def * (e.expose ? 0.65 : 1))}　护盾 {formatNum(e.shield)}
                 </span>
@@ -328,9 +338,7 @@ export function Fight({ signal }: { signal?: Signal }) {
       }
       data-spot="play"
     >
-      <div className="roundNo">
-        第 <b>{b.turn}</b> 回合
-      </div>
+      <RoundHeader />
       <div className="auto">
         <button className={auto ? 'active' : ''} onClick={() => setAuto(!auto)} title="切换托管 A">
           {auto ? <Pause size={18} /> : <Play size={18} />}
@@ -491,7 +499,7 @@ function Reward() {
     mvp = top && battleUnit(s, +top[0])
   return (
     <div className="veil resultVeil">
-      <section className={'reward ' + (!r.win ? 'defeat' : '')}>
+      <section className={'reward ' + (!r.win ? 'defeat' : '') + (r.choices ? ' hasPrizes' : '')}>
         <div className="rewardArt">
           <Dial size={530} />
           <img src={portrait(mvp?.id || front(s)[0].id, mvp?.stars)} />
@@ -505,14 +513,27 @@ function Reward() {
         </div>
         <div className="settlement">
           <span className="latin">
-            STAGE　{stage(s.wave)}　 /　{b.turn} 回合
+            STAGE　{stage(s.wave)}　 /　{chapterScene(s.wave).title}　 /　{b.turn} 回合
           </span>
           <h2>{r.win ? '战斗胜利' : '战斗失利'}</h2>
           <p>
             {r.win
-              ? '理智 ' + s.sanity + '　·　' + s.streak + ' 连胜'
+              ? '理智 ' +
+                s.sanity +
+                (r.recovered ? '（+' + r.recovered + '）' : '') +
+                '　·　' +
+                s.streak +
+                ' 连胜'
               : '失去 ' + r.lost + ' 理智　·　剩余 ' + s.sanity}
           </p>
+          {r.win && bossAt(s.wave) && s.wave <= 25 && (
+            <div className="chapterEnding">{bossAt(s.wave)!.ending}</div>
+          )}
+          {!r.win && s.wave === 25 && s.sanity > 0 && (
+            <div className="chapterEnding">
+              仍有理智，下一战可重试暴雨核心。留住仪式或银钥，在重击回合反制。
+            </div>
+          )}
           <div className="revenue">
             <b>金币收益</b>
             <strong>+ {r.income}</strong>
@@ -520,15 +541,18 @@ function Reward() {
           <div className="summaryLine">
             基础 +{r.base}　 利息 +{r.interest}　 连胜败 +{r.streak}　 奖励 +{r.bonus}
           </div>
-          <div className="spoils">
-            {r.drop.map((g, i) => (
-              <span key={i}>
-                <Item code={g} />
-                {itemInfo(g)[0]}
-              </span>
-            ))}
-            {!r.drop.length && <span>本波无额外掉落</span>}
-          </div>
+          {(!!r.drop.length || !r.choices) && (
+            <div className="spoils">
+              {r.drop.map((g, i) => (
+                <span key={i}>
+                  <Item code={g} />
+                  {itemInfo(g)[0]}
+                </span>
+              ))}
+              {!r.drop.length && <span>本波无额外掉落</span>}
+            </div>
+          )}
+          <PrizeChoice />
           {canOpen && (
             <div className="cash">
               <span>秘藏 {s.vault} 层</span>
@@ -570,7 +594,7 @@ export function After() {
         </p>
         <div className="actions">
           <button className="ghost" onClick={() => open('history')}>
-            历程
+            主线历程
           </button>
           <button className="ghost" onClick={home}>
             主菜单

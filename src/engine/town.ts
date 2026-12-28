@@ -1,4 +1,5 @@
 import {
+  battleUnit,
   byUid,
   capacity,
   front,
@@ -16,6 +17,7 @@ import {
   type Game,
   type Unit,
 } from './model'
+import { choicesFor, draftWaves, receivePrize } from './campaign'
 import { augments, core, emblems, gear, odds, pool, traits, xpNeed } from '../data/rules'
 
 export const canField = (s: Game, i: number) => i >= 0 && i < 20 && (i !== 4 || frontMax(s) === 5)
@@ -273,7 +275,7 @@ function draftPool(s: Game) {
     .filter((i) => i > 0 && !has(s, i) && !s.choices.includes(i) && (s.wave === 4 ? i <= 22 : i >= 11))
 }
 export function draft(s: Game) {
-  if (![4, 12, 17].includes(s.wave) || s.flags['draft' + s.wave]) return false
+  if (!draftWaves.includes(s.wave) || s.flags['draft' + s.wave]) return false
   s.choices = []
   s.choices = shuffle(s, draftPool(s)).slice(0, 3)
   s.rerolled = [false, false, false]
@@ -336,7 +338,8 @@ export function settle(s: Game, win: boolean) {
     ([6, 9, 12, 16, 20][Math.ceil(s.wave / 5) - 1] || 20) + b.enemies.filter((e) => e.hp > 0).length * 3
   const lost = win ? 0 : Math.ceil(harm * (has(s, 15) ? 0.5 : 1))
   const items: string[] = []
-  if (win && (s.wave % 5 === 1 || s.wave % 5 === 4 || s.wave % 5 === 0)) items.push(drop(s))
+  const choices = win && [0, 1, 4].includes(s.wave % 5) ? choicesFor(s.wave, drop(s)) : undefined
+  const previousSanity = s.sanity
   if (win && s.wave % 5 === 0) {
     items.push(drop(s))
     s.sanity = Math.min(100, s.sanity + 8)
@@ -352,9 +355,26 @@ export function settle(s: Game, win: boolean) {
   s.bag.push(...items)
   s.sanity = Math.max(0, s.sanity - lost)
   s.gold += income
-  s.reward = { income, base, interest: extra, streak, bonus, lost, drop: items, win }
+  s.reward = {
+    income,
+    base,
+    interest: extra,
+    streak,
+    bonus,
+    lost,
+    drop: items,
+    win,
+    recovered: Math.max(0, s.sanity - previousSanity),
+    ...(choices ? { choices, selection: 0 } : {}),
+  }
+  const top = Object.entries(b.damage).sort((a, b) => b[1] - a[1])[0]
   s.history.push({
     stage: stage(s.wave),
+    captain: top ? battleUnit(s, +top[0])?.id : undefined,
+    peak: top?.[1],
+    sanity: s.sanity,
+    income,
+    drops: [...items],
     win,
     turn: b.turn,
     total: Object.values(b.damage).reduce((n, v) => n + v, 0),
@@ -429,6 +449,7 @@ export function cash(s: Game, invest = false) {
 }
 export function advance(s: Game) {
   if (s.phase !== 'reward' && s.phase !== 'won') return
+  receivePrize(s)
   if (!s.sanity) {
     s.phase = 'lost'
     return

@@ -2,6 +2,7 @@ import { hasSound } from '../data/labels'
 import {
   BookOpen,
   LibraryBig,
+  Map as RouteMap,
   ChevronRight,
   RotateCcw,
   Volume2,
@@ -128,7 +129,11 @@ export function Cover({ open, game, resume }: { open: (p: Panel) => void; game?:
             <ChevronRight size={26} />
           </span>
         </button>
-        <div className="menuLinks">
+        <div className="menuLinks routeMenu">
+          <button onClick={() => open('history')}>
+            <RouteMap />
+            主线地图
+          </button>
           {game && (
             <button onClick={() => open('restart')}>
               <RotateCcw />
@@ -146,7 +151,7 @@ export function Cover({ open, game, resume }: { open: (p: Panel) => void; game?:
         </div>
       </div>
       <footer className="coverFoot">
-        <span>STORM GAMBIT OPEN　/　V.0.4.3</span>
+        <span>STORM GAMBIT OPEN　/　V.0.5.0</span>
         <i />
         <span>伦敦　·　雨季</span>
         <b>ⅩⅨ</b>

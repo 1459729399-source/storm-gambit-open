@@ -24,6 +24,7 @@ import {
 } from './model'
 import { atk, totalHp, tiers, getTraits, countItem, teamItem, settle, draft } from './town'
 import { encounter, intent, patterns } from './encounter'
+import { bossAt, bossStep, shiftBoss } from './campaign'
 
 export function start(s: Game) {
   if (s.phase !== 'prep') return
@@ -55,7 +56,10 @@ export function start(s: Game) {
     domains: {},
     fx: { actor: 0, clip: 'born', name: '', events: [] },
   }
-  new Combat(s).open()
+  const c = new Combat(s)
+  c.open()
+  const score = bossAt(s.wave)
+  if (score) c.log(score.rule, score.clue)
 }
 export const cardName = (s: Game, c: Card) =>
   c.slot < 0
@@ -495,7 +499,7 @@ export class Combat {
       add(b.stats, 'kill' + u.uid)
       if (u.id === 3026 || (this.support(3026) && rand(s) < 0.25)) s.gold++
       if (u.id === 3006) this.energy(u, 50)
-    } else if (s.wave % 5 === 0 && index === 0 && e.hp < e.max * 0.5 && !e.phase) {
+    } else if (e.cycle === undefined && s.wave % 5 === 0 && index === 0 && e.hp < e.max * 0.5 && !e.phase) {
       e.phase = 1
       e.intent = 2
       e.shield += Math.ceil(e.max * 0.09)
@@ -841,6 +845,8 @@ export class Combat {
     b.hand.splice(i, 1)
     b.ap -= price
     b.turnBuff.played++
+    if (c.slot >= 0 && rank >= 2) b.turnBuff.highCard = 1
+    if (c.slot === -6) b.turnBuff.overture = 1
     this.field('启示', price * 2)
     this.log(name + ' · 消耗 ' + price + ' 算力')
     if (c.slot >= 0) {
@@ -943,6 +949,7 @@ export class Combat {
     if (s.phase !== 'fight' || b.silver < 100) return
     b.fx = { ...noFX(), clip: 'command', name: '领队律令' }
     b.silver = 0
+    b.turnBuff.decree = 1
     if (s.edict === 0) {
       this.draw(2)
       this.promote(2, true)
@@ -1056,6 +1063,7 @@ export class Combat {
     b.fx = { actor: 0, clip: 'enemy', name: '敌方行动', events: [], strikers: [] }
     if (has(s, 6) && !b.hand.length) b.turnBuff.empty = 1
     b.turnBuff.spare = b.ap
+    b.turnBuff.leftNoise = b.hand.filter((c) => c.slot === -1).length
     for (const c of b.hand.splice(0)) {
       if (c.slot === -1) this.hurt(15)
       this.recycle(c)
@@ -1081,7 +1089,10 @@ export class Combat {
     }
     for (const e of this.alive) {
       if (!b.hp || b.turnBuff.skip) break
-      const { kind, value, count } = intent(s, e)
+      if (!e.hp) continue
+      const { kind, value, count, noise, label } = intent(s, e)
+      if (label === '中断') this.log(e.name + ' · ' + bossAt(s.wave)?.rule + '已中断')
+      if (label === '偏转') this.log(e.name + ' · 摆锤偏转，伤害降低 60%')
       if (kind === 1) {
         ;(b.fx.guards ??= []).push(-1 - b.enemies.indexOf(e))
         e.shield += value
@@ -1089,7 +1100,10 @@ export class Combat {
       } else if (kind !== 5) {
         b.fx.strikers!.push(-1 - b.enemies.indexOf(e))
         for (let i = 0; i < count && e.hp > 0 && b.hp > 0; i++) this.hurt(value, e)
-        if (kind === 3) b.discard.push(this.card(this.lead.uid, -1))
+        if (noise && b.hp > 0 && e.hp > 0) {
+          for (let j = 0; j < noise; j++) b.deck.unshift(this.card(this.lead.uid, -1))
+          this.log(e.name + ' · 抽牌堆顶加入 ' + noise + ' 张暴雨杂讯')
+        } else if (kind === 3 && !noise) b.discard.push(this.card(this.lead.uid, -1))
       }
       if (!b.hp) break
       if (e.poison) {
@@ -1104,7 +1118,8 @@ export class Combat {
       if (e.mark) e.mark--
       if (e.voltage) e.voltage--
       for (const key of ['weak', 'frail', 'expose', 'stun'] as const) e[key] = Math.max(0, e[key] - 1)
-      e.intent = patterns[(s.wave - 1) % 5][(b.turn + b.enemies.indexOf(e)) % 5]
+      if (e.cycle !== undefined) bossStep(s.wave, e)
+      else e.intent = patterns[(s.wave - 1) % 5][(b.turn + b.enemies.indexOf(e)) % 5]
     }
     if (b.stats.lake) b.stats.lake--
     const keep = Math.max(
@@ -1126,7 +1141,13 @@ export class Combat {
   check() {
     if (this.s.phase !== 'fight') return
     if (this.b.hp <= 0 || !this.alive.length) settle(this.s, this.b.hp > 0)
-    else if (this.b.enemies[this.b.target].hp <= 0) this.b.target = this.b.enemies.indexOf(this.alive[0])
+    else {
+      // Resolve a phase only after the complete action. Poison, counters and
+      // pursuit hits must not consume an enemy warning before the next input.
+      const changed = shiftBoss(this.s)
+      if (changed) this.log(changed, bossAt(this.s.wave)?.clue)
+      if (this.b.enemies[this.b.target].hp <= 0) this.b.target = this.b.enemies.indexOf(this.alive[0])
+    }
   }
   auto() {
     const { s, b } = this

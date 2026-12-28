@@ -15,6 +15,8 @@ export const preview = (id: number, stars = 1) =>
 export type Unit = { uid: number; id: number; stars: number; equip: string[] }
 export type Card = { cid: number; uid: number; slot: number; rank: number; base: number[]; off: number }
 export type Enemy = {
+  // Missing on ordinary enemies and fights saved before the campaign update.
+  cycle?: number
   shell?: number
   bone?: number
   burn?: number
@@ -84,7 +86,24 @@ export type Battle = {
   damage: Record<number, number>
   turnBuff: Record<string, number>
 }
+export type Prize = { item: string } | { gold: number } | { rolls: number }
+export type StageRecord = {
+  stage: string
+  win: boolean
+  turn: number
+  total: number
+  captain?: number
+  peak?: number
+  sanity?: number
+  prize?: Prize
+  income?: number
+  drops?: string[]
+}
 export type Reward = {
+  choices?: Prize[]
+  selection?: number
+  claimed?: boolean
+  recovered?: number
   vaultUsed?: boolean
   income: number
   base: number
@@ -120,7 +139,7 @@ export type Game = {
   reward?: Reward
   vault: number
   vaultAge: number
-  history: { stage: string; win: boolean; turn: number; total: number }[]
+  history: StageRecord[]
   supply: number
   flags: Record<string, number>
   seals: string[]

@@ -1,12 +1,19 @@
 import { art, battleUnit, heroes, type Game, type Unit } from './model'
+import { bossAt } from './campaign'
 import { gear, augments } from '../data/rules'
 
-export const saveKey = 'storm-gambit-open.history.0.4.3.run.v1'
+export const saveKey = 'storm-gambit-open.history.0.5.0.run.v1'
 export const recoveryKey = saveKey + '.previous'
 
 type Shelf = Pick<Storage, 'getItem' | 'setItem'>
 type RunStatus = { game?: Game; notice?: string }
 const validGear = (code: string) => typeof code === 'string' && Object.hasOwn(gear, code.replace(/^\+/, ''))
+const validPrize = (p: unknown) => {
+  if (!p || typeof p !== 'object' || Object.keys(p).length !== 1) return false
+  if ('item' in p) return typeof p.item === 'string' && validGear(p.item)
+  const n = 'gold' in p ? p.gold : 'rolls' in p ? p.rolls : 0
+  return typeof n === 'number' && Number.isInteger(n) && n > 0 && n <= 10
+}
 const validUnit = (u: Unit) =>
   !!u &&
   !!heroes[u.id] &&
@@ -63,6 +70,16 @@ export function decodeSave(raw: string | null): Game | undefined {
       return
     if (
       !Array.isArray(s.history) ||
+      !s.history.every(
+        (x) =>
+          x &&
+          typeof x.stage === 'string' &&
+          typeof x.win === 'boolean' &&
+          numberList([x.turn, x.total]) &&
+          (x.captain === undefined || !!heroes[x.captain]) &&
+          (!x.prize || validPrize(x.prize)) &&
+          (x.drops === undefined || (Array.isArray(x.drops) && x.drops.every(validGear))),
+      ) ||
       !Array.isArray(s.choices) ||
       !Array.isArray(s.rerolled) ||
       !Array.isArray(s.seals) ||
@@ -96,6 +113,20 @@ export function decodeSave(raw: string | null): Game | undefined {
       )
     )
       return
+    for (const [n, e] of b.enemies.entries()) {
+      if (e.cycle === undefined) continue
+      const score = bossAt(s.wave)?.scoring[e.phase]
+      if (
+        n !== 0 ||
+        !score ||
+        !Number.isInteger(e.cycle) ||
+        e.cycle < 0 ||
+        e.cycle >= score.length ||
+        // A character can interrupt a telegraphed heavy attack or combo.
+        (e.intent !== score[e.cycle] && !(e.intent === 0 && [2, 4].includes(score[e.cycle])))
+      )
+        return
+    }
     if (!s.slots.slice(0, 5).some(Boolean)) return
     for (const pile of [b.hand, b.deck, b.discard]) {
       if (!Array.isArray(pile)) return
@@ -119,6 +150,18 @@ export function decodeSave(raw: string | null): Game | undefined {
       (!s.reward || !Array.isArray(s.reward.drop) || !s.reward.drop.every(validGear))
     )
       return
+    if (s.reward?.choices !== undefined) {
+      const { choices, selection, claimed } = s.reward
+      if (
+        !Array.isArray(choices) ||
+        choices.length !== 3 ||
+        !choices.every(validPrize) ||
+        !Number.isInteger(selection) ||
+        !choices[selection!] ||
+        (claimed !== undefined && typeof claimed !== 'boolean')
+      )
+        return
+    }
     return s
   } catch {
     return

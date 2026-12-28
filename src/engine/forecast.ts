@@ -1,3 +1,4 @@
+import { intent } from './encounter'
 import { cardName, Combat, cost, moveCost } from './battle'
 import { formatNum, type Game, type Enemy } from './model'
 
@@ -75,6 +76,14 @@ export function forecast(s: Game, index: number, drop: CardDrop | undefined) {
   else if (count === 1) deltas.unshift(b.enemies[targets.findIndex(Boolean)]?.name)
   else if (b.enemies[focus] && card.slot === -4) deltas.unshift(b.enemies[focus].name)
   else if (!deltas.length) deltas.push('打出神秘术')
+  if (b.enemies[0]?.cycle !== undefined && after.enemies[0]?.hp) {
+    const from = intent(s, b.enemies[0]),
+      to = intent(g, after.enemies[0])
+    if (to.label === '中断' && from.kind !== 5) deltas.unshift('中断首领')
+    else if (b.enemies[0].phase !== after.enemies[0].phase) deltas.unshift('首领转阶段')
+    else if (from.kind !== 1 && from.value * from.count > to.value * to.count)
+      deltas.unshift('首领伤害 −' + formatNum(from.value * from.count - to.value * to.count))
+  }
   if (merges > 0) deltas.push(merges > 1 ? merges + ' 次合卡' : '相邻合卡')
   deltas.push('算力 ' + b.ap + ' → ' + after.ap)
   return { name, text: deltas.join('　·　'), valid: true, targets }
