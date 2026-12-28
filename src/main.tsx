@@ -18,7 +18,7 @@ import { Fight, After } from './ui/Fight'
 import './style.css'
 
 import { loadRun, writeRun } from './engine/archive'
-const optKey = 'storm-gambit-open.history.0.4.1.settings'
+const optKey = 'storm-gambit-open.history.0.4.2.settings'
 function read<T>(name: string): T | undefined {
   try {
     return JSON.parse(localStorage.getItem(name) || 'null') || undefined

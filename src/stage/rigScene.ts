@@ -6,6 +6,7 @@ import { art } from '../engine/model'
 import { insertFor, interludePose } from './interlude'
 import type { Actor } from './layout'
 import { fadeTint } from './paint'
+import { installPlane } from './software'
 
 // Soft framing is applied to the entire animated skeleton. This leaves the
 // authored bone curves, attachment offsets and weapon trajectories intact.
@@ -27,6 +28,7 @@ const screenOptions = {
   resolution: 1.25,
   antialias: true,
   autoDensity: true,
+  canvasOptions: { resolution: 1 },
 }
 export class Scene {
   app = new Application()
@@ -72,6 +74,7 @@ export class Scene {
     const webgl = this.app.renderer.type === RendererType.WEBGL
     this.root.dataset.renderer = webgl ? 'webgl' : 'canvas'
     if (webgl) this.app.canvas.addEventListener('webglcontextlost', this.onLost)
+    else installPlane(this.app, this.root)
     this.root.appendChild(this.app.canvas)
     this.ready = true
     this.interrupted = false

@@ -117,6 +117,34 @@
       #101819fa 86%
     );
 }
+/* Software compositing: preserve the weather and scene tones without
+   filtering the whole animated backdrop or every individual rain streak. */
+.world:has(.pixi[data-renderer='canvas']) .landscape {
+  filter: none;
+  transition-property: transform;
+}
+.world:has(.pixi[data-renderer='canvas']) .rain {
+  mix-blend-mode: normal;
+}
+.world:has(.pixi[data-renderer='canvas']) .rain i {
+  filter: none;
+  box-shadow: none;
+}
+.world.era1:has(.pixi[data-renderer='canvas']) .landscape {
+  opacity: 0.77;
+}
+.world.era3:has(.pixi[data-renderer='canvas']) .landscape,
+.world.era4:has(.pixi[data-renderer='canvas']) .landscape {
+  opacity: 0.83;
+}
+.world.era4:has(.pixi[data-renderer='canvas']) .landscape:after {
+  animation: none;
+  opacity: 0.5;
+  mix-blend-mode: normal;
+}
+.camera:not([data-cue]) .fxCanvas {
+  visibility: hidden;
+}
 .shadow {
   position: absolute;
   transform: translate(-50%, -50%);

@@ -70,6 +70,7 @@ export class Sequence {
           ? this.heroes.map(torso)
           : targets.map(torso)
     if (!this.aims.length) this.aims = [{ x: 1160, y: 405 }]
+    this.stage.dataset.cue = motif
     this.started = performance.now()
     this.tick()
   }
@@ -114,7 +115,6 @@ export class Sequence {
       brush.c.globalCompositeOperation = 'lighter'
       brush.c.lineJoin = 'round'
     }
-    this.stage.dataset.cue = m
     const shake = (party ? 0.6 : big ? 11 : 3.8) * shine
     const focus = charge < 0.48 ? p.x : mix(p.x, this.aims[0].x, out((charge - 0.48) / 0.52))
     const zoom = 1 + (giant ? 0.055 : big ? 0.106 : 0.024) * drive
