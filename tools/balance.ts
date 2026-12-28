@@ -1,36 +1,74 @@
 import fs from 'node:fs'
 import { playRun } from '../tests/play-run'
 import { stages } from '../src/engine/model'
+import { difficulties, defaultDifficulty, type Difficulty } from '../src/engine/difficulty'
 const count = Number(process.argv[2] || 300)
 if (!Number.isInteger(count) || count < 1 || count > 5000) throw new Error('Expected 1–5000 games')
+const version = JSON.parse(fs.readFileSync('package.json', 'utf8')).version
+const folder = 'artifacts/' + version
+fs.mkdirSync(folder, { recursive: true })
 const start = 7200
-const avg = (xs: number[]) =>
-  xs.length ? Math.round((xs.reduce((a, b) => a + b, 0) * 100) / xs.length) / 100 : 0
-const games = Array.from({ length: count }, (_, seed) => playRun(start + seed))
-const victors = games.filter((s) => s.phase === 'won')
-const battles = games.flatMap((g) => g.history)
-const result = {
-  firstSeed: start,
-  lastSeed: start + count - 1,
-  count,
-  wins: victors.length,
-  losses: games.filter((g) => g.phase === 'lost').length,
-  unfinished: games.filter((g) => g.phase !== 'won' && g.phase !== 'lost').length,
-  perfect: games.filter((g) => g.wins === 25 && g.history.length === 25).length,
-  averageSanity: avg(victors.map((g) => g.sanity)),
-  battles: battles.length,
-  chapters: stages.map((stage, n) => {
-    const waves = battles.filter((e) => e.stage.startsWith(n + 1 + '-'))
-    return {
-      stage,
-      count: waves.length,
-      avgTurns: avg(waves.map((e) => e.turn)),
-      defeats: waves.filter((e) => !e.win).length,
-      bossDefeats: waves.filter((e) => !e.win && e.stage.endsWith('-5')).length,
+const round = (n: number) => Math.round(n * 100) / 100
+function simulate(difficulty: Difficulty) {
+  const profile = difficulties[difficulty]
+  const data = {
+    firstSeed: start,
+    lastSeed: start + count - 1,
+    count,
+    difficulty,
+    profile,
+    wins: 0,
+    losses: 0,
+    unfinished: 0,
+    perfect: 0,
+    averageSanity: 0,
+    averageDiscoveries: 0,
+    battles: 0,
+    chapters: stages.map((stage) => ({ stage, count: 0, avgTurns: 0, defeats: 0, bossDefeats: 0 })),
+  }
+  for (let n = 0; n < count; n++) {
+    const game = playRun(start + n, undefined, difficulty)
+    if (game.phase === 'won') {
+      data.wins++
+      data.averageSanity += game.sanity
+      if (game.wins === 25 && game.history.length === 25) data.perfect++
+    } else if (game.phase === 'lost') data.losses++
+    else data.unfinished++
+    data.averageDiscoveries += game.flags.discoveries || 0
+    data.battles += game.history.length
+    for (const b of game.history) {
+      const ch = data.chapters[Number(b.stage.split('-')[0]) - 1]
+      ch.count++
+      ch.avgTurns += b.turn
+      if (!b.win) {
+        ch.defeats++
+        if (b.stage.endsWith('-5')) ch.bossDefeats++
+      }
     }
-  }),
+  }
+  data.averageSanity = round(data.averageSanity / (data.wins || 1))
+  data.averageDiscoveries = round(data.averageDiscoveries / count)
+  for (const ch of data.chapters) ch.avgTurns = round(ch.avgTurns / (ch.count || 1))
+  if (data.unfinished) process.exitCode = 1
+  console.log(
+    profile.name,
+    data.wins,
+    'wins',
+    data.losses,
+    'losses',
+    data.unfinished,
+    'unfinished',
+    data.perfect,
+    'perfect',
+    data.battles,
+    'battles',
+    data.averageDiscoveries,
+    'free choices per game',
+  )
+  return data
 }
-fs.mkdirSync('artifacts', { recursive: true })
-fs.writeFileSync('artifacts/balance.json', JSON.stringify(result, null, 2) + '\n')
-console.log(JSON.stringify(result))
-if (result.unfinished) process.exitCode = 1
+const table = difficulties.map((_, i) => simulate(i as Difficulty))
+const format = (x: unknown) => JSON.stringify(x, null, 2) + '\n'
+fs.writeFileSync(folder + '/difficulties.json', format(table))
+fs.writeFileSync(folder + '/balance.json', format(table[defaultDifficulty]))
+fs.writeFileSync('artifacts/balance.json', format(table[defaultDifficulty]))

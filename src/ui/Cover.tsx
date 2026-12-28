@@ -16,6 +16,7 @@ import {
 import { useState, useEffect } from 'react'
 import { Dial, Seal, seq, type Panel } from './Parts'
 import { stage, districts, type Game } from '../engine/model'
+import { rulesFor } from '../engine/difficulty'
 import { type Options } from '../audio'
 
 export function Tools({
@@ -119,13 +120,16 @@ export function Cover({ open, game, resume }: { open: (p: Panel) => void; game?:
           STORM <em>✦</em> GAMBIT
           <span />
         </div>
-        <button className="entry" onClick={() => (game ? resume() : open('edict'))}>
+        <button
+          className={game ? 'entry savedEntry' : 'entry'}
+          onClick={() => (game ? resume() : open('edict'))}
+        >
           <span>
             <Hourglass size={25} />
             {game ? '继续弈局' : '开始弈局'}
           </span>
           <span className="entryHint">
-            {game ? stage(game.wave) + '　' + districts(game.wave) : 'NEW GAME'}
+            {game ? rulesFor(game).name + '　' + stage(game.wave) + '　' + districts(game.wave) : 'NEW GAME'}
             <ChevronRight size={26} />
           </span>
         </button>
@@ -151,7 +155,7 @@ export function Cover({ open, game, resume }: { open: (p: Panel) => void; game?:
         </div>
       </div>
       <footer className="coverFoot">
-        <span>STORM GAMBIT OPEN　/　V.0.5.0</span>
+        <span>STORM GAMBIT OPEN　/　V.0.6.0</span>
         <i />
         <span>伦敦　·　雨季</span>
         <b>ⅩⅨ</b>

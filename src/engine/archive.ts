@@ -1,8 +1,9 @@
 import { art, battleUnit, heroes, type Game, type Unit } from './model'
+import { validDifficulty, rulesFor } from './difficulty'
 import { bossAt } from './campaign'
 import { gear, augments } from '../data/rules'
 
-export const saveKey = 'storm-gambit-open.history.0.5.0.run.v1'
+export const saveKey = 'storm-gambit-open.history.0.6.0.run.v1'
 export const recoveryKey = saveKey + '.previous'
 
 type Shelf = Pick<Storage, 'getItem' | 'setItem'>
@@ -55,6 +56,33 @@ export function decodeSave(raw: string | null): Game | undefined {
       ])
     )
       return
+    if (
+      s.difficulty !== undefined &&
+      (!validDifficulty(s.difficulty) || s.sanity < 0 || s.sanity > rulesFor(s).sanity)
+    )
+      return
+    if (s.discoveries !== undefined) {
+      if (
+        !Array.isArray(s.discoveries) ||
+        !s.discoveries.length ||
+        !Number.isSafeInteger(s.flags?.discoveries) ||
+        !s.discoveries.every(
+          (offer, i) =>
+            offer &&
+            Number.isSafeInteger(offer.serial) &&
+            offer.serial > 0 &&
+            offer.serial === s.flags.discoveries - s.discoveries!.length + 1 + i &&
+            !!heroes[offer.from] &&
+            [2, 3].includes(offer.stars) &&
+            [2, 3, 4, 5].includes(offer.cost) &&
+            Array.isArray(offer.options) &&
+            offer.options.length === 3 &&
+            new Set(offer.options).size === 3 &&
+            offer.options.every((id) => Number.isInteger(id) && heroes[id]?.cost === offer.cost),
+        )
+      )
+        return
+    }
     if (!Array.isArray(s.slots) || s.slots.length !== 20 || !s.slots.every((u) => u === null || validUnit(u)))
       return
     const ids = s.slots.flatMap((u) => (u ? [u.uid] : []))

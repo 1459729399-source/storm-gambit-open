@@ -40,6 +40,7 @@ import { actors } from '../stage/layout'
 import { cardName, cardInfo, cost, moveCost } from '../engine/battle'
 import { intent } from '../engine/encounter'
 import { PrizeChoice, RoundHeader } from './Campaign'
+import { bossGate, rulesFor } from '../engine/difficulty'
 import { bossAt, chapterScene, phaseNames } from '../engine/campaign'
 import { augments, fields, core } from '../data/rules'
 import { advance, choose, reroll, cash, radiant, itemInfo } from '../engine/town'
@@ -529,9 +530,9 @@ function Reward() {
           {r.win && bossAt(s.wave) && s.wave <= 25 && (
             <div className="chapterEnding">{bossAt(s.wave)!.ending}</div>
           )}
-          {!r.win && s.wave === 25 && s.sanity > 0 && (
+          {!r.win && bossGate(s.wave, s.difficulty) && s.sanity > 0 && (
             <div className="chapterEnding">
-              仍有理智，下一战可重试暴雨核心。留住仪式或银钥，在重击回合反制。
+              仍有理智，下一战可重试{bossAt(s.wave)!.rule}。{bossAt(s.wave)!.clue}
             </div>
           )}
           <div className="revenue">
@@ -590,8 +591,9 @@ export function After() {
         <span className="latin">FINALE　 /　{won ? 'VICTORY' : 'DEFEAT'}</span>
         <h2>{won ? '暴雨已歇' : '时代落幕'}</h2>
         <p>
-          抵达 {stage(s.wave)}　 ·　 胜利 {s.wins} 次　 ·　 剩余理智 {s.sanity}
+          {rulesFor(s).name}　 ·　 抵达 {stage(s.wave)}　 ·　 胜利 {s.wins} 次　 ·　 剩余理智 {s.sanity}
         </p>
+        {won && s.difficulty === 2 && <p className="clearUnlock">已解锁极限难度「逆流」</p>}
         <div className="actions">
           <button className="ghost" onClick={() => open('history')}>
             主线历程

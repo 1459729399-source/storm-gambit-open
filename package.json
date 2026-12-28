@@ -1,6 +1,6 @@
 {
   "name": "storm-gambit-open",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -11,6 +11,7 @@
     "package": "npm run build && node tools/pack.mjs",
     "desktop": "node tools/launch.mjs",
     "balance": "tsx tools/balance.ts",
+    "balance:edicts": "tsx tools/check-edicts.ts",
     "test:bundle": "node tools/verify-bundle.mjs",
     "format": "prettier --write --single-quote --no-semi --print-width 110 \"src/**/*.{ts,tsx,css}\" \"tools/*.{mjs,ts}\" \"tests/*.{ts,mjs}\" vite.config.ts",
     "preview": "vite preview --host 127.0.0.1",
@@ -39,7 +40,7 @@
     "vite": "8.4.6"
   },
   "license": "GPL-3.0-or-later",
-  "description": "暴雨弈局 · 历史开源构建 0.5.0 · 五章主线",
+  "description": "暴雨弈局 · 历史开源构建 0.6.0 · 难度与晋升奖励",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/1459729399-source/storm-gambit-open.git"

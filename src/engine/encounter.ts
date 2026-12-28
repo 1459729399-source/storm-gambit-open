@@ -1,4 +1,5 @@
 import { foes } from '../data/foes'
+import { defaultDifficulty, difficultyBoost, type Difficulty } from './difficulty'
 import { type Battle, type Enemy, type Game } from './model'
 import { bossAt, tactic } from './campaign'
 const parties = [
@@ -39,11 +40,12 @@ const parties = [
   ],
 ]
 export { foes }
-export function encounter(wave: number) {
+export function encounter(wave: number, difficulty: Difficulty = defaultDifficulty) {
+  const boost = difficultyBoost(wave, difficulty)
   const index = (wave - 1) % 5,
     era = Math.floor((wave - 1) / 5)
   const ids = parties[era % 5][index]
-  // Leave the opening four fights intact and gradually catch up with developed benches.
+  // Scale base encounters with the campaign before applying the selected difficulty.
   const pressure = Math.min(1, Math.max(0, (wave - 4) / 18)) ** 0.93
   const total =
     (1 + 0.7 * pressure) *
@@ -54,7 +56,7 @@ export function encounter(wave: number) {
     (1 + 0.85 * pressure) * (200 + 22 * wave + wave * wave * 1.05) * [0.8, 1, 1.07, 1.2, 1.35][index]
   return ids.map((id, i): Enemy => {
     const share = index === 4 ? (i === 0 ? 0.68 : 0.32 / (ids.length - 1)) : 1 / ids.length
-    const hp = Math.round(total * share)
+    const hp = Math.round(total * share * boost.hp)
     const boss = i === 0 ? bossAt(wave) : undefined
     const first = index === 3 && i === 0 ? [2, 4, 3, 1, 4][era % 5] : i === 1 && wave > 1 ? 1 : 0
     return {
@@ -63,8 +65,8 @@ export function encounter(wave: number) {
       affinity: '岩木星兽智灵'[(id + wave + i) % 6],
       max: hp,
       hp,
-      shield: 0,
-      atk: Math.round(atk * share),
+      shield: Math.round(hp * boost.ward),
+      atk: Math.round(atk * share * boost.attack),
       def: Math.round(7 + wave * 1.8),
       poison: 0,
       weak: 0,

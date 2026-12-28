@@ -29,6 +29,7 @@ import { face, heroes, type Unit } from '../engine/model'
 import { itemInfo } from '../engine/town'
 import { emblems } from '../data/rules'
 export type Panel =
+  | 'pause'
   | 'settings'
   | 'guide'
   | 'atlas'

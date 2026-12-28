@@ -1,0 +1,264 @@
+.edict {
+  width: 1190px;
+}
+.edict > header {
+  height: 82px;
+}
+.edict .body {
+  padding: 25px 40px 33px;
+}
+.difficultyList {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+}
+.difficultyList button {
+  position: relative;
+  justify-content: flex-start;
+  height: 79px;
+  padding: 0 22px;
+  gap: 18px;
+  color: var(--faint);
+  border: 1px solid var(--line);
+  background: linear-gradient(120deg, #93ccc109, transparent);
+}
+.difficultyList button > span {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+.difficultyList button b {
+  color: var(--paper);
+  font: 600 24px var(--serif);
+  letter-spacing: 3px;
+}
+.difficultyList button small {
+  font-size: 16px;
+  letter-spacing: 1px;
+}
+.difficultyList button svg:last-child {
+  margin-left: auto;
+}
+.difficultyList button[aria-pressed='true'] {
+  background: linear-gradient(120deg, #c3dbc5, #7fb5ac);
+  color: #142423;
+  border-color: #cce3d0;
+  box-shadow: inset 0 0 0 4px #162e2922;
+}
+.difficultyList button[aria-pressed='true'] b {
+  color: #0f2623;
+}
+.difficultyList button[aria-pressed='false']:hover:enabled {
+  border-color: var(--gold);
+  background: #63533450;
+}
+.difficultyList button:disabled {
+  opacity: 0.68;
+}
+.difficultyList button:disabled small {
+  font-size: 14px;
+}
+.difficultyDetail {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 5px 19px;
+  color: #cecbbf;
+  font-size: 17px;
+  line-height: 1.6;
+  border-bottom: 1px solid var(--line);
+}
+.difficultyDetail > div {
+  display: flex;
+  align-items: center;
+  gap: 17px;
+}
+.difficultyDetail b {
+  color: var(--teal);
+}
+.difficultyDetail i {
+  width: 1px;
+  height: 13px;
+  background: var(--line);
+}
+.difficultyDetail span {
+  font-size: 16px;
+  color: #dac69e;
+}
+.edictHeading {
+  display: flex;
+  align-items: center;
+  gap: 17px;
+  margin: 20px 0 0;
+  color: var(--faint);
+  font-size: 16px;
+}
+.edictHeading strong {
+  font: 600 24px var(--serif);
+  color: var(--paper);
+  letter-spacing: 2px;
+}
+.edict .laws {
+  padding: 15px 0 27px;
+  gap: 14px;
+}
+.edict .laws button {
+  height: 307px;
+  padding: 18px 18px 22px;
+  gap: 12px;
+}
+.edict .laws button > div {
+  height: 105px;
+  width: 110px;
+}
+.edict .laws .dial {
+  width: 105px;
+  height: 105px;
+}
+.edict .laws p {
+  font-size: 17px;
+  line-height: 1.55;
+  text-align: center;
+}
+.edict .laws strong {
+  font-size: 22px;
+}
+.edict .laws i {
+  width: 20px;
+  height: 20px;
+}
+.edict .actions .action {
+  min-width: 254px;
+}
+.stageLabel .difficultyTag {
+  font: 15px var(--ui);
+  padding-left: 8px;
+  border-left: 1px solid #d8c7a377;
+  letter-spacing: 2px;
+  margin-left: 3px;
+  color: var(--teal);
+}
+.shopTier {
+  padding: 2px 7px;
+  border: 1px solid #bbab715c;
+  color: #dfcf9e;
+  margin-left: 9px;
+  font: 15px var(--ui);
+}
+.discoveries {
+  display: flex;
+  gap: 16px;
+  height: 185px;
+}
+.shop.claiming {
+  background: radial-gradient(ellipse at 46% 105%, #534531, #202825 61%, #111919);
+  box-shadow: inset 0 1px 0 #e5c98999;
+}
+.permit {
+  width: 190px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+  border: 1px solid #eed59d80;
+  outline: 1px solid #e8d1944d;
+  outline-offset: -7px;
+  background: radial-gradient(ellipse at 50% 12%, #b1955c6b, #302e21a8 100%);
+  color: #f3d59e;
+}
+.permit > div {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font: 600 22px var(--serif);
+  margin-bottom: 3px;
+}
+.permit > div small {
+  font: 18px var(--roman);
+}
+.permit > span {
+  color: var(--paper);
+  font-size: 17px;
+  white-space: nowrap;
+}
+.permit > strong {
+  font: 600 17px var(--serif);
+  letter-spacing: 0.5px;
+}
+.giftOffer img {
+  right: -1%;
+  height: 202%;
+}
+.giftOffer kbd {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  color: var(--paper);
+  font-size: 16px;
+  background: #0e171aca;
+  z-index: 1;
+}
+.giftOffer .offerLabel > span {
+  color: #a4e4c6;
+  font: 600 17px var(--serif);
+  display: flex;
+  align-items: center;
+}
+.giftOffer.tight .offerLabel > span {
+  color: #ffbb96;
+  font-size: 14px;
+}
+.giftOffer .offerTags {
+  left: 12px;
+}
+.giftOffer .pair {
+  top: auto;
+  bottom: 51px;
+  right: 9px;
+}
+.shop.claiming .cashdesk .action:disabled {
+  color: #e5d1a7;
+  background: #252a238f;
+  border: 1px solid #c1ac7975;
+  opacity: 1;
+}
+.shop.claiming .cashdesk .action:disabled > svg {
+  display: none;
+}
+.pauseMenu {
+  width: 715px;
+}
+.pauseLine {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  color: var(--gold);
+  letter-spacing: 2px;
+}
+.pauseLine span {
+  margin-left: auto;
+  color: var(--teal);
+}
+.pauseMenu .body p {
+  padding: 17px 0 34px;
+  color: #ded7c8;
+}
+.pauseMenu .action > span {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.pauseMenu kbd {
+  border-color: #51463880;
+  color: #4c4333;
+}
+.ending .clearUnlock {
+  color: var(--gold);
+  margin-top: 0;
+}
+.roundNo .lastTurns,
+.bossPlan .lastTurns {
+  color: #fba47e;
+}

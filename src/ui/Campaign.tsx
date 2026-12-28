@@ -28,6 +28,7 @@ import {
   routeHint,
   tactic,
 } from '../engine/campaign'
+import { bossGate, rulesFor } from '../engine/difficulty'
 import { encounter, intent, openingIntent } from '../engine/encounter'
 import { face, formatNum, heroes, stage, stages, waveType, type Prize } from '../engine/model'
 import { itemInfo } from '../engine/town'
@@ -88,6 +89,7 @@ export function CampaignBadge() {
 export function RoundHeader() {
   const { s, open } = useMatch()
   const b = s.b!
+  const limit = rulesFor(s).turns
   const tip = tactic(s.wave, b)
   const boss = bossAt(s.wave)
   return tip && boss ? (
@@ -99,7 +101,10 @@ export function RoundHeader() {
       <span>
         <Crown size={18} />
         {boss.rule}
-        <i>{phaseNames[b.enemies[0].phase]}</i>第 {b.turn} 回合
+        <i>{phaseNames[b.enemies[0].phase]}</i>
+        <span className={b.turn + 2 >= limit ? 'lastTurns' : ''}>
+          回合 {b.turn} / {limit}
+        </span>
       </span>
       <strong>
         {tip.countered && <ShieldCheck size={17} />} {tip.text}
@@ -107,7 +112,7 @@ export function RoundHeader() {
     </button>
   ) : (
     <div className="roundNo">
-      第 <b>{b.turn}</b> 回合
+      回合 <b className={b.turn + 2 >= limit ? 'lastTurns' : ''}>{b.turn}</b> / {limit}
     </div>
   )
 }
@@ -119,6 +124,7 @@ const resultWord = (wave: number, won: boolean) => (won ? '已获胜' : wave ===
 export function CampaignMap() {
   const { s, close } = useMatch()
   const [wave, go] = useState(s.wave)
+  const rules = rulesFor(s)
   const [log, view] = useState(false)
   const endless = wave > 25
   const cycle = Math.floor((wave - 1) / 25)
@@ -127,12 +133,17 @@ export function CampaignMap() {
   const { title, story, chapter } = chapterScene(wave)
   const boss = bossAt(wave)
   const live = s.phase === 'fight' && s.wave === wave && s.b
-  const party = live ? live.enemies : encounter(wave)
+  const party = live ? live.enemies : encounter(wave, s.difficulty ?? 0)
   const records = s.history.filter((r) => r.stage === stage(wave)),
     latest = records.at(-1)
   const current = s.wave === wave
   const retry =
-    current && wave === 25 && !latest?.win && !!records.length && s.sanity > 0 && s.phase !== 'reward'
+    current &&
+    bossGate(wave, s.difficulty) &&
+    !latest?.win &&
+    !!records.length &&
+    s.sanity > 0 &&
+    s.phase !== 'reward'
   const status = retry
     ? '再次挑战'
     : latest
@@ -150,7 +161,7 @@ export function CampaignMap() {
       <div className="routeBook">
         <aside>
           <div className="routeTools">
-            <span>{endless ? '无尽 · ' + (cycle + 1) : '标准战役'}</span>
+            <span>{endless ? '无尽 · ' + (cycle + 1) : rules.name + ' · 主线'}</span>
             <button onClick={() => nav(s.wave)}>
               <Flag size={15} />
               当前 {stage(s.wave)}
@@ -271,7 +282,9 @@ export function CampaignMap() {
                   <Swords size={19} />
                   {live ? '战场情报' : '开战前瞻'}
                 </b>
-                <span>{live ? '本回合意图' : '首回合基础意图'}</span>
+                <span>
+                  {live ? '本回合意图' : '首回合基础意图'}　·　{rules.turns} 回合上限
+                </span>
               </div>
               <div className="routeEnemies">
                 {party.map((e, i) => {
@@ -286,7 +299,10 @@ export function CampaignMap() {
                         <Mark trait={e.affinity} size={16} />
                         {e.affinity}
                       </span>
-                      <span>生命 {formatNum(e.hp)}</span>
+                      <span className="enemyHealth">
+                        生命 {formatNum(e.hp)}
+                        {e.shield > 0 && <small>护盾 {formatNum(e.shield)}</small>}
+                      </span>
                       <span>
                         攻 {e.atk}　防 {e.def}
                       </span>
@@ -328,7 +344,8 @@ export function CampaignMap() {
                         : wave % 5 === 4
                           ? '散件三选一'
                           : boss
-                            ? '散件、额外奖赏三选一、恢复 8 理智'
+                            ? '散件、额外奖赏三选一' +
+                              (rules.recovery ? '、恢复 ' + rules.recovery + ' 理智' : '')
                             : '胜利金币 +1'}
                     </span>
                     {draftWaves.includes(wave) && <span>档案 三选一</span>}

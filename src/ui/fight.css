@@ -168,6 +168,21 @@
   font: 600 18px var(--serif);
   letter-spacing: 1px;
 }
+.enemyInfo > div:first-child:has(small) strong {
+  font-size: 16px;
+  letter-spacing: 0.5px;
+}
+.enemyInfo > div:last-child {
+  flex-wrap: wrap;
+  row-gap: 2px;
+}
+.enemyInfo > div:last-child > span {
+  white-space: nowrap;
+}
+.enemyInfo > div:last-child > small {
+  text-align: left;
+  word-break: keep-all;
+}
 .enemyInfo span,
 .enemyInfo small {
   display: flex;

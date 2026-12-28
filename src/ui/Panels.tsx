@@ -15,6 +15,15 @@ import {
   Hourglass,
 } from 'lucide-react'
 import { Dialog, Action, Avatar, Stars, Mark, Item, Coin, seq, sortColor, Dial } from './Parts'
+import { DifficultyPicker, PauseMenu } from './RunRules'
+import {
+  defaultDifficulty,
+  discoveryCost,
+  shopTier,
+  difficulties,
+  available,
+  type Difficulty,
+} from '../engine/difficulty'
 import { Theater } from './Theater'
 import { Clapperboard } from 'lucide-react'
 import { Incantation } from './Fight'
@@ -65,8 +74,8 @@ const guides = [
   ],
   [
     '招募与成长',
-    '点击商店角色招募，右键查看详情。三个相同星级的同名角色自动合为高一星，三星切换外观。按 D 刷新，按 F 购买经验，按 L 保留下一波商店。数字键 1 至 5 可购买对应位置。',
-    '每 10 枚金币在结算时产生 1 枚利息，基础上限 5。连胜或连败均有额外奖励。',
+    '三个同名同星角色碰成高一星，每次碰牌可从高于商店一阶的三名角色中免费选一名，最高五费。可连续触发，原商店保留。数字键 1–3 选奖励，右键查看详情。按 D 刷新，F 升级，L 锁店。',
+    '每 10 枚金币在结算时产生 1 枚利息，基础上限由难度决定。连胜或连败均有额外奖励。点击商店等级查看碰牌奖励和招募概率。',
   ],
   [
     '前线与幕后',
@@ -86,7 +95,7 @@ const guides = [
   [
     '逆转战局',
     '角色激情满 100% 后，点击身下的名字施放免费仪式。二星起可积累至 200% 释放超限。银钥集满 100 时，点击左下角刻度盘发动律令。',
-    '先看敌人意图，再考虑防守。点击战报查看伤害构成。按 A 可切换自动托管，右上角调节速度。第 35 回合结束时仍未获胜判为失败。',
+    '先看敌人意图，再考虑防守。点击战报查看伤害构成。按 A 可切换自动托管，右上角调节速度。每战回合上限由开局难度决定。按 Esc 可暂停或返回上一级。',
   ],
 ]
 function Guide() {
@@ -159,12 +168,19 @@ function Options() {
   )
 }
 function Edict() {
-  const { close, startNew } = useMatch()
+  const { close, startNew, s, clears } = useMatch()
   const [edict, set] = useState(0)
+  const [difficulty, level] = useState<Difficulty>(
+    s.difficulty !== undefined && available(s.difficulty, clears) ? s.difficulty : defaultDifficulty,
+  )
   return (
-    <Dialog title="选择领队律令" en="First Measure" close={close} cls="edict">
+    <Dialog title="启程准备" en="First Measure" close={close} cls="edict">
       <div className="body">
-        <p>本局的银钥达到 100 时，可免费发动所选律令。</p>
+        <DifficultyPicker value={difficulty} select={level} />
+        <div className="edictHeading">
+          <strong>领队律令</strong>
+          <span>银钥蓄至 100 时可免费发动</span>
+        </div>
         <div className="laws">
           {edicts.map(([name, text], i) => {
             const Icon = [Clock3, Music2, ShieldHalf, Flame][i]
@@ -183,8 +199,8 @@ function Edict() {
           })}
         </div>
         <div className="actions">
-          <span>标准弈局　·　5 个时代　 /　25 波</span>
-          <Action onClick={() => startNew(edict)}>确认启程</Action>
+          <span>{difficulties[difficulty].name}　·　5 个时代　 /　25 波　·　开局后难度固定</span>
+          <Action onClick={() => startNew(edict, difficulty)}>确认启程</Action>
         </div>
       </div>
     </Dialog>
@@ -637,6 +653,7 @@ function Report() {
 
 export function Panels() {
   const { panel: p, detail, s, close, home, open, savedToDisk } = useMatch()
+  if (p === 'pause') return <PauseMenu />
   if (p === 'settings') return <Options />
   if (p === 'guide') return <Guide />
   if (p === 'atlas') return <Atlas />
@@ -718,11 +735,15 @@ export function Panels() {
     return (
       <Dialog title="商店概率" en="Recruitment" close={close}>
         <div className="body notebook">
-          <p>当前等级 {s.level}　·　同费角色按牌池剩余数量抽取</p>
+          <p>
+            等级 {s.level}　·　商店 {shopTier(s.level)} 阶　·　碰牌免费选一名 {discoveryCost(s.level)} 费角色
+          </p>
           <table>
             <thead>
               <tr>
                 <th>等级</th>
+                <th>商店阶位</th>
+                <th>碰牌奖励</th>
                 {seq(5).map((i) => (
                   <th key={i} style={{ color: sortColor[i + 1] }}>
                     {i + 1} 费
@@ -734,6 +755,8 @@ export function Panels() {
               {odds.slice(0, has(s, 23) ? 9 : 8).map((row, i) => (
                 <tr key={i} className={i + 3 === s.level ? 'active' : ''}>
                   <td>{i + 3}</td>
+                  <td>{shopTier(i + 3)} 阶</td>
+                  <td>{discoveryCost(i + 3)} 费</td>
                   {row.map((n, j) => (
                     <td key={j}>{n}%</td>
                   ))}

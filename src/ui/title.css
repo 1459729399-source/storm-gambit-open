@@ -153,8 +153,12 @@
   background: linear-gradient(111deg, #b99360 0%, #f4dfb5 38%, #d9bd87);
   box-shadow: 0 8px 30px #0004;
 }
+.entry.savedEntry {
+  width: 510px;
+}
 .entry > span {
   display: flex;
+  white-space: nowrap;
   align-items: center;
   gap: 17px;
 }

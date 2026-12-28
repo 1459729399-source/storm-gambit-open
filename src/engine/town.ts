@@ -17,6 +17,7 @@ import {
   type Game,
   type Unit,
 } from './model'
+import { bossGate, defaultDifficulty, discoveryCost, rulesFor, type Difficulty } from './difficulty'
 import { choicesFor, draftWaves, receivePrize } from './campaign'
 import { augments, core, emblems, gear, odds, pool, traits, xpNeed } from '../data/rules'
 
@@ -132,6 +133,7 @@ export function experience(s: Game, amount = 0) {
 export function refresh(s: Game, skipCharge = false) {
   if (s.phase !== 'prep') return
   if (!skipCharge) {
+    if (s.discoveries?.length) return tell(s, '先选择碰牌奖励，原商店会保留')
     const price = refreshCost(s)
     if (s.gold < price) return tell(s, '金币不足')
     if (!price) s.free--
@@ -153,10 +155,47 @@ export function refresh(s: Game, skipCharge = false) {
   }
 }
 const makeUnit = (s: Game, id: number, stars = 1): Unit => ({ uid: s.next++, id, stars, equip: [] })
+export function canRecruit(s: Game, id: number, stars = 1) {
+  return (
+    s.slots.some((u, i) => i >= 11 && !u) ||
+    units(s, 0, 20).filter((u) => u.id === id && u.stars === stars).length >= 2
+  )
+}
+
+function addDiscovery(s: Game, from: number, stars: number) {
+  const cost = discoveryCost(s.level)
+  const offers = roster.filter((h) => h.cost === cost).map((h) => h.id)
+  const owned = units(s, 0, 20)
+  const inPool = offers.filter(
+    (id) =>
+      owned.filter((u) => u.id === id).reduce((n, u) => n + 3 ** (u.stars - 1), 0) +
+        s.shop.filter((i) => i === id).length <
+      pool[cost],
+  )
+  const options = shuffle(s, inPool.length >= 3 ? inPool : offers).slice(0, 3)
+  const serial = (s.flags.discoveries || 0) + 1
+  s.flags.discoveries = serial
+  ;(s.discoveries ??= []).push({ serial, from, stars, cost, options })
+}
+
+// Queue in merge order. A free recruit can itself finish one or two more triples.
+export function discover(s: Game, serial: number, index: number) {
+  const choice = s.discoveries?.[0]
+  if (s.phase !== 'prep' || !choice || choice.serial !== serial || !Number.isInteger(index)) return false
+  const id = choice.options[index]
+  if (!id || !canRecruit(s, id)) {
+    if (id) tell(s, '备战席已满，请先上阵或出售。奖励会保留')
+    return false
+  }
+  if (!recruit(s, id)) return false
+  s.discoveries!.shift()
+  if (!s.discoveries!.length) delete s.discoveries
+  if (s.flags.discoveries === serial) tell(s, '免费招募 · ' + heroes[id].name)
+  return true
+}
 export function recruit(s: Game, id: number, gift = false, stars = 1) {
   const bench = s.slots.findIndex((u, i) => i >= 11 && !u)
-  const canMerge = units(s, 0, 20).filter((u) => u.id === id && u.stars === stars).length >= 2
-  if (bench < 0 && !canMerge) {
+  if (!canRecruit(s, id, stars)) {
     if (gift) {
       s.gold += heroes[id].cost * 3 ** (stars - 1)
       tell(s, '备战席已满，赠送角色已折为金币')
@@ -175,6 +214,7 @@ export function recruit(s: Game, id: number, gift = false, stars = 1) {
       s.slots[i] = null
     }
     s.bag.push(...target.equip.splice(3))
+    addDiscovery(s, id, target.stars)
     tell(s, heroes[id].name + ' · ' + target.stars + ' 星洞悉')
   }
   s.slots.length = 20
@@ -182,7 +222,7 @@ export function recruit(s: Game, id: number, gift = false, stars = 1) {
 }
 export function buy(s: Game, i: number) {
   const id = s.shop[i]
-  if (s.phase !== 'prep' || !id) return
+  if (s.phase !== 'prep' || !id || s.discoveries?.length) return
   if (s.gold < heroes[id].cost) return tell(s, '金币不足')
   if (recruit(s, id)) {
     s.shop[i] = 0
@@ -234,7 +274,7 @@ export function equip(s: Game, i: number, uid: number) {
 export function unequip(s: Game, u: Unit, index: number) {
   if (s.phase === 'prep' && u.equip[index]) s.bag.push(...u.equip.splice(index, 1))
 }
-export function newGame(seed = Date.now(), edict = 0): Game {
+export function newGame(seed = Date.now(), edict = 0, difficulty: Difficulty = defaultDifficulty): Game {
   const s: Game = {
     version: 1,
     seed: seed >>> 0,
@@ -244,7 +284,8 @@ export function newGame(seed = Date.now(), edict = 0): Game {
     level: 3,
     xp: 0,
     gold: 10,
-    sanity: 100,
+    difficulty,
+    sanity: rulesFor({ difficulty }).sanity,
     wins: 0,
     streak: 0,
     slots: Array(20).fill(null),
@@ -321,7 +362,8 @@ export function choose(s: Game, i: number, relic = 0) {
   s.choices = []
   tell(s, '收录名人卡 · ' + augments[a][0])
 }
-export const interest = (s: Game) => Math.min(has(s, 29) ? 10 : has(s, 1) ? 7 : 5, Math.floor(s.gold / 10))
+export const interest = (s: Game) =>
+  Math.min(has(s, 29) ? 10 : has(s, 1) ? 7 : rulesFor(s).interest, Math.floor(s.gold / 10))
 export function settle(s: Game, win: boolean) {
   const b = s.b!
   if (s.phase !== 'fight') return
@@ -342,7 +384,8 @@ export function settle(s: Game, win: boolean) {
   const previousSanity = s.sanity
   if (win && s.wave % 5 === 0) {
     items.push(drop(s))
-    s.sanity = Math.min(100, s.sanity + 8)
+    const rules = rulesFor(s)
+    s.sanity = Math.min(rules.sanity, s.sanity + rules.recovery)
   }
   if (win && previous < 0 && has(s, 15)) items.push(pick(s, radiant))
   const t = tiers(s)
@@ -458,7 +501,7 @@ export function advance(s: Game) {
     s.phase = 'won'
     return
   }
-  const retry = s.wave === 25 && !s.reward?.win
+  const retry = bossGate(s.wave, s.difficulty) && !s.reward?.win
   if (!retry) s.wave++
   s.phase = 'prep'
   s.b = undefined

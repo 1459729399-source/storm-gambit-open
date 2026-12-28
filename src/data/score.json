@@ -1,0 +1,7 @@
+{
+  "tide":     { "name": "雾港来信", "loop": 0.64 },
+  "salon":    { "name": "街角牌局", "loop": 0.46 },
+  "pursuit":  { "name": "追赶末班车", "loop": 0.62 },
+  "finale":   { "name": "钟楼舞步", "loop": 0.36 },
+  "terminus": { "name": "明天的邮戳", "loop": 1.3 }
+}

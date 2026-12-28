@@ -8,6 +8,7 @@ import {
   reroll,
   cash,
   recruit,
+  discover,
   combine,
   experience,
   levelCap,
@@ -172,6 +173,11 @@ test('三次 档案 选秀可独立重随一次，确认后不重复弹出', () 
     }
     assert.equal(new Set(s.choices).size, 3)
     choose(s, 0)
+    while (s.discoveries?.length) {
+      start(s)
+      assert.equal(s.phase, 'prep')
+      assert.equal(discover(s, s.discoveries[0].serial, 0), true)
+    }
     start(s)
     assert.equal(s.phase, 'fight')
   }

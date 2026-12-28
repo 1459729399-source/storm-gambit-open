@@ -10,15 +10,16 @@ import { cardDrop, applyDrop } from './engine/forecast'
 import { World } from './stage/World'
 import { Prep, Top } from './ui/Prep'
 import { GameContext, type UI } from './ui/state'
-import { newGame, move, equip, experience, refresh, sell, buy } from './engine/town'
+import { newGame, move, equip, experience, refresh, sell, buy, discover } from './engine/town'
 import { type Game, byUid, units } from './engine/model'
 import { Combat, start } from './engine/battle'
 import { Panels } from './ui/Panels'
 import { Fight, After } from './ui/Fight'
 import './style.css'
 
+import { available, earned, standardClears, type Difficulty, validDifficulty } from './engine/difficulty'
 import { loadRun, writeRun } from './engine/archive'
-const optKey = 'storm-gambit-open.history.0.5.0.settings'
+const optKey = 'storm-gambit-open.history.0.6.0.settings'
 function read<T>(name: string): T | undefined {
   try {
     return JSON.parse(localStorage.getItem(name) || 'null') || undefined
@@ -33,6 +34,23 @@ function App() {
   const [saved, save] = useState(!!initial)
   const [savedToDisk, setSavedToDisk] = useState(!!initial)
   const [playing, setPlay] = useState(false)
+  const [clears, setClears] = useState(() => {
+    const n = read<number>(standardClears)
+    return typeof n === 'number' && Number.isInteger(n) && n >= 0 && n < 16 ? n : 0
+  })
+  useEffect(() => {
+    if ((s.phase === 'won' || s.wave > 25) && validDifficulty(s.difficulty)) {
+      const updated = earned(s.difficulty, clears)
+      if (updated !== clears) {
+        setClears(updated)
+        try {
+          localStorage.setItem(standardClears, JSON.stringify(updated))
+        } catch {
+          show('通关记录暂时仅保存在本次运行中')
+        }
+      }
+    }
+  }, [s.phase, s.wave, s.difficulty, clears])
   const [panel, setPanel] = useState<Panel>('none'),
     [detail, setDetail] = useState<string | number>(-1)
   const [assembled, ready] = useState(false)
@@ -84,7 +102,8 @@ function App() {
       show('存档空间不足，本次进度暂未保存')
     }
   }
-  function startNew(edict: number) {
+  function startNew(edict: number, difficulty: Difficulty) {
+    if (!validDifficulty(difficulty) || !available(difficulty, clears)) return
     stopCue()
     celebrate(undefined)
     setAuto(false)
@@ -95,7 +114,7 @@ function App() {
     clearTimeout(impactTimer.current)
     hold(undefined)
     emit(undefined)
-    persist(newGame(Date.now(), edict))
+    persist(newGame(Date.now(), edict, difficulty))
     setPlay(true)
     close()
     cue('deal')
@@ -182,7 +201,12 @@ function App() {
     return () => clearTimeout(handle)
   }, [playing, s, auto, speed, panel, busy])
   useEffect(() => {
-    mix(cfg, playing && (s.phase === 'fight' || (s.phase === 'reward' && busy)), playing ? s.wave : 1)
+    mix(
+      cfg,
+      playing && (s.phase === 'fight' || (s.phase === 'reward' && busy)),
+      playing ? s.wave : 1,
+      playing,
+    )
     try {
       localStorage.setItem(optKey, JSON.stringify(cfg))
     } catch {}
@@ -276,15 +300,23 @@ function App() {
   }
   useEffect(() => {
     const fn = (e: KeyboardEvent) => {
-      if (e.repeat || e.ctrlKey || e.altKey || e.metaKey || e.target instanceof HTMLInputElement) return
+      if (
+        e.repeat ||
+        e.ctrlKey ||
+        e.altKey ||
+        e.metaKey ||
+        (e.target instanceof HTMLInputElement && e.code !== 'Escape')
+      )
+        return
       unlock()
       if (drag.current) {
         if (e.code === 'Escape') cancelDrag()
         return
       }
       if (e.code === 'Escape') {
+        e.preventDefault()
         if (panel !== 'none') close()
-        else if (playing) open('settings')
+        else if (playing) open('pause')
         return
       }
       if (!playing || panel !== 'none') return
@@ -294,6 +326,11 @@ function App() {
       }
       if (e.code === 'Space') e.preventDefault()
       if (s.phase === 'prep') {
+        const ticket = s.discoveries?.[0]
+        if (ticket && /^Digit[1-3]$/.test(e.code)) {
+          act((g) => discover(g, ticket.serial, +e.code.slice(-1) - 1), 'deal')
+          return
+        }
         if (e.code === 'KeyD') act((g) => refresh(g), 'deal')
         if (e.code === 'KeyF') act((g) => experience(g), 'coin')
         if (e.code === 'Space') act(start, 'deal')
@@ -339,6 +376,7 @@ function App() {
   const data: UI = {
     s: screen,
     savedToDisk,
+    clears,
     act,
     fight,
     open,

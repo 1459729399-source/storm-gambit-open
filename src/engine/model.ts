@@ -1,3 +1,4 @@
+import type { Difficulty } from './difficulty'
 import roster from '../data/roster.json'
 import { badge, media, assets } from '../data/labels'
 export { roster }
@@ -114,8 +115,11 @@ export type Reward = {
   drop: string[]
   win: boolean
 }
+export type Discovery = { serial: number; from: number; stars: number; cost: number; options: number[] }
 export type Game = {
   version: 1
+  difficulty?: Difficulty
+  discoveries?: Discovery[]
   seed: number
   next: number
   phase: 'prep' | 'fight' | 'draft' | 'reward' | 'won' | 'lost'

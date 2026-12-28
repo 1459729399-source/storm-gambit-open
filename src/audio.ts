@@ -1,4 +1,5 @@
 import { hasMedia, hasSound } from './data/labels'
+import { score, positionAt, themeFor, type Theme } from './stage/music'
 import type { Signal } from './stage/timing'
 export type Options = {
   music: number
@@ -19,11 +20,13 @@ export const defaults: Options = {
 
 import { levels as trims, soundtrack, type Cue } from './stage/soundtrack'
 export type { Cue } from './stage/soundtrack'
-type Stem = 'tide' | 'pursuit' | 'finale' | 'rain' | 'clockroom' | 'auditorium'
+type Ambience = 'rain' | 'clockroom' | 'auditorium'
+type Stem = Theme | Ambience
 type Track = Cue | Stem
 type Loop = {
   volume: GainNode
   at: number
+  cursor?: () => number
   schedule?: number
   retire?: number
   sources: Set<AudioBufferSourceNode>
@@ -31,10 +34,14 @@ type Loop = {
 let ctx: AudioContext | undefined,
   options = defaults,
   master: DynamicsCompressorNode | undefined,
+  orchestra: GainNode | undefined,
   effects: GainNode | undefined
 const buffers = new Map<Track, Promise<AudioBuffer>>()
 const loops = new Map<Stem, Loop>()
-let fighting = false,
+const bookmarks = new Map<Theme, number>()
+const recentlyPlayed: Theme[] = []
+let inGame = false,
+  fighting = false,
   waveNumber = 1
 
 function decode(key: Track) {
@@ -55,13 +62,41 @@ function decode(key: Track) {
     )
   return buffers.get(key)!
 }
-function next(key: Stem, bus: Loop, buf: AudioBuffer) {
+function scoreLoop(key: Theme, bus: Loop, buf: AudioBuffer) {
+  const ac = ctx
+  if (!ac || loops.get(key) !== bus) return
+  const source = ac.createBufferSource()
+  source.buffer = buf
+  source.loop = true
+  source.loopStart = score[key].loop
+  source.loopEnd = buf.duration
+  const offset = bookmarks.get(key) ?? 0
+  const now = ac.currentTime
+  bus.cursor = () => positionAt(offset, ac.currentTime - now, buf.duration, score[key].loop)
+  // The source itself repeats on the audio clock. There is no JS timer at a music seam.
+  const fade = ac.createGain()
+  fade.gain.setValueAtTime(0, now)
+  fade.gain.linearRampToValueAtTime(1, now + (offset ? 0.37 : 0.09))
+  source.connect(fade).connect(bus.volume)
+  bus.sources.add(source)
+  source.onended = () => {
+    bus.sources.delete(source)
+    source.disconnect()
+    fade.disconnect()
+  }
+  source.start(now, offset)
+  const last = recentlyPlayed.indexOf(key)
+  if (last >= 0) recentlyPlayed.splice(last, 1)
+  recentlyPlayed.push(key)
+  if (recentlyPlayed.length > 2) buffers.delete(recentlyPlayed.shift()!)
+}
+function next(key: Ambience, bus: Loop, buf: AudioBuffer) {
   const ac = ctx
   if (!ac || loops.get(key) !== bus) return
   const start = Math.max(bus.at, ac.currentTime)
   const source = ac.createBufferSource(),
     fade = ac.createGain()
-  const ramp = background(key) ? 1.6 : 0.85
+  const ramp = 1.6
   source.buffer = buf
   source.connect(fade).connect(bus.volume)
   fade.gain.setValueAtTime(0, start)
@@ -81,25 +116,26 @@ function next(key: Stem, bus: Loop, buf: AudioBuffer) {
     Math.max(100, (bus.at - ac.currentTime - 1) * 1000),
   )
 }
-function background(k: Stem) {
+function background(k: Stem): k is Ambience {
   return k === 'rain' || k === 'auditorium' || k === 'clockroom'
 }
 function playStem(key: Stem) {
-  if (!hasMedia('sounds/' + key + '.mp3') || loops.has(key) || !ctx || !master) return
+  if (!hasMedia('sounds/' + key + '.mp3') || loops.has(key) || !ctx || !master || !orchestra) return
   const volume = ctx.createGain()
   volume.gain.value = 0
-  volume.connect(master)
+  volume.connect(background(key) ? master : orchestra)
   const bus: Loop = { volume, at: 0, sources: new Set() }
   loops.set(key, bus)
   void decode(key)
-    .then((buf) => next(key, bus, buf))
+    .then((buf) => (background(key) ? next(key, bus, buf) : scoreLoop(key, bus, buf)))
     .catch((e) => {
-      loops.delete(key)
+      if (loops.get(key) === bus) retire(key, bus)
       console.warn(e)
     })
 }
 function retire(key: Stem, bus: Loop) {
   if (loops.get(key) !== bus) return
+  if (!background(key) && bus.cursor) bookmarks.set(key, bus.cursor())
   clearTimeout(bus.schedule)
   for (const source of bus.sources) source.stop()
   bus.volume.disconnect()
@@ -120,15 +156,18 @@ export function unlock() {
     master.attack.value = 0.002
     master.release.value = 0.13
     master.connect(ctx.destination)
+    orchestra = ctx.createGain()
+    orchestra.connect(master)
     effects = ctx.createGain()
     effects.connect(master)
     for (const key of Object.keys(trims) as Cue[]) void decode(key).catch(console.warn)
-    mix(options, fighting, waveNumber)
+    mix(options, fighting, waveNumber, inGame)
   } catch (err) {
     console.warn('无法启用音频', err)
   }
 }
-export function mix(cfg: Options, battle: boolean, wave = 1) {
+export function mix(cfg: Options, battle: boolean, wave = 1, playing = true) {
+  inGame = playing
   options = cfg
   fighting = battle
   waveNumber = wave
@@ -136,7 +175,7 @@ export function mix(cfg: Options, battle: boolean, wave = 1) {
   const current = ctx.currentTime
   if (cfg.mute || !cfg.sound) stopCue()
   effects.gain.setTargetAtTime(cfg.mute ? 0 : cfg.sound / 100, current, 0.015)
-  const theme: Stem = battle ? (wave % 5 === 0 ? 'finale' : 'pursuit') : 'tide'
+  const theme = themeFor(playing, battle, wave)
   const weather: Stem = (['rain', 'rain', 'auditorium', 'clockroom', 'rain'] as const)[
     Math.floor((wave - 1) / 5) % 5
   ]
@@ -156,6 +195,12 @@ export function cue(k: Cue, delay = 0, scale = 1) {
   if (!ctx || options.mute || !options.sound) return
   const ac = ctx
   const at = ac.currentTime + delay
+  if (orchestra && (k === 'win' || k === 'loss')) {
+    const gain = orchestra.gain
+    gain.cancelAndHoldAtTime(ac.currentTime)
+    gain.linearRampToValueAtTime(0.32, at + 0.12)
+    gain.setTargetAtTime(1, at + 1.6, 0.65)
+  }
   void decode(k)
     .then((buf) => {
       if (options.mute) return

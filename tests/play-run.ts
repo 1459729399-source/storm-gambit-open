@@ -1,10 +1,67 @@
 import assert from 'node:assert/strict'
 import { front, heroes, units, type Game } from '../src/engine/model'
-import { newGame, move, combine, buy, choose, equip, advance, experience, refresh } from '../src/engine/town'
+import { defaultDifficulty, type Difficulty } from '../src/engine/difficulty'
+import {
+  newGame,
+  move,
+  combine,
+  buy,
+  choose,
+  equip,
+  advance,
+  experience,
+  refresh,
+  sell,
+  discover,
+  canRecruit,
+} from '../src/engine/town'
 import { start, Combat } from '../src/engine/battle'
-export function playRun(seed: number, modify?: (s: Game) => void) {
-  const s = newGame(seed)
-  while (s.phase === 'prep' && s.wave <= 25 && s.history.length < 35) {
+export function giftDecision(s: Game) {
+  const d = s.discoveries![0]
+  const lineup = units(s, 0, 20)
+  const ranks = d.options
+    .map((id, index) => ({
+      index,
+      id,
+      score:
+        lineup.filter((u) => u.id === id && u.stars === 1).length * 10 +
+        heroes[id].traits.filter((t) => units(s).some((u) => heroes[u.id].traits.includes(t))).length,
+    }))
+    .sort((a, b) => b.score - a.score)
+  const best = ranks.find((r) => canRecruit(s, r.id))
+  if (best) return { serial: d.serial, index: best.index, id: best.id, sale: -1 }
+  const bench = s.slots
+    .slice(11)
+    .map((u, i) => ({ i: i + 11, value: u ? heroes[u.id].cost * 3 ** (u.stars - 1) : 0 }))
+    .sort((a, b) => a.value - b.value)
+  return { serial: d.serial, index: -1, id: 0, sale: bench[0].i }
+}
+function gifts(s: Game) {
+  for (let guard = 0; s.discoveries?.length; guard++) {
+    assert.ok(guard < 50)
+    const action = giftDecision(s)
+    if (action.sale >= 0) sell(s, action.sale)
+    else {
+      assert.ok(discover(s, action.serial, action.index))
+      const idx = s.slots.findIndex((u, i) => i >= 11 && u?.id === action.id)
+      if (idx >= 0 && units(s).length < s.level)
+        move(
+          s,
+          idx,
+          s.slots.findIndex((u, i) => i !== 4 && !u),
+        )
+    }
+  }
+}
+export function playRun(
+  seed: number,
+  modify?: (s: Game) => void,
+  difficulty: Difficulty = defaultDifficulty,
+  edict = 0,
+) {
+  const s = newGame(seed, edict, difficulty)
+  while (s.phase === 'prep' && s.wave <= 25 && s.history.length < 60) {
+    gifts(s)
     const reserve = s.wave <= 4 ? 4 : 10
     for (let k = 0; k < 3 && s.gold >= reserve + 4 && s.level < 10; k++) experience(s)
     for (let r = 0; r < 3; r++) {
@@ -17,6 +74,7 @@ export function playRun(seed: number, modify?: (s: Game) => void) {
           s.gold >= heroes[id].cost
         ) {
           buy(s, j)
+          gifts(s)
           const idx = s.slots.findIndex((u, k) => k >= 11 && u?.id === id)
           if (idx >= 0 && units(s).length < s.level)
             move(
@@ -43,6 +101,7 @@ export function playRun(seed: number, modify?: (s: Game) => void) {
     start(s)
     if ((s as Game).phase === 'draft') {
       choose(s, 0)
+      gifts(s)
       start(s)
     }
     modify?.(s)

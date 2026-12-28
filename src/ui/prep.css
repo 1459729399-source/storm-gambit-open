@@ -959,6 +959,9 @@ kbd {
   height: 85px;
   width: 85px;
 }
+.game:has(> .toast) .prep .formation {
+  visibility: hidden;
+}
 .toast {
   position: absolute;
   top: 120px;

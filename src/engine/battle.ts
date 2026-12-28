@@ -23,11 +23,13 @@ import {
   type Volley,
 } from './model'
 import { atk, totalHp, tiers, getTraits, countItem, teamItem, settle, draft } from './town'
+import { rulesFor } from './difficulty'
 import { encounter, intent, patterns } from './encounter'
 import { bossAt, bossStep, shiftBoss } from './campaign'
 
 export function start(s: Game) {
   if (s.phase !== 'prep') return
+  if (s.discoveries?.length) return tell(s, '请先选择碰牌奖励')
   const f = front(s)
   if (!f.length) return tell(s, '先将一名神秘学家放入前线')
   if (draft(s)) return
@@ -44,7 +46,7 @@ export function start(s: Game) {
     ap: 0,
     silver: 0,
     meter: {},
-    enemies: encounter(s.wave),
+    enemies: encounter(s.wave, s.difficulty ?? 0),
     target: 0,
     hand: [],
     deck: [],
@@ -1128,7 +1130,7 @@ export class Combat {
       has(s, 19) && units(s).find((u) => u.id === 3052) ? 1 : 0,
     )
     b.shield = Math.round(b.shield * keep)
-    if (b.turn >= 35 && this.alive.length) {
+    if (b.turn >= rulesFor(s).turns && this.alive.length) {
       b.hp = 0
       this.log('暴雨降临 · 已达回合上限')
     }

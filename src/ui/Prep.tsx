@@ -36,6 +36,8 @@ import {
   sale,
 } from '../engine/town'
 import { start } from '../engine/battle'
+import { DiscoveryTray } from './RunRules'
+import { discoveryCost, rulesFor, shopTier } from '../engine/difficulty'
 import { CampaignBadge } from './Campaign'
 import { chapterScene } from '../engine/campaign'
 import { traits } from '../data/rules'
@@ -49,7 +51,9 @@ export function Top() {
       <button className="stageLabel" title="主线历程（M）" onClick={() => open('history')}>
         <Seal size={58} />
         <div>
-          <span className="latin">STAGE　{stage(s.wave)}</span>
+          <span className="latin">
+            STAGE　{stage(s.wave)} <small className="difficultyTag">{rulesFor(s).name}</small>
+          </span>
           <h3>
             {districts(s.wave)}
             <ChevronDown size={17} />
@@ -74,7 +78,7 @@ export function Top() {
         <Heart size={22} fill="#e0a18e" color="#e0a18e" />
         <span>理智</span>
         <b>{s.sanity}</b>
-        <em>/ 100</em>
+        <em>/ {rulesFor(s).sanity}</em>
       </div>
     </header>
   )
@@ -224,15 +228,21 @@ function Side() {
 function Shop() {
   const { s, act, open, drag } = useMatch()
   const [focus, hover] = useState(-1)
+  const ticket = s.discoveries?.[0]
   const price = refreshCost(s),
     next = needed(s)
   const moving = drag?.startsWith('slot:') && s.slots[Number(drag.split(':')[1])]
   return (
-    <div className="shop">
+    <div className={'shop' + (ticket ? ' claiming' : '')}>
       <section className="education">
-        <button className="xp" onClick={() => open('odds')}>
+        <button
+          className="xp"
+          onClick={() => open('odds')}
+          title={'商店 ' + shopTier(s.level) + ' 阶，碰牌可免费选一名 ' + discoveryCost(s.level) + ' 费角色'}
+        >
           <span>
             Lv. <b>{s.level}</b>
+            <i className="shopTier">{shopTier(s.level)} 阶</i>
           </span>
           <small>{next ? s.xp + ' / ' + next : 'MAX'} EXP</small>
           <ChevronRight size={17} />
@@ -249,54 +259,62 @@ function Shop() {
           购买经验 <kbd>F</kbd>
           <Coin value={4} />
         </button>
-        <button className="trade" disabled={s.gold < price} onClick={() => act((g) => refresh(g), 'deal')}>
+        <button
+          className="trade"
+          disabled={!!ticket || s.gold < price}
+          onClick={() => act((g) => refresh(g), 'deal')}
+        >
           <RefreshCcw />
           刷新 <kbd>D</kbd>
           <Coin value={price} />
         </button>
       </section>
       <section className="market">
-        <div className="merchants">
-          {s.shop.map((id, i) => {
-            const h = heroes[id]
-            const copies = units(s, 0, 20).filter((v) => v.id === id && v.stars === 1).length
-            return h ? (
-              <button
-                aria-label={'招募' + h.name}
-                key={i + ':' + id}
-                style={{ '--rarity': sortColor[h.cost] } as React.CSSProperties}
-                className={'offer ' + (copies >= 2 ? 'join' : '') + (s.gold < h.cost ? ' poor' : '')}
-                onMouseEnter={() => hover(i)}
-                onMouseLeave={() => hover(-1)}
-                onContextMenu={(e) => {
-                  e.preventDefault()
-                  open('atlas', id)
-                }}
-                onClick={() => act((g) => buy(g, i), 'coin')}
-              >
-                <img src={face(id)} alt="" />
-                <div className="offerTags">
-                  {h.traits.slice(0, 2).map((t) => (
-                    <span key={t}>
-                      <Mark trait={t} size={16} />
-                      {t}
-                    </span>
-                  ))}
+        {ticket ? (
+          <DiscoveryTray />
+        ) : (
+          <div className="merchants">
+            {s.shop.map((id, i) => {
+              const h = heroes[id]
+              const copies = units(s, 0, 20).filter((v) => v.id === id && v.stars === 1).length
+              return h ? (
+                <button
+                  aria-label={'招募' + h.name}
+                  key={i + ':' + id}
+                  style={{ '--rarity': sortColor[h.cost] } as React.CSSProperties}
+                  className={'offer ' + (copies >= 2 ? 'join' : '') + (s.gold < h.cost ? ' poor' : '')}
+                  onMouseEnter={() => hover(i)}
+                  onMouseLeave={() => hover(-1)}
+                  onContextMenu={(e) => {
+                    e.preventDefault()
+                    open('atlas', id)
+                  }}
+                  onClick={() => act((g) => buy(g, i), 'coin')}
+                >
+                  <img src={face(id)} alt="" />
+                  <div className="offerTags">
+                    {h.traits.slice(0, 2).map((t) => (
+                      <span key={t}>
+                        <Mark trait={t} size={16} />
+                        {t}
+                      </span>
+                    ))}
+                  </div>
+                  <div className="offerLabel">
+                    <b>{h.name}</b>
+                    <Coin value={h.cost} />
+                  </div>
+                  {copies >= 2 && <small className="pair">可碰 · {discoveryCost(s.level)} 费</small>}
+                </button>
+              ) : (
+                <div className="sold" key={i}>
+                  <Seal size={46} />
+                  <span>已招募</span>
                 </div>
-                <div className="offerLabel">
-                  <b>{h.name}</b>
-                  <Coin value={h.cost} />
-                </div>
-                {copies >= 2 && <small className="pair">可升星</small>}
-              </button>
-            ) : (
-              <div className="sold" key={i}>
-                <Seal size={46} />
-                <span>已招募</span>
-              </div>
-            )
-          })}
-        </div>
+              )
+            })}
+          </div>
+        )}
         {moving && (
           <div data-spot="sell" className="sell">
             <Trash2 size={30} />
@@ -304,7 +322,7 @@ function Shop() {
             <Coin value={sale(moving)} />
           </div>
         )}
-        {focus >= 0 && s.shop[focus] > 0 && !moving && (
+        {!ticket && focus >= 0 && s.shop[focus] > 0 && !moving && (
           <aside className="offerInfo">
             <span>
               {heroes[s.shop[focus]].name}　·　{heroes[s.shop[focus]].skills.map((x) => x.name).join(' / ')}
@@ -333,8 +351,8 @@ function Shop() {
             {s.locked ? <Lock /> : <LockOpen />}
           </button>
         </div>
-        <Action onClick={() => act(start, 'deal')} disabled={!units(s, 0, 5).length}>
-          开始战斗
+        <Action onClick={() => act(start, 'deal')} disabled={!!ticket || !units(s, 0, 5).length}>
+          {ticket ? '请选奖励' : '开始战斗'}
         </Action>
         <small>
           {stage(s.wave)}　·　{chapterScene(s.wave).title}

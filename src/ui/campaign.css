@@ -342,6 +342,16 @@
 .routeEnemies span:nth-of-type(2) {
   min-width: 123px;
 }
+.routeEnemies .enemyHealth {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+}
+.routeEnemies .enemyHealth small {
+  color: #a8e5da;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
 .routeEnemies b {
   font: 600 17px var(--ui);
   margin-left: auto;
