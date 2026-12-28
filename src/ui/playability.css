@@ -25,7 +25,7 @@
 }
 .saveRow {
   display: grid;
-  grid-template-columns: 176px 1fr 222px 209px;
+  grid-template-columns: 170px 1fr 221px 205px;
   min-height: 111px;
   align-items: center;
   gap: 18px;

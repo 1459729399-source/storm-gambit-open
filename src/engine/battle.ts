@@ -23,7 +23,7 @@ import {
   type Volley,
 } from './model'
 import { atk, totalHp, tiers, getTraits, countItem, teamItem, settle, draft } from './town'
-import { rulesFor } from './difficulty'
+import { rulesFor, canEnterEye } from './difficulty'
 import { encounter, intent, patterns } from './encounter'
 import { bossAt, bossStep, shiftBoss } from './campaign'
 
@@ -31,6 +31,17 @@ import { bossAt, bossStep, shiftBoss } from './campaign'
 export const edictWait = (b: Battle) => Math.max(0, (b.nextEdict ?? 0) - b.turn)
 export const canCommand = (b: Battle) => b.silver >= 100 && !edictWait(b)
 
+export function startEye(s: Game) {
+  if (!canEnterEye(s) || !front(s).length) return
+  // Keep a full victory snapshot. Optional combat must not spend the player's
+  // resources, perturb the endless-mode seed, or award a second chapter prize.
+  s.eyeOrigin = structuredClone(s)
+  s.phase = 'prep'
+  delete s.discoveries
+  delete s.reward
+  delete s.b
+  start(s)
+}
 export function start(s: Game) {
   if (s.phase !== 'prep') return
   if (s.discoveries?.length) return tell(s, '请先选择碰牌奖励')
@@ -50,7 +61,7 @@ export function start(s: Game) {
     ap: 0,
     silver: 0,
     meter: {},
-    enemies: encounter(s.wave, s.difficulty ?? 0),
+    enemies: encounter(s.wave, s.difficulty ?? 0, s.progression === 'classic', !!s.eyeOrigin),
     target: 0,
     hand: [],
     deck: [],

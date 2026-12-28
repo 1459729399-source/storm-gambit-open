@@ -120,6 +120,9 @@ export type Discovery = { serial: number; from: number; stars: number; cost: num
 export type Game = {
   version: 1
   difficulty?: Difficulty
+  progression?: 'classic' | 'ladder'
+  // Present only during an optional post-victory encounter.
+  eyeOrigin?: Game
   discoveries?: Discovery[]
   seed: number
   next: number

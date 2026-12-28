@@ -17,10 +17,18 @@ import { Panels } from './ui/Panels'
 import { Fight, After } from './ui/Fight'
 import './style.css'
 
-import { available, earned, standardClears, type Difficulty, validDifficulty } from './engine/difficulty'
+import {
+  available,
+  creditRun,
+  initialLadder,
+  standardClears,
+  type Difficulty,
+  validDifficulty,
+  validClears,
+} from './engine/difficulty'
 import { loadRun, writeRun } from './engine/archive'
 import { readPoint, savePoint } from './engine/saves'
-const optKey = 'storm-gambit-open.history.0.6.1.settings'
+const optKey = 'storm-gambit-open.history.0.7.1.settings'
 function read<T>(name: string): T | undefined {
   try {
     return JSON.parse(localStorage.getItem(name) || 'null') || undefined
@@ -36,22 +44,19 @@ function App() {
   const [savedToDisk, setSavedToDisk] = useState(!!initial)
   const [playing, setPlay] = useState(false)
   const [clears, setClears] = useState(() => {
-    const n = read<number>(standardClears)
-    return typeof n === 'number' && Number.isInteger(n) && n >= 0 && n < 16 ? n : 0
+    const n = read<unknown>(standardClears)
+    return validClears(n) ? n : initialLadder
   })
   useEffect(() => {
-    if ((s.phase === 'won' || s.wave > 25) && validDifficulty(s.difficulty)) {
-      const updated = earned(s.difficulty, clears)
-      if (updated !== clears) {
-        setClears(updated)
-        try {
-          localStorage.setItem(standardClears, JSON.stringify(updated))
-        } catch {
-          show('通关记录暂时仅保存在本次运行中')
-        }
-      }
+    const updated = creditRun(s, clears)
+    if (updated === clears) return
+    setClears(updated)
+    try {
+      localStorage.setItem(standardClears, JSON.stringify(updated))
+    } catch {
+      show('通关记录暂时仅保存在本次运行中')
     }
-  }, [s.phase, s.wave, s.difficulty, clears])
+  }, [s, clears])
   const [panel, setPanel] = useState<Panel>('none'),
     [detail, setDetail] = useState<string | number>(-1)
   const [assembled, ready] = useState(false)

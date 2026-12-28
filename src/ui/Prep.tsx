@@ -37,7 +37,7 @@ import {
 } from '../engine/town'
 import { start } from '../engine/battle'
 import { DiscoveryTray } from './RunRules'
-import { discoveryCost, rulesFor, shopTier } from '../engine/difficulty'
+import { discoveryCost, rulesFor, shopTier, rankName } from '../engine/difficulty'
 import { CampaignBadge } from './Campaign'
 import { traits } from '../data/rules'
 import { deployPoint } from '../stage/layout'
@@ -51,10 +51,10 @@ export function Top() {
         <Seal size={58} />
         <div>
           <span className="latin">
-            STAGE　{stage(s.wave)} <small className="difficultyTag">{rulesFor(s).name}</small>
+            STAGE　{stage(s.wave)} <small className="difficultyTag">{rankName(s)}</small>
           </span>
           <h3>
-            {districts(s.wave)}
+            {s.eyeOrigin ? '风眼挑战' : districts(s.wave)}
             <ChevronDown size={17} />
           </h3>
         </div>

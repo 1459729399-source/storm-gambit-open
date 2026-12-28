@@ -31,7 +31,6 @@ import {
   heroes,
   edicts,
   portrait,
-  face,
   stage,
   formatNum,
   has,
@@ -47,14 +46,27 @@ import {
   canCommand,
   meterMax,
   ritualNeedsTarget,
+  startEye,
 } from '../engine/battle'
 import { intent } from '../engine/encounter'
 import { PrizeChoice, RoundHeader } from './Campaign'
-import { bossGate, rulesFor } from '../engine/difficulty'
+import {
+  bossGate,
+  rulesFor,
+  rankName,
+  difficulties,
+  canEnterEye,
+  highSanity,
+  clearedTotal,
+  passedRank,
+  nextChallenge,
+  unlockTarget,
+} from '../engine/difficulty'
 import { bossAt, chapterScene, phaseNames } from '../engine/campaign'
 import { augments, fields, core } from '../data/rules'
-import { advance, choose, reroll, cash, radiant, itemInfo, tiers } from '../engine/town'
+import { advance, choose, reroll, cash, radiant, itemInfo, tiers, prismReroll } from '../engine/town'
 import { spells } from '../data/spells'
+import { cardArt, skillArt } from '../data/skillArt'
 import { Action, Item, Mark, Stars, Dial, seq } from './Parts'
 
 export function Incantation({ card: c, i, quiet = false }: { card: Card; i: number; quiet?: boolean }) {
@@ -88,13 +100,15 @@ export function Incantation({ card: c, i, quiet = false }: { card: Card; i: numb
         'handCard tier' +
         c.rank +
         (b.fx.promoted?.includes(c.cid) && !quiet ? ' promoted' : '') +
-        (c.slot === 1 ? ' other' : '') +
+        (c.slot >= 0 ? ' illustrated' : '') +
         (quiet ? ' quiet' : '') +
         (unpayable && !quiet ? ' unpaid' : '') +
         (!quiet && drag === 'card:' + i ? ' gripped' : '')
       }
       disabled={!quiet && busy}
       data-card={quiet ? undefined : c.cid}
+      data-card-hero={h.id}
+      data-card-slot={c.slot}
       data-source={quiet ? undefined : 'card:' + i}
       data-spot={quiet ? undefined : 'card:' + i}
       style={{ '--tone': c.slot < 0 ? '#7e6960' : style } as React.CSSProperties}
@@ -108,12 +122,7 @@ export function Incantation({ card: c, i, quiet = false }: { card: Card; i: numb
     >
       {!quiet && b.fx.promoted?.includes(c.cid) && <i className="shimmer" key={b.stats.merged || c.rank} />}
       <div className="ink">
-        <img
-          src={
-            c.slot < 0 ? badge('指令', -c.slot, 'skill') : c.slot === 0 ? face(h.id) : portrait(h.id, u.stars)
-          }
-          alt=""
-        />
+        <img src={cardArt(h.id, c.slot)} alt="" draggable={false} />
         <Stars n={c.rank} />
         <i className="spellIcon">
           <Icon size={19} />
@@ -393,7 +402,7 @@ export function Fight({ signal }: { signal?: Signal }) {
     >
       {caster ? (
         <div className="targeting">
-          <Target size={25} />
+          <img className="targetRitual" src={skillArt(caster.id, 2)} alt="" draggable={false} />
           <span>
             {heroes[caster.id].name} ·{' '}
             {b.meter[caster.uid] >= 200 || tiers(s).仪式 >= 8 ? '超限爆发' : '至终的仪式'}
@@ -517,6 +526,7 @@ function Draft() {
       <section className="draft">
         <span className="latin">档案　/　CELEBRITY CARDS</span>
         <h2>{select === -1 ? '选择一张名人卡' : '选择一件光明心相'}</h2>
+        {select < 0 && prismReroll(s) && <p className="prismOffer">本次选秀首次重随必出一张彩阶名人卡</p>}
         {select < 0 ? (
           <div className="choiceList">
             {s.choices.map((id, i) => (
@@ -646,21 +656,105 @@ function Reward() {
     </div>
   )
 }
+function EyeResult() {
+  const { s, act, open, clears } = useMatch()
+  const result = s.reward?.win
+  return (
+    <div className={'ending eyeResult ' + (result ? 'won' : 'lost')}>
+      <div>
+        <span className="latin">AFTER THE STORM　/　{rankName(s)}</span>
+        <h2>{result ? '风眼已破' : '风眼未破'}</h2>
+        <p>用时 {s.b!.turn} 回合　·　主线已通关，理智与奖励保留</p>
+        <p className="clearUnlock">
+          {result ? '已获得本档风眼印记　·　' : ''}已开放至难度 {difficulties[clears.highest].number}
+        </p>
+        <div className="actions">
+          <button className="ghost" onClick={() => open('log')}>
+            战报
+          </button>
+          <Action onClick={() => act(advance, 'deal')}>返回通关结算</Action>
+        </div>
+      </div>
+    </div>
+  )
+}
 export function After() {
-  const { s, busy, home, act, open } = useMatch()
+  const { s, busy, home, act, open, clears, setAuto } = useMatch()
   if (s.phase === 'draft') return <Draft />
-  if (s.phase === 'reward' && !busy) return <Reward />
+  if (s.phase === 'reward' && !busy) return s.eyeOrigin ? <EyeResult /> : <Reward />
   if (s.phase !== 'won' && s.phase !== 'lost') return null
   const won = s.phase === 'won'
+  const challenge = canEnterEye(s)
+  const top = difficulties[clears.highest]
+  const allWon = clearedTotal(clears) === difficulties.length
+  const topDone = passedRank(clears.highest, clears)
+  const next = nextChallenge(clears)
+  const eyeRank = unlockTarget(rulesFor(s).id, highSanity(s), true)
   return (
     <div className={'ending ' + (won ? 'won' : 'lost')}>
       <div>
         <span className="latin">FINALE　 /　{won ? 'VICTORY' : 'DEFEAT'}</span>
         <h2>{won ? '暴雨已歇' : '时代落幕'}</h2>
         <p>
-          {rulesFor(s).name}　 ·　 抵达 {stage(s.wave)}　 ·　 胜利 {s.wins} 次　 ·　 剩余理智 {s.sanity}
+          {rankName(s)}　 ·　 抵达 {stage(s.wave)}　 ·　 胜利 {s.wins} 次　 ·　 剩余理智 {s.sanity}
         </p>
-        {won && s.difficulty === 2 && <p className="clearUnlock">已解锁极限难度「逆流」</p>}
+        {won && (
+          <>
+            <p className="clearUnlock">
+              {s.progression === 'classic'
+                ? '旧版弈局已完成，新难度进度独立保留。'
+                : allWon
+                  ? '全部 20 档难度已通关'
+                  : topDone
+                    ? '已征服最高难度　·　通关 ' + clearedTotal(clears) + ' / 20 档'
+                    : '已开放至难度 ' + top.number + '　·　' + top.family}
+            </p>
+            {s.progression === 'ladder' && (
+              <div className="rankBadges">
+                <span>
+                  <Crown size={18} />
+                  主线通关
+                </span>
+                {highSanity(s) && (
+                  <span>
+                    <Heart size={17} />
+                    理智 ≥80%
+                  </span>
+                )}
+                {!!s.flags.eye && (
+                  <span>
+                    <Target size={18} />
+                    {s.flags.eye === 1 ? '风眼已破' : '风眼未破'}
+                  </span>
+                )}
+              </div>
+            )}
+            {challenge && (
+              <div className="eyeInvitation">
+                <div>
+                  <strong>隐藏挑战　·　风眼</strong>
+                  <p>终章敌人生命 +25%，攻击 +15%，额外护盾 10%。</p>
+                  <p>
+                    {eyeRank > clears.highest
+                      ? '击破后开放至难度 ' + difficulties[eyeRank].number + '。'
+                      : '击破可获得本档风眼印记。'}
+                    失败保留通关与奖励。
+                  </p>
+                </div>
+                <button
+                  className="ghost enterEye"
+                  onClick={() => {
+                    setAuto(false)
+                    act(startEye, 'deal')
+                  }}
+                >
+                  <Target size={20} />
+                  挑战风眼
+                </button>
+              </div>
+            )}
+          </>
+        )}
         <div className="actions">
           <button className="ghost" onClick={() => open('history')}>
             主线历程
@@ -668,9 +762,20 @@ export function After() {
           <button className="ghost" onClick={home}>
             主菜单
           </button>
-          <Action onClick={() => (won ? act(advance, 'merge') : open('edict'))}>
-            {won ? '无尽模式' : '重开弈局'}
-          </Action>
+          {won && next ? (
+            <>
+              <button className="ghost" onClick={() => act(advance, 'merge')}>
+                无尽模式
+              </button>
+              <Action cls="nextRank" onClick={() => open('edict', next.id)}>
+                {topDone ? '补打难度' : '挑战难度'} {next.number}
+              </Action>
+            </>
+          ) : (
+            <Action onClick={() => (won ? act(advance, 'merge') : open('edict'))}>
+              {won ? '无尽模式' : '重开弈局'}
+            </Action>
+          )}
         </div>
       </div>
     </div>

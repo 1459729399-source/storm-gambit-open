@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Archive, Clock3, Save, RotateCcw, Play, Bookmark } from 'lucide-react'
 import { manualSlots, readPoint, type SavePoint } from '../engine/saves'
-import { rulesFor } from '../engine/difficulty'
+import { rankName } from '../engine/difficulty'
 import { stage, districts, front, face, heroes, type Game } from '../engine/model'
 import { Action, Dialog } from './Parts'
 import { useMatch } from './state'
@@ -30,7 +30,7 @@ function Summary({ g }: { g: Game }) {
   return (
     <div className="saveSummary">
       <strong>
-        {rulesFor(g).name}　{stage(g.wave)}　{districts(g.wave)}
+        {rankName(g)}　{stage(g.wave)}　{g.eyeOrigin ? '风眼挑战' : districts(g.wave)}
       </strong>
       <small>
         {phase}　·　理智 {g.sanity}　·　金币 {g.gold}

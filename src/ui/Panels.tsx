@@ -1,6 +1,7 @@
 import { hasSound } from '../data/labels'
 import { badge } from '../data/labels'
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
+import { skillArt, type ArtSlot } from '../data/skillArt'
 import {
   ChevronRight,
   Check,
@@ -18,7 +19,11 @@ import { Dialog, Action, Avatar, Stars, Mark, Item, Coin, seq, sortColor, Dial }
 import { SaveDesk } from './SaveDesk'
 import { DifficultyPicker, PauseMenu, edictRule, SanityInfo } from './RunRules'
 import {
-  defaultDifficulty,
+  highestAvailable,
+  validDifficulty,
+  sanityTarget,
+  unlockTarget,
+  passedRank,
   discoveryCost,
   shopTier,
   difficulties,
@@ -74,6 +79,11 @@ const guides = [
     '点击右上角理智可查看战败损失。按 Esc 可暂停、手动保存或载入进度，三个手动档位与自动进度分开保留。',
   ],
   [
+    '难度与风眼',
+    '共 20 档，首次从第 1 档开始。通关开放下一档。通关时理智达到上限的 80%，或打赢风眼，各多开一档，最多跳到第 15 档。第 16 至 20 档逐档开放。跳过的难度可回头补打，奖杯只记录实际通关。',
+    '第 5 档起，首次选秀的第一次重随必出彩阶名人卡。通关后可挑战一次风眼，失败不扣理智，主线战利品照常保留。第 9 档起，前四章的精英各多一名援敌。第 11 档起，所有章节首领都必须击败。',
+  ],
+  [
     '招募与成长',
     '三个同名同星角色碰成高一星，每次碰牌可从高于商店一阶的三名角色中免费选一名，最高五费。可连续触发，原商店保留。数字键 1–3 选奖励，右键查看详情。按 D 刷新，F 升级，L 锁店。锁定后的剩余商品保留至下次备战。',
     '每 10 枚金币在结算时产生 1 枚利息，基础上限由难度决定。连胜或连败均有额外奖励。点击商店等级查看碰牌奖励和招募概率。',
@@ -118,8 +128,8 @@ function Guide() {
           <h3>{guides[i][0]}</h3>
           <p>{guides[i][1]}</p>
           <p>{guides[i][2]}</p>
-          <button className="ghost" onClick={() => (i === 5 ? close() : set(i + 1))}>
-            {i === 5 ? '合上指南' : '下一页'}
+          <button className="ghost" onClick={() => (i === guides.length - 1 ? close() : set(i + 1))}>
+            {i === guides.length - 1 ? '合上指南' : '下一页'}
             <ChevronRight size={16} />
           </button>
         </article>
@@ -170,11 +180,20 @@ function Options() {
   )
 }
 function Edict() {
-  const { close, startNew, s, clears } = useMatch()
+  const { close, startNew, s, clears, detail } = useMatch()
   const [edict, set] = useState(0)
   const [difficulty, level] = useState<Difficulty>(
-    s.difficulty !== undefined && available(s.difficulty, clears) ? s.difficulty : defaultDifficulty,
+    validDifficulty(detail) && available(detail, clears)
+      ? detail
+      : s.phase === 'lost' &&
+          s.progression === 'ladder' &&
+          s.difficulty !== undefined &&
+          available(s.difficulty, clears)
+        ? s.difficulty
+        : highestAvailable(clears),
   )
+  const locked = !available(difficulty, clears)
+  const maxRank = unlockTarget(difficulty, true, true)
   return (
     <Dialog title="启程准备" en="First Measure" close={close} cls="edict">
       <div className="body">
@@ -201,14 +220,94 @@ function Edict() {
           })}
         </div>
         <div className="actions">
-          <span>{difficulties[difficulty].name}　·　5 个时代　 /　25 波　·　开局后难度固定</span>
-          <Action onClick={() => startNew(edict, difficulty)}>确认启程</Action>
+          <span>
+            {locked
+              ? '当前开放至难度 ' + difficulties[clears.highest].number + '，通关后继续解锁。'
+              : difficulty === 19
+                ? '最高难度　·　战胜第 25 波首领即通关'
+                : maxRank <= clears.highest
+                  ? passedRank(difficulty, clears)
+                    ? '重玩不会改变已开放的难度。'
+                    : '通关可补领本档奖杯。'
+                  : difficulty >= 13
+                    ? '通关后解锁下一档。难度 16–20 逐档开放。'
+                    : '通关开下一档。理智达到 ' +
+                      sanityTarget(difficulty) +
+                      ' 点（80%）' +
+                      (difficulty >= 4 ? '、击破风眼各' : '可') +
+                      '多开一档，最高到 ' +
+                      difficulties[maxRank].number +
+                      ' 档。'}
+          </span>
+          {locked && (
+            <button className="ghost returnRank" onClick={() => level(highestAvailable(clears))}>
+              返回可挑战档位
+            </button>
+          )}
+          <Action disabled={locked} onClick={() => startNew(edict, difficulty)}>
+            {locked ? '尚未解锁' : '确认启程'}
+          </Action>
         </div>
       </div>
     </Dialog>
   )
 }
-function HeroInfo({ id, stars, u }: { id: number; stars: number; u?: Unit }) {
+function useSkillPreview() {
+  const [slot, select] = useState<ArtSlot>()
+  useEffect(() => {
+    if (slot === undefined) return
+    const dismiss = (e: KeyboardEvent) => {
+      if (e.code !== 'Escape') return
+      e.preventDefault()
+      e.stopPropagation()
+      select(undefined)
+    }
+    window.addEventListener('keydown', dismiss, true)
+    return () => window.removeEventListener('keydown', dismiss, true)
+  }, [slot])
+  return { slot, select }
+}
+type Preview = ReturnType<typeof useSkillPreview>
+function skillTitle(id: number, slot: ArtSlot) {
+  return slot === 2 ? '至终的仪式' : heroes[id].skills[slot].name
+}
+function thumbnail(id: number, slot: ArtSlot, preview: Preview) {
+  const selected = preview.slot === slot
+  return (
+    <button
+      className="skillThumbnail"
+      type="button"
+      data-skill-slot={slot}
+      aria-pressed={selected}
+      title={selected ? '返回角色立绘' : '查看完整卡面'}
+      aria-label={(selected ? '收起' : '放大') + skillTitle(id, slot) + '卡面'}
+      onClick={() => preview.select(selected ? undefined : slot)}
+    >
+      <img src={skillArt(id, slot)} alt="" draggable={false} />
+    </button>
+  )
+}
+function LargeSkill({ id, preview }: { id: number; preview: Preview }) {
+  const slot = preview.slot!
+  return (
+    <button
+      className="largeSkill"
+      type="button"
+      onClick={() => preview.select(undefined)}
+      aria-label="返回角色立绘"
+    >
+      <span className="latin">
+        {heroes[id].en}　/　0{slot + 1}
+      </span>
+      <img key={slot} src={skillArt(id, slot)} alt={skillTitle(id, slot)} draggable={false} />
+      <strong>{skillTitle(id, slot)}</strong>
+      <span>
+        返回立绘　<kbd>Esc</kbd>
+      </span>
+    </button>
+  )
+}
+function HeroInfo({ id, stars, u, preview }: { id: number; stars: number; u?: Unit; preview: Preview }) {
   const { s, act } = useMatch(),
     h = heroes[id]
   return (
@@ -246,35 +345,42 @@ function HeroInfo({ id, stars, u }: { id: number; stars: number; u?: Unit }) {
           const e = spells[id][i],
             key = u && skillKey(u, i)
           return (
-            <div key={p.name}>
-              <b>
-                {p.name} <em>· {stars === 3 && i === 0 ? 0 : p.cost} 算力</em>
-              </b>
-              {u && key && has(s, 2) && s.phase === 'prep' && (
-                <button
-                  className="ghost seal"
-                  onClick={() =>
-                    act((g) => {
-                      if (g.seals.includes(key)) g.seals = g.seals.filter((v) => v !== key)
-                      else if (g.seals.length < 2 && !g.seals.includes(skillKey(u, 1 - i))) g.seals.push(key)
-                    })
-                  }
-                >
-                  {s.seals.includes(key) ? '已封印' : '封印'}
-                </button>
-              )}
-              <p>
-                {p.text}
-                {e.power
-                  ? '　·　' + Math.round(e.power * 100) + '% 攻击' + (e.hits ? ' × ' + e.hits : '')
-                  : ''}
-              </p>
+            <div key={p.name} className="skillRow">
+              {thumbnail(id, i === 0 ? 0 : 1, preview)}
+              <div>
+                <b>
+                  {p.name} <em>· {stars === 3 && i === 0 ? 0 : p.cost} 算力</em>
+                </b>
+                {u && key && has(s, 2) && s.phase === 'prep' && (
+                  <button
+                    className="ghost seal"
+                    onClick={() =>
+                      act((g) => {
+                        if (g.seals.includes(key)) g.seals = g.seals.filter((v) => v !== key)
+                        else if (g.seals.length < 2 && !g.seals.includes(skillKey(u, 1 - i)))
+                          g.seals.push(key)
+                      })
+                    }
+                  >
+                    {s.seals.includes(key) ? '已封印' : '封印'}
+                  </button>
+                )}
+                <p>
+                  {p.text}
+                  {e.power
+                    ? '　·　' + Math.round(e.power * 100) + '% 攻击' + (e.hits ? ' × ' + e.hits : '')
+                    : ''}
+                </p>
+              </div>
             </div>
           )
         })}
-        <div>
-          <b>至终的仪式　/　超限</b>
-          <p>{h.ultimate}</p>
+        <div className="skillRow">
+          {thumbnail(id, 2, preview)}
+          <div>
+            <b>至终的仪式　/　超限</b>
+            <p>{h.ultimate}</p>
+          </div>
         </div>
         <div>
           <b>幕后共鸣</b>
@@ -296,6 +402,7 @@ function Atlas() {
     [filter, set] = useState(0),
     [alt, swap] = useState(false)
   const [show, screen] = useState(false)
+  const preview = useSkillPreview()
   const stars = alt ? 3 : 1
   if (show) return <Theater id={id} stars={stars} change={select} skin={swap} back={() => screen(false)} />
   return (
@@ -319,6 +426,7 @@ function Atlas() {
                   className={id === h.id ? 'active' : ''}
                   onClick={() => {
                     select(h.id)
+                    preview.select(undefined)
                     swap(false)
                   }}
                 >
@@ -330,15 +438,27 @@ function Atlas() {
         </div>
         <div className="portrait">
           <Dial size={410} />
-          <img key={rig(id, stars)} src={portrait(id, stars)} />
-          <button className="ghost" onClick={() => swap(!alt)}>
-            <Hourglass size={18} />
-            {alt ? '切回初始' : art[rig(id, 3)].skin || '升星外观'}
-          </button>
+          {preview.slot !== undefined ? (
+            <LargeSkill id={id} preview={preview} />
+          ) : (
+            <>
+              <img key={rig(id, stars)} src={portrait(id, stars)} alt={heroes[id].name} />
+              <button className="ghost" onClick={() => swap(!alt)}>
+                <Hourglass size={18} />
+                {alt ? '切回初始' : art[rig(id, 3)].skin || '升星外观'}
+              </button>
+            </>
+          )}
         </div>
         <div className="sheetHero">
-          <HeroInfo id={id} stars={stars} />
-          <button className="ghost trySpell" onClick={() => screen(true)}>
+          <HeroInfo key={id} id={id} stars={stars} preview={preview} />
+          <button
+            className="ghost trySpell"
+            onClick={() => {
+              preview.select(undefined)
+              screen(true)
+            }}
+          >
             <Clapperboard size={20} />
             演出试映
           </button>
@@ -348,6 +468,7 @@ function Atlas() {
   )
 }
 function UnitView() {
+  const preview = useSkillPreview()
   const { s, detail, open, act, close } = useMatch(),
     index = Number(detail),
     u = s.slots[index]!
@@ -371,9 +492,13 @@ function UnitView() {
       <div className="archive">
         <div className="portrait">
           <Dial size={390} />
-          <img src={portrait(u.id, u.stars)} />
+          {preview.slot !== undefined ? (
+            <LargeSkill id={u.id} preview={preview} />
+          ) : (
+            <img src={portrait(u.id, u.stars)} alt={heroes[u.id].name} />
+          )}
         </div>
-        <HeroInfo id={u.id} u={u} stars={u.stars} />
+        <HeroInfo id={u.id} u={u} stars={u.stars} preview={preview} />
         <section className="manage">
           <h3>心相装备</h3>
           {seq(3).map((i) =>

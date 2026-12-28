@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react'
-import type { Difficulty } from '../engine/difficulty'
+import type { Difficulty, Ladder } from '../engine/difficulty'
 import { type Game } from '../engine/model'
 import type { Options, Cue } from '../audio'
 import type { Panel } from './Parts'
@@ -26,7 +26,7 @@ export type UI = Settings & {
   setAuto: (x: boolean) => void
   speed: number
   setSpeed: (n: number) => void
-  clears: number
+  clears: Ladder
   startNew: (edict: number, difficulty: Difficulty) => void
   home: () => void
   busy: boolean

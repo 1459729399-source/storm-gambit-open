@@ -125,9 +125,19 @@
   justify-content: stretch;
   gap: 16px;
   border: 1px solid var(--line);
-  padding: 15px 21px;
+  padding: 15px 12px 15px 92px;
   color: var(--paper);
   background: linear-gradient(125deg, #25302e9e, #131b1f);
+}
+.reelCard {
+  position: absolute;
+  width: 68px;
+  height: 90px;
+  top: 50%;
+  left: 13px;
+  transform: translateY(-50%);
+  object-fit: contain;
+  filter: drop-shadow(0 3px 4px #03050687);
 }
 .reelControls button > span {
   display: flex;
@@ -137,13 +147,14 @@
   font-size: 15px;
 }
 .reelControls button strong {
-  font: 600 22px var(--serif);
-  letter-spacing: 1px;
+  font: 600 20px var(--serif);
+  letter-spacing: 0.45px;
+  white-space: nowrap;
 }
 .reelControls button i {
   position: absolute;
-  right: 16px;
-  top: 14px;
+  right: 13px;
+  top: 13px;
   font: italic 18px var(--roman);
   opacity: 0.6;
 }

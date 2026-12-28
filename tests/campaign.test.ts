@@ -194,40 +194,50 @@ test('战败、普通波和旧版在途存档不会重复产生战利品', () =>
   assert.equal(intent(saved, c.b.enemies[0]).label, '重击')
   restore(saved)
 })
-test('主线续玩 · 每步重载与连续运行的目标、行动、随机数及结算一致', (t) => {
-  let actions = 0
-  const bosses = new Set<number>()
-  // Keep one run uninterrupted and round-trip the second after every action.
-  const ending = playRun(80, (live) => {
-    let reloaded = restore(live)
-    if (bossAt(live.wave)) bosses.add(live.wave)
-    for (let step = 0; live.phase === 'fight' && step < 350; step++) {
-      new Combat(live).auto()
-      new Combat(reloaded).auto()
-      actions++
-      const raw = JSON.stringify(live)
-      assert.ok(
-        raw === JSON.stringify(reloaded),
-        '第 ' + live.wave + ' 波第 ' + (step + 1) + ' 次行动出现偏差',
-      )
-      reloaded = restore(reloaded)
-    }
-    assert.equal(live.phase, 'reward')
-    if (live.reward?.choices) {
-      pickPrize(reloaded, 0)
-      reloaded = restore(reloaded)
-    }
-    const after = restore(live)
-    advance(reloaded)
-    advance(after)
-    assert.deepEqual(reloaded, after)
+for (const [seed, level] of [
+  [1, 0],
+  [80, 5],
+  [7236, 10],
+  [5, 19],
+] as const)
+  test('主线续玩 · 第 ' + (level + 1) + ' 档每步重载与连续运行的目标、行动、随机数及结算一致', (t) => {
+    let actions = 0
+    const bosses = new Set<number>()
+    // Keep one run uninterrupted and round-trip the second after every action.
+    const ending = playRun(
+      seed,
+      (live) => {
+        let reloaded = restore(live)
+        if (bossAt(live.wave)) bosses.add(live.wave)
+        for (let step = 0; live.phase === 'fight' && step < 350; step++) {
+          new Combat(live).auto()
+          new Combat(reloaded).auto()
+          actions++
+          const raw = JSON.stringify(live)
+          assert.ok(
+            raw === JSON.stringify(reloaded),
+            '第 ' + live.wave + ' 波第 ' + (step + 1) + ' 次行动出现偏差',
+          )
+          reloaded = restore(reloaded)
+        }
+        assert.equal(live.phase, 'reward')
+        if (live.reward?.choices) {
+          pickPrize(reloaded, 0)
+          reloaded = restore(reloaded)
+        }
+        const after = restore(live)
+        advance(reloaded)
+        advance(after)
+        assert.deepEqual(reloaded, after)
+      },
+      level,
+    )
+    assert.equal(ending.phase, 'won')
+    assert.equal(ending.history.length, level === 10 ? 26 : 25)
+    assert.equal(ending.history.filter((record) => record.prize).length, 15)
+    assert.deepEqual([...bosses], [5, 10, 15, 20, 25])
+    const endless = restore(ending)
+    advance(endless)
+    assert.equal(restore(endless).wave, 26)
+    t.diagnostic('连续战役逐次重载 ' + actions + ' 次')
   })
-  assert.equal(ending.phase, 'won')
-  assert.equal(ending.history.length, 25)
-  assert.equal(ending.history.filter((record) => record.prize).length, 15)
-  assert.deepEqual([...bosses], [5, 10, 15, 20, 25])
-  const endless = restore(ending)
-  advance(endless)
-  assert.equal(restore(endless).wave, 26)
-  t.diagnostic('连续战役逐次重载 ' + actions + ' 次')
-})

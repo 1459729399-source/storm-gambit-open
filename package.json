@@ -1,6 +1,6 @@
 {
   "name": "storm-gambit-open",
-  "version": "0.6.1",
+  "version": "0.7.1",
   "private": true,
   "type": "module",
   "scripts": {
@@ -10,6 +10,8 @@
     "build": "npm run check && vite build",
     "package": "npm run build && node tools/pack.mjs",
     "desktop": "node tools/launch.mjs",
+    "installer": "npm run build && node tools/pack.mjs --stage-only && node tools/installer.mjs",
+    "installer:stage": "node tools/installer.mjs",
     "balance": "tsx tools/balance.ts",
     "balance:edicts": "tsx tools/check-edicts.ts",
     "test:bundle": "node tools/verify-bundle.mjs",
@@ -40,7 +42,7 @@
     "vite": "8.4.6"
   },
   "license": "GPL-3.0-or-later",
-  "description": "暴雨弈局 · 历史开源构建 0.6.1 · 选敌与手动存档",
+  "description": "暴雨弈局 · 历史开源构建 0.7.1 · 技能与卡牌",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/1459729399-source/storm-gambit-open.git"

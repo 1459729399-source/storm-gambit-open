@@ -13,7 +13,18 @@ import {
   Play,
   FolderOpen,
 } from 'lucide-react'
-import { available, difficulties, rulesFor, type Difficulty } from '../engine/difficulty'
+import {
+  available,
+  difficulties,
+  difficultyGroups,
+  difficultyBoost,
+  passedRank,
+  clearedTotal,
+  rankName,
+  sanityTarget,
+  rulesFor,
+  type Difficulty,
+} from '../engine/difficulty'
 import { heroes, face, units, stage, has } from '../engine/model'
 import { discover, canRecruit, defeatBase, defeatLoss } from '../engine/town'
 import { Dialog, Stars, Action, Mark, sortColor } from './Parts'
@@ -31,7 +42,7 @@ export function SanityInfo() {
             {s.sanity} / {r.sanity}
           </b>
           <span>
-            {r.name}　·　{stage(s.wave)}
+            {rankName(s)}　·　{stage(s.wave)}
           </span>
         </div>
         <div className="progress">
@@ -41,20 +52,34 @@ export function SanityInfo() {
           理智是整局的生命值，归零后本局结束。每场战斗开始时，小队生命会回满，理智则会保留。出牌只消耗算力。
         </p>
         <hr />
-        <h3>战败会损失多少？</h3>
-        <p>
-          本章基础扣除 {defeatBase(s.wave)} 点，每剩一名敌人再扣 3 点。
-          {has(s, 15) && '已激活减免，损失减半并向上取整。'}
-        </p>
-        <p className="lossExample">
-          {s.phase === 'fight' ? '当前还剩 ' + count + ' 名敌人，若现在战败' : '例如，战败时若剩一名敌人'}
-          会损失 {defeatLoss(s, count)} 点理智。
-        </p>
-        <p>
-          {r.recovery
-            ? '击败章节首领可恢复 ' + r.recovery + ' 点理智，最多恢复至 ' + r.sanity + ' 点。'
-            : '此难度击败章节首领不会恢复理智。'}
-        </p>
+        {s.eyeOrigin ? (
+          <>
+            <h3>风眼挑战</h3>
+            <p>胜负不扣理智，结束后恢复主线通关时的阵容和资源。</p>
+          </>
+        ) : (
+          <>
+            <h3>战败会损失多少？</h3>
+            <p>
+              本章基础扣除 {defeatBase(s.wave)} 点，每剩一名敌人再扣 3 点。
+              {has(s, 15) && '已激活减免，损失减半并向上取整。'}
+            </p>
+            <p className="lossExample">
+              {s.phase === 'fight' ? '当前还剩 ' + count + ' 名敌人，若现在战败' : '例如，战败时若剩一名敌人'}
+              会损失 {defeatLoss(s, count)} 点理智。
+            </p>
+            <p>
+              {r.recovery
+                ? '击败章节首领可恢复 ' + r.recovery + ' 点理智，最多恢复至 ' + r.sanity + ' 点。'
+                : '此难度击败章节首领不会恢复理智。'}
+            </p>
+            {s.progression === 'ladder' && r.id < 13 && s.wave <= 25 && (
+              <p className="sanityGoal">
+                通关时理智达到 {sanityTarget(r.id)} 点（80%），可额外开放一档，最高到 15 档。
+              </p>
+            )}
+          </>
+        )}
       </div>
     </Dialog>
   )
@@ -67,50 +92,113 @@ export function edictRule(value: Difficulty = 0) {
 export function DifficultyPicker({ value, select }: { value: Difficulty; select: (d: Difficulty) => void }) {
   const { clears } = useMatch()
   const r = difficulties[value]
+  const first = difficultyBoost(1, value)
+  const locked = !available(value, clears)
+  const status = locked
+    ? '预览'
+    : clears.eye & (1 << value)
+      ? '风眼已破'
+      : passedRank(value, clears)
+        ? '已通关'
+        : value === clears.highest
+          ? '当前挑战'
+          : '可挑战'
   return (
     <section className="difficulty" aria-label="弈局难度">
       <div className="difficultyList">
-        {difficulties.map((rule, i) => {
-          const id = i as Difficulty
-          const locked = !available(id, clears)
-          const Icon = locked ? LockKeyhole : [CloudDrizzle, CloudRain, CloudLightning, Tornado][i]
-          const passed = !!(clears & (1 << i))
+        {difficultyGroups.map((name, group) => {
+          const Icon = [CloudDrizzle, CloudRain, CloudLightning, Tornado][group]
           return (
-            <button
-              key={rule.name}
-              data-difficulty={i}
-              onClick={() => select(id)}
-              disabled={locked}
-              aria-pressed={value === id}
-              title={locked ? '通关暴雨难度后解锁' : passed ? '已通关本难度' : rule.label + '难度'}
+            <div
+              className={'rankBand' + (r.group === group ? ' currentBand' : '')}
+              key={name}
+              role="group"
+              aria-label={name}
             >
-              <Icon size={26} />
               <span>
-                <b>{rule.name}</b>
-                <small>{locked ? '通关暴雨解锁' : rule.label}</small>
+                <Icon size={21} />
+                {name}
               </span>
-              {passed ? <Trophy aria-label="已通关" size={19} /> : value === id ? <Check size={20} /> : null}
-            </button>
+              {difficulties
+                .filter((rule) => rule.group === group)
+                .map((rule) => {
+                  const id = rule.id
+                  const closed = !available(id, clears)
+                  const passed = passedRank(id, clears)
+                  const completedEye = !!(clears.eye & (1 << id))
+                  const hint = closed
+                    ? '未解锁，点击预览'
+                    : passed
+                      ? completedEye
+                        ? '风眼已击破，可再次挑战'
+                        : '已通关，可再次挑战'
+                      : '当前挑战'
+                  return (
+                    <button
+                      key={id}
+                      data-difficulty={id}
+                      data-rank={id + 1}
+                      data-locked={closed}
+                      data-passed={passed}
+                      data-eye={completedEye}
+                      onClick={() => select(id)}
+                      aria-pressed={value === id}
+                      aria-label={'难度 ' + rule.number + ' ' + rule.family + '，' + hint}
+                      title={hint}
+                    >
+                      <b>{rule.number}</b>
+                      {closed ? (
+                        <LockKeyhole size={14} />
+                      ) : passed ? (
+                        <Trophy size={15} fill={completedEye ? 'currentColor' : 'none'} />
+                      ) : value === id ? (
+                        <Check size={17} />
+                      ) : (
+                        <ChevronRight size={17} />
+                      )}
+                    </button>
+                  )
+                })}
+            </div>
           )
         })}
       </div>
       <div className="difficultyDetail" aria-live="polite">
-        <div>
-          <b>理智 {r.sanity}</b>
-          <i />
-          首领回复 {r.recovery}
-          <i />
-          基础利息上限 {r.interest}
-          <i />
-          每战限 {r.turns} 回合
+        <div className="rankTitle">
+          <strong>
+            难度 {r.number}　{r.family}
+          </strong>
+          <span className={locked ? 'lockedRank' : ''}>{status}</span>
+          <small>
+            <Trophy size={16} />
+            {clearedTotal(clears)} / {difficulties.length}
+          </small>
         </div>
-        <span>
-          {value === 0
-            ? '敌方沿用原版强度，适合试阵。'
-            : value === 1
-              ? '前两章压力提升，战败扣除理智。'
-              : '精英及首领战敌人带 ' + Math.round(r.ward * 100) + '% 护盾，首领战败须重试。'}
-        </span>
+        <div className="rankStats">
+          <span>
+            初始理智 <b>{r.sanity}</b>
+          </span>
+          <span>
+            回合上限 <b>{r.turns}</b>
+          </span>
+          <span>
+            首领回复 <b>+{r.recovery}</b>
+          </span>
+          <span>
+            利息上限 <b>{r.interest}</b>
+          </span>
+        </div>
+        <p>
+          首波敌人生命 ×{first.hp.toFixed(2)}　攻击 ×{first.attack.toFixed(2)}
+        </p>
+        <p>
+          {r.ward ? '精英和首领战初始护盾 ' + Math.round(r.ward * 100) + '%' : '敌方无初始护盾'}　·　
+          {r.requireBoss ? '每章首领必须击败' : '终章首领必须击败'}
+        </p>
+        <p className="rankPerks">
+          {r.advancedDraft ? '首次选秀重随保底彩阶　·　通关可挑战风眼' : '首轮名人卡为银阶或金阶'}
+          {r.reinforcements ? '　·　精英增援' : ''}
+        </p>
       </div>
     </section>
   )
@@ -123,7 +211,7 @@ export function PauseMenu() {
       <div className="body">
         <div className="pauseLine">
           <Pause size={18} />
-          {rulesFor(s).name}　 /　 {stage(s.wave)}
+          {rankName(s)}　 /　 {s.eyeOrigin ? '风眼挑战' : stage(s.wave)}
           <span>剩余理智 {s.sanity}</span>
         </div>
         <p>

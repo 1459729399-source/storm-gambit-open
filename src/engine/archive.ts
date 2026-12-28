@@ -1,9 +1,9 @@
 import { art, battleUnit, heroes, type Game, type Unit } from './model'
-import { validDifficulty, rulesFor } from './difficulty'
+import { validDifficulty, rulesFor, legacyRanks } from './difficulty'
 import { bossAt } from './campaign'
 import { gear, augments } from '../data/rules'
 
-export const saveKey = 'storm-gambit-open.history.0.6.1.run.v1'
+export const saveKey = 'storm-gambit-open.history.0.7.1.run.v1'
 export const recoveryKey = saveKey + '.previous'
 
 type Shelf = Pick<Storage, 'getItem' | 'setItem'>
@@ -56,11 +56,67 @@ export function decodeSave(raw: string | null): Game | undefined {
       ])
     )
       return
+    // Pre-0.7 saves used the same four numbers for different rules.
+    // Map them exactly once, keeping those runs independent from the new ladder.
+    if (s.progression === undefined) {
+      if (s.difficulty !== undefined) {
+        if (!validDifficulty(s.difficulty) || s.difficulty >= legacyRanks.length) return
+        s.difficulty = legacyRanks.at(s.difficulty)
+      }
+      s.progression = 'classic'
+    } else if (s.progression !== 'classic' && s.progression !== 'ladder') return
     if (
       s.difficulty !== undefined &&
       (!validDifficulty(s.difficulty) || s.sanity < 0 || s.sanity > rulesFor(s).sanity)
     )
       return
+    if (!s.flags || typeof s.flags !== 'object' || Array.isArray(s.flags)) return
+    const { eye, finishSanity } = s.flags
+    if (
+      finishSanity !== undefined &&
+      (s.progression !== 'ladder' ||
+        s.wave < 25 ||
+        !Number.isInteger(finishSanity) ||
+        finishSanity < 1 ||
+        finishSanity > rulesFor(s).sanity ||
+        (s.wave === 25 && s.sanity !== finishSanity))
+    )
+      return
+    if (
+      eye !== undefined &&
+      (s.progression !== 'ladder' ||
+        !rulesFor(s).advancedDraft ||
+        ![-1, 1].includes(eye) ||
+        (s.wave <= 25 && s.phase !== 'won') ||
+        finishSanity === undefined)
+    )
+      return
+    if (s.eyeOrigin !== undefined) {
+      if (
+        !s.eyeOrigin ||
+        s.eyeOrigin.eyeOrigin !== undefined ||
+        s.wave !== 25 ||
+        s.progression !== 'ladder' ||
+        (s.phase !== 'fight' && s.phase !== 'reward')
+      )
+        return
+      const origin = decodeSave(JSON.stringify(s.eyeOrigin))
+      if (
+        !origin ||
+        origin.wave !== 25 ||
+        origin.phase !== 'won' ||
+        !origin.reward?.win ||
+        origin.progression !== 'ladder' ||
+        origin.difficulty !== s.difficulty ||
+        origin.sanity !== s.sanity ||
+        origin.flags.finishSanity !== finishSanity ||
+        finishSanity === undefined ||
+        !rulesFor(origin).advancedDraft ||
+        origin.flags.eye
+      )
+        return
+      s.eyeOrigin = origin
+    }
     if (s.discoveries !== undefined) {
       if (
         !Array.isArray(s.discoveries) ||
@@ -110,8 +166,7 @@ export function decodeSave(raw: string | null): Game | undefined {
       ) ||
       !Array.isArray(s.choices) ||
       !Array.isArray(s.rerolled) ||
-      !Array.isArray(s.seals) ||
-      !s.flags
+      !Array.isArray(s.seals)
     )
       return
     if (s.phase === 'draft' && (s.choices.length !== 3 || !s.choices.every(allowed))) return

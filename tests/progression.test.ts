@@ -19,7 +19,13 @@ import { start, Combat, canCommand, edictWait } from '../src/engine/battle'
 import { heroes, units, type Game } from '../src/engine/model'
 import { decodeSave } from '../src/engine/archive'
 import {
+  initialLadder,
+  clearedTotal,
   defaultDifficulty,
+  difficulties,
+  legacyRanks,
+  highestAvailable,
+  validClears,
   validDifficulty,
   rulesFor,
   available,
@@ -230,17 +236,34 @@ test('奖励存档 · 无效阶位、重复角色、失效编号与非法难度�
   d.serial = 99
   assert.equal(decodeSave(JSON.stringify(s)), undefined)
   d.serial = 1
-  assert.equal(decodeSave(JSON.stringify({ ...s, difficulty: 8 })), undefined)
+  assert.equal(decodeSave(JSON.stringify({ ...s, difficulty: 20 })), undefined)
   const old = newGame()
   delete old.difficulty
   assert.equal(rulesFor(reload(old)).turns, 35)
 })
 
-test('难度 · 默认骤雨，暴雨通关解锁逆流，旧局战斗与经济沿用原规则', () => {
+test('难度 · 新局从第一档起步，普通通关解锁下一档，旧局沿用原规则', () => {
   assert.equal(newGame().difficulty, defaultDifficulty)
   assert.ok(!validDifficulty(-1) && !validDifficulty(2.7) && !validDifficulty('1'))
-  assert.ok(!available(3, earned(1, 0)) && available(3, earned(2, 0)))
-  for (const difficulty of [0, 1, 2, 3] as const) {
+  assert.equal(defaultDifficulty, 0)
+  assert.equal(difficulties.length, 20)
+  assert.equal(new Set(difficulties.map((r) => r.name)).size, 20)
+  let records = initialLadder
+  for (const { id } of difficulties) {
+    assert.equal(id, records.highest)
+    assert.equal(highestAvailable(records), id)
+    for (const t of difficulties) assert.equal(available(t.id, records), t.id <= id)
+    if (id !== 19) assert.equal(earned(19, records), records)
+    const old = records
+    records = earned(id, records)
+    assert.equal(records.highest, Math.min(19, old.highest + 1))
+    assert.equal(earned(id, records), records)
+    assert.ok(validClears(records))
+  }
+  assert.equal(clearedTotal(records), 20)
+  assert.equal(highestAvailable(records), 19)
+  for (const bad of [-1, 1.5, 21, 255, '7', NaN, null]) assert.equal(validClears(bad), false)
+  for (const { id: difficulty } of difficulties) {
     const s = newGame(80, 1, difficulty)
     const rules = rulesFor(s)
     assert.equal(s.sanity, rules.sanity)
@@ -250,14 +273,20 @@ test('难度 · 默认骤雨，暴雨通关解锁逆流，旧局战斗与经济�
     s.wave = 5
     start(s)
     assert.deepEqual(s.b?.enemies, encounter(5, difficulty))
-    assert.equal(!!s.b!.enemies[0].shield, difficulty >= 2)
+    assert.equal(s.b!.enemies[0].shield, Math.round(s.b!.enemies[0].max * rules.ward))
     settle(s, true)
     assert.equal(s.reward?.recovered, rules.recovery)
     assert.equal(reload(s).difficulty, difficulty)
   }
   for (let wave = 1; wave <= 26; wave++) {
-    const enemies = [0, 1, 2, 3].map((i) => encounter(wave, i as 0 | 1 | 2 | 3)[0])
-    for (let i = 1; i < 4; i++) {
+    const enemies = difficulties.map(({ id }) => encounter(wave, id)[0])
+    for (let i = 1; i < difficulties.length; i++) {
+      const a = difficulties[i - 1],
+        b = difficulties[i]
+      assert.ok(
+        b.turns <= a.turns && b.interest <= a.interest && b.recovery <= a.recovery && b.sanity <= a.sanity,
+      )
+      assert.ok(b.ward >= a.ward && b.edictInterval >= a.edictInterval)
       assert.ok(enemies[i].hp > enemies[i - 1].hp)
       assert.ok(enemies[i].atk > enemies[i - 1].atk)
     }
@@ -265,7 +294,7 @@ test('难度 · 默认骤雨，暴雨通关解锁逆流，旧局战斗与经济�
 })
 
 test('难度 · 严格回合上限、首领战失利须重试、最终战全档重试', () => {
-  for (const d of [0, 1, 2, 3] as const) {
+  for (const { id: d } of difficulties) {
     const s = newGame(7, 0, d)
     start(s)
     s.b!.turn = rulesFor(s).turns
@@ -279,17 +308,17 @@ test('难度 · 严格回合上限、首领战失利须重试、最终战全档�
       start(g)
       settle(g, false)
       advance(g)
-      assert.equal(g.wave, wave === 25 || (wave <= 25 && wave % 5 === 0 && d >= 2) ? wave : wave + 1)
+      assert.equal(g.wave, wave === 25 || (wave <= 25 && wave % 5 === 0 && d >= 10) ? wave : wave + 1)
     }
   }
 })
 test('律令间隔 · 手动与自动共享窗口，保留冷却中的充能与存档，跨战重置', () => {
-  for (const difficulty of [0, 1, 2, 3] as const) {
+  for (const { id: difficulty } of difficulties) {
     for (const law of [0, 1, 2, 3]) {
       let s = newGame(714, law, difficulty)
       start(s)
       let combat = new Combat(s)
-      const interval = [0, 2, 3, 4][difficulty]
+      const interval = rulesFor(s).edictInterval
       combat.b.silver = 100
       assert.ok(canCommand(combat.b))
       combat.command()
@@ -326,8 +355,31 @@ test('律令间隔 · 手动与自动共享窗口，保留冷却中的充能与�
   }
 })
 
+test('旧版四档分别映射为 01、06、11、16，战斗参数与冷却原样保留且不能重复迁移', () => {
+  for (const [previous, level] of legacyRanks.entries()) {
+    const g = newGame(441, 0, level)
+    g.wave = 5
+    start(g)
+    g.b!.silver = 100
+    new Combat(g).command()
+    delete g.progression
+    const old = { ...g, difficulty: previous }
+    const loaded = decodeSave(JSON.stringify(old))!
+    assert.equal(loaded.difficulty, level)
+    assert.equal(loaded.progression, 'classic')
+    assert.deepEqual(loaded.b, JSON.parse(JSON.stringify(g.b)))
+    assert.deepEqual(reload(loaded), loaded)
+    assert.equal(rulesFor(loaded).turns, [35, 25, 20, 12][previous])
+    assert.equal(rulesFor(loaded).edictInterval, [0, 2, 3, 4][previous])
+  }
+  const bad = newGame(521)
+  delete bad.progression
+  assert.equal(decodeSave(JSON.stringify({ ...bad, difficulty: 4 })), undefined)
+  assert.equal(decodeSave(JSON.stringify({ ...bad, progression: 'unknown' })), undefined)
+})
+
 test('旧版没有律令计时的战斗可继续，非法冷却日期不会覆盖有效存档', () => {
-  const s = newGame(974, 1, 2)
+  const s = newGame(974, 1, 10)
   start(s)
   s.b!.silver = 100
   assert.equal(canCommand(reload(s).b!), true)

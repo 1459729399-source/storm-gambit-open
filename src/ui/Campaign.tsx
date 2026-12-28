@@ -28,8 +28,8 @@ import {
   routeHint,
   tactic,
 } from '../engine/campaign'
-import { bossGate, rulesFor } from '../engine/difficulty'
-import { encounter, intent, openingIntent } from '../engine/encounter'
+import { bossGate, rulesFor, rankName } from '../engine/difficulty'
+import { encounter, intent, openingIntent, hasReserve } from '../engine/encounter'
 import { face, formatNum, heroes, stage, stages, waveType, type Prize } from '../engine/model'
 import { itemInfo } from '../engine/town'
 import { Dialog, Item, Mark, seq } from './Parts'
@@ -100,7 +100,7 @@ export function RoundHeader() {
     >
       <span>
         <Crown size={18} />
-        {boss.rule}
+        {s.eyeOrigin ? '风眼之主' : boss.rule}
         <i>{phaseNames[b.enemies[0].phase]}</i>
         <span className={b.turn + 2 >= limit ? 'lastTurns' : ''}>
           回合 {b.turn} / {limit}
@@ -133,7 +133,7 @@ export function CampaignMap() {
   const { title, story, chapter } = chapterScene(wave)
   const boss = bossAt(wave)
   const live = s.phase === 'fight' && s.wave === wave && s.b
-  const party = live ? live.enemies : encounter(wave, s.difficulty ?? 0)
+  const party = live ? live.enemies : encounter(wave, s.difficulty ?? 0, s.progression === 'classic')
   const records = s.history.filter((r) => r.stage === stage(wave)),
     latest = records.at(-1)
   const current = s.wave === wave
@@ -161,7 +161,7 @@ export function CampaignMap() {
       <div className="routeBook">
         <aside>
           <div className="routeTools">
-            <span>{endless ? '无尽 · ' + (cycle + 1) : rules.name + ' · 主线'}</span>
+            <span>{endless ? '无尽 · ' + (cycle + 1) : rankName(s) + ' · 主线'}</span>
             <button onClick={() => nav(s.wave)}>
               <Flag size={15} />
               当前 {stage(s.wave)}
@@ -319,7 +319,11 @@ export function CampaignMap() {
                 <p>
                   {live && boss && party[0].cycle === undefined
                     ? '这场战斗沿用旧版规则。下次开战后使用新的首领机制。'
-                    : routeHint(wave)}
+                    : s.progression === 'ladder' && wave === 4 && rules.advancedDraft
+                      ? '首次重随必出一张彩阶名人卡。其余位置可各重随一次。'
+                      : hasReserve(wave, rules.id, s.progression === 'classic')
+                        ? '本场有一名额外援敌，优先处理低生命目标可减少敌方行动。'
+                        : routeHint(wave)}
                 </p>
               </div>
               <div className="routeOutcome">

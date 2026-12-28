@@ -4,16 +4,13 @@ import {
   ChevronLeft,
   ChevronRight,
   Clapperboard,
-  Crown,
   FastForward,
   Hourglass,
   EyeOff,
   Repeat,
   Play,
-  Sparkles,
-  Swords,
-  Wind,
 } from 'lucide-react'
+import { skillArt } from '../data/skillArt'
 import { rehearsal, perform } from '../stage/rehearsal'
 import { World } from '../stage/World'
 import { CastTitle } from '../stage/CastTitle'
@@ -198,7 +195,6 @@ export function Theater({ id, stars, change, skin, back }: Props) {
         </div>
         <div className="reelControls">
           {[h.skills[0].name, h.skills[1].name, '至终的仪式', '超限狂想'].map((title, i) => {
-            const Icon = [Swords, Wind, Sparkles, Crown][i]
             return (
               <button
                 key={i}
@@ -207,10 +203,13 @@ export function Theater({ id, stars, change, skin, back }: Props) {
                 disabled={!loaded || busy}
                 onClick={() => start(i)}
               >
-                <span>
-                  <Icon size={23} />
-                  {i < 2 ? '三阶神秘术' : i === 2 ? '激情 100%' : '激情 200%'}
-                </span>
+                <img
+                  className="reelCard"
+                  src={skillArt(h.id, i === 0 ? 0 : i === 1 ? 1 : 2)}
+                  alt=""
+                  draggable={false}
+                />
+                <span>{i < 2 ? '三阶神秘术' : i === 2 ? '激情 100%' : '激情 200%'}</span>
                 <strong>{title}</strong>
                 <i>{i + 1}</i>
               </button>

@@ -285,6 +285,7 @@ export function newGame(seed = Date.now(), edict = 0, difficulty: Difficulty = d
     xp: 0,
     gold: 10,
     difficulty,
+    progression: 'ladder',
     sanity: rulesFor({ difficulty }).sanity,
     wins: 0,
     streak: 0,
@@ -323,9 +324,18 @@ export function draft(s: Game) {
   s.phase = 'draft'
   return true
 }
+export const prismReroll = (s: Game) =>
+  s.phase === 'draft' &&
+  s.wave === 4 &&
+  s.progression === 'ladder' &&
+  rulesFor(s).advancedDraft &&
+  !s.rerolled.some(Boolean)
 export function reroll(s: Game, i: number) {
   if (s.phase !== 'draft' || s.rerolled[i] || !s.choices[i]) return
-  s.choices[i] = pick(s, draftPool(s))
+  const pool = prismReroll(s)
+    ? augments.map((_, j) => j).filter((j) => j > 22 && !has(s, j) && !s.choices.includes(j))
+    : draftPool(s)
+  s.choices[i] = pick(s, pool)
   s.rerolled[i] = true
 }
 export const radiant = ['AA', 'BB', 'EE', 'GG', 'CF']
@@ -370,6 +380,11 @@ export const defeatLoss = (s: Game, remaining: number) =>
 export function settle(s: Game, win: boolean) {
   const b = s.b!
   if (s.phase !== 'fight') return
+  if (s.eyeOrigin) {
+    s.reward = { win, income: 0, base: 0, interest: 0, streak: 0, bonus: 0, lost: 0, drop: [] }
+    s.phase = 'reward'
+    return
+  }
   const previous = s.streak
   s.streak = win ? Math.max(previous, 0) + 1 : Math.min(previous, 0) - 1
   if (win) s.wins++
@@ -493,12 +508,22 @@ export function cash(s: Game, invest = false) {
 }
 export function advance(s: Game) {
   if (s.phase !== 'reward' && s.phase !== 'won') return
+  if (s.eyeOrigin) {
+    const won = !!s.reward?.win
+    const original = s.eyeOrigin
+    delete s.eyeOrigin
+    delete s.discoveries
+    Object.assign(s, original)
+    s.flags.eye = won ? 1 : -1
+    return
+  }
   receivePrize(s)
   if (!s.sanity) {
     s.phase = 'lost'
     return
   }
   if (s.wave === 25 && s.reward?.win && s.phase === 'reward') {
+    if (s.progression === 'ladder') s.flags.finishSanity = s.sanity
     s.phase = 'won'
     return
   }

@@ -1,5 +1,5 @@
 import { foes } from '../data/foes'
-import { defaultDifficulty, difficultyBoost, type Difficulty } from './difficulty'
+import { defaultDifficulty, difficultyBoost, difficulties, type Difficulty } from './difficulty'
 import { type Battle, type Enemy, type Game } from './model'
 import { bossAt, tactic } from './campaign'
 const parties = [
@@ -40,11 +40,28 @@ const parties = [
   ],
 ]
 export { foes }
-export function encounter(wave: number, difficulty: Difficulty = defaultDifficulty) {
+export function hasReserve(wave: number, difficulty: Difficulty, classic = false) {
+  return (
+    !classic &&
+    difficulties[difficulty].reinforcements &&
+    wave % 5 === 4 &&
+    parties[Math.floor((wave - 1) / 5) % 5][3].length === 2
+  )
+}
+export function encounter(
+  wave: number,
+  difficulty: Difficulty = defaultDifficulty,
+  classic = false,
+  eye = false,
+) {
   const boost = difficultyBoost(wave, difficulty)
   const index = (wave - 1) % 5,
     era = Math.floor((wave - 1) / 5)
-  const ids = parties[era % 5][index]
+  const initial = parties[era % 5][index]
+  // A third unit reinforces two-enemy elite encounters. It does not dilute either original enemy.
+  const ids = hasReserve(wave, difficulty, classic)
+    ? [...initial, [3046, 3012, 3055, 3042][era % 5]]
+    : initial
   // Scale base encounters with the campaign before applying the selected difficulty.
   const pressure = Math.min(1, Math.max(0, (wave - 4) / 18)) ** 0.93
   const total =
@@ -55,18 +72,25 @@ export function encounter(wave: number, difficulty: Difficulty = defaultDifficul
   const atk =
     (1 + 0.85 * pressure) * (200 + 22 * wave + wave * wave * 1.05) * [0.8, 1, 1.07, 1.2, 1.35][index]
   return ids.map((id, i): Enemy => {
-    const share = index === 4 ? (i === 0 ? 0.68 : 0.32 / (ids.length - 1)) : 1 / ids.length
-    const hp = Math.round(total * share * boost.hp)
+    const share =
+      index === 4
+        ? i === 0
+          ? 0.68
+          : 0.32 / (ids.length - 1)
+        : i >= initial.length
+          ? 0.12
+          : 1 / initial.length
+    const hp = Math.round(total * share * boost.hp * (eye ? 1.25 : 1))
     const boss = i === 0 ? bossAt(wave) : undefined
     const first = index === 3 && i === 0 ? [2, 4, 3, 1, 4][era % 5] : i === 1 && wave > 1 ? 1 : 0
     return {
       id,
-      name: foes[id],
+      name: eye && i === 0 ? '风眼之主' : foes[id],
       affinity: '岩木星兽智灵'[(id + wave + i) % 6],
       max: hp,
       hp,
-      shield: Math.round(hp * boost.ward),
-      atk: Math.round(atk * share * boost.attack),
+      shield: Math.round(hp * (boost.ward + (eye ? 0.1 : 0))),
+      atk: Math.round(atk * share * boost.attack * (eye ? 1.15 : 1)),
       def: Math.round(7 + wave * 1.8),
       poison: 0,
       weak: 0,

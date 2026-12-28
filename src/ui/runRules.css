@@ -2,94 +2,209 @@
   width: 1190px;
 }
 .edict > header {
-  height: 82px;
+  height: 78px;
 }
 .edict .body {
-  padding: 25px 40px 33px;
+  padding: 22px 40px 29px;
+}
+.difficulty {
+  display: grid;
+  grid-template-columns: 590px 1fr;
+  gap: 38px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 20px;
 }
 .difficultyList {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 14px;
+  gap: 9px;
 }
-.difficultyList button {
-  position: relative;
-  justify-content: flex-start;
-  height: 79px;
-  padding: 0 22px;
-  gap: 18px;
-  color: var(--faint);
-  border: 1px solid var(--line);
-  background: linear-gradient(120deg, #93ccc109, transparent);
+.rankBand {
+  display: grid;
+  grid-template-columns: 108px repeat(5, 1fr);
+  gap: 9px;
+  align-items: center;
+  color: #b8b8a7;
 }
-.difficultyList button > span {
+.rankBand > span {
   display: flex;
-  align-items: baseline;
-  gap: 12px;
-}
-.difficultyList button b {
-  color: var(--paper);
-  font: 600 24px var(--serif);
-  letter-spacing: 3px;
-}
-.difficultyList button small {
-  font-size: 16px;
+  align-items: center;
+  gap: 13px;
+  padding-left: 6px;
+  font: 600 19px var(--serif);
   letter-spacing: 1px;
 }
-.difficultyList button svg:last-child {
-  margin-left: auto;
+.rankBand.currentBand > span {
+  color: #f2d4a2;
 }
-.difficultyList button[aria-pressed='true'] {
-  background: linear-gradient(120deg, #c3dbc5, #7fb5ac);
-  color: #142423;
-  border-color: #cce3d0;
-  box-shadow: inset 0 0 0 4px #162e2922;
+.rankBand button {
+  gap: 11px;
+  height: 46px;
+  color: var(--gold);
+  font: 22px var(--roman);
+  border: 1px solid #b4986259;
+  background: #131d1e8f;
 }
-.difficultyList button[aria-pressed='true'] b {
-  color: #0f2623;
+.rankBand button b {
+  font-weight: 500;
+  letter-spacing: 1px;
 }
-.difficultyList button[aria-pressed='false']:hover:enabled {
+.rankBand button[data-locked='true'] {
+  color: #c4c3b9;
+  border-color: #d5c29b35;
+  background: #0e18192b;
+}
+.rankBand button[data-locked='true'] svg {
+  opacity: 0.63;
+}
+.rankBand button[aria-pressed='true'] {
+  background: linear-gradient(125deg, #c4dec8, #80b7ad);
+  border-color: #ccdecf;
+  color: #132928;
+  box-shadow: inset 0 0 0 3px #22393124;
+}
+.rankBand button[aria-pressed='true'][data-locked='true'] {
+  background: #443c2ee0;
+  color: #f5deac;
+  border-color: #d9be89;
+}
+.rankBand button[aria-pressed='false']:hover {
   border-color: var(--gold);
-  background: #63533450;
-}
-.difficultyList button:disabled {
-  opacity: 0.68;
-}
-.difficultyList button:disabled small {
-  font-size: 14px;
+  color: #f1d9ac;
+  background-color: #8f75422b;
 }
 .difficultyDetail {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 16px 5px 19px;
-  color: #cecbbf;
-  font-size: 17px;
-  line-height: 1.6;
-  border-bottom: 1px solid var(--line);
+  flex-direction: column;
+  justify-content: center;
+  border-left: 1px solid var(--line);
+  padding: 0 0 0 36px;
+  gap: 8px;
+  color: #d8d3c6;
 }
-.difficultyDetail > div {
+.rankTitle {
   display: flex;
   align-items: center;
-  gap: 17px;
+  gap: 16px;
 }
-.difficultyDetail b {
+.rankTitle strong {
+  font: 600 24px var(--serif);
+  letter-spacing: 2px;
+  color: var(--paper);
+}
+.rankTitle span {
+  color: var(--teal);
+  font-size: 15px;
+}
+.rankTitle .lockedRank {
+  color: #e6c690;
+}
+.rankTitle small {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--gold);
+  font: 19px var(--roman);
+}
+.rankStats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 37px;
+  margin: 4px 0 6px;
+  padding: 11px 0;
+  border-block: 1px solid #d1b68634;
+}
+.rankStats span {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 17px;
+}
+.rankStats b {
+  font: 23px var(--roman);
   color: var(--teal);
 }
-.difficultyDetail i {
-  width: 1px;
-  height: 13px;
-  background: var(--line);
+.edict .difficultyDetail p {
+  font: 16px/1.42 var(--ui);
+  color: #d5cdbb;
 }
-.difficultyDetail span {
-  font-size: 16px;
-  color: #dac69e;
+.edict .difficultyDetail p + p {
+  color: #dabc8e;
+}
+.edict .returnRank {
+  height: 49px;
+  font-size: 17px;
+}
+.sanityInfo .sanityGoal {
+  color: var(--teal);
+}
+.rankBand button[data-eye='true']:not([aria-pressed='true']) {
+  border-color: #ccb17a;
+  background: #79663a30;
+}
+.edict .difficultyDetail .rankPerks {
+  color: var(--teal);
+  font-size: 15px;
+}
+.prismOffer {
+  font-size: 19px;
+  color: var(--gold);
+  margin: 6px 0 12px;
+  text-align: center;
+  letter-spacing: 1px;
+}
+.ending .rankBadges {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  margin-top: 18px;
+}
+.rankBadges span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 17px;
+  color: #bce6d5;
+}
+.eyeInvitation {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  border-block: 1px solid var(--line);
+  padding: 21px 24px 21px 0;
+  margin-top: 28px;
+  background: linear-gradient(90deg, #10161982, transparent);
+}
+.eyeInvitation strong {
+  font: 600 23px var(--serif);
+  color: var(--paper);
+  letter-spacing: 1px;
+}
+.ending .eyeInvitation p {
+  font: 17px/1.45 var(--ui);
+  margin: 8px 0 0;
+  color: #d3d1c9;
+  letter-spacing: 0;
+}
+.eyeInvitation .enterEye {
+  color: var(--gold);
+  border-color: var(--gold);
+  height: 58px;
+}
+.ending:has(.eyeInvitation) .actions {
+  margin-top: 32px;
+}
+.ending.eyeResult h2 {
+  font-size: 70px;
+}
+.ending.eyeResult .action {
+  min-width: 259px;
 }
 .edictHeading {
   display: flex;
   align-items: center;
   gap: 17px;
-  margin: 20px 0 0;
+  margin: 14px 0 0;
   color: var(--faint);
   font-size: 16px;
 }
@@ -99,21 +214,21 @@
   letter-spacing: 2px;
 }
 .edict .laws {
-  padding: 15px 0 27px;
+  padding: 14px 0 21px;
   gap: 14px;
 }
 .edict .laws button {
-  height: 307px;
-  padding: 18px 18px 22px;
-  gap: 12px;
+  height: 270px;
+  padding: 14px 15px 19px;
+  gap: 9px;
 }
 .edict .laws button > div {
-  height: 105px;
-  width: 110px;
+  height: 88px;
+  width: 92px;
 }
 .edict .laws .dial {
-  width: 105px;
-  height: 105px;
+  width: 88px;
+  height: 88px;
 }
 .edict .laws p {
   font-size: 17px;

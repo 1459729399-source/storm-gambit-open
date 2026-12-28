@@ -1,12 +1,12 @@
-# 暴雨弈局 · 开源历史版 v0.6.1
+# 暴雨弈局 · 开源历史版 v0.7.1
 
-**选敌与手动存档**　可以为指向性技能选择目标，支持商店锁定、激情上限和手动存读档。 开局三名角色已在前线。确认启程后可直接开始战斗。
+**技能与卡牌**　保留二十档难度、风眼挑战和独立技能槽位。开源版用文字区分角色及技能。 开局三名角色已在前线。确认启程后可直接开始战斗。
 
-[Windows 免安装版（ZIP）](https://github.com/1459729399-source/storm-gambit-open/releases/tag/v0.6.1) · [操作手册](docs/CONTROLS.md) · [当前开源版](https://github.com/1459729399-source/storm-gambit-open)
+[Windows 安装版（MSI）](https://github.com/1459729399-source/storm-gambit-open/releases/tag/v0.7.1) · [操作手册](docs/CONTROLS.md) · [当前开源版](https://github.com/1459729399-source/storm-gambit-open)
 
 ## 版本说明
 
-此版本根据保留的 0.6.1 源码快照重新构建，保留对应版本的战斗、经营和界面逻辑。公开构建共用文字铭牌渲染器、静音回退和独立的开源版桌面打包配置。未附带原作插画、骨骼、录音或音乐。快照缺少网页入口、桌面外壳及部分构建配置，已沿用开源版的对应文件。为避免旧进度相互覆盖，历史开源版使用按版本区分的本地存档键。
+此版本根据保留的 0.7.1 源码快照重新构建，保留对应版本的战斗、经营和界面逻辑。公开构建共用文字铭牌渲染器、静音回退和独立的开源版桌面打包配置。未附带原作插画、骨骼、录音或音乐。为避免旧进度相互覆盖，历史开源版使用按版本区分的本地存档键。此安装包也使用独立的安装目录、快捷方式和安装产品标识。
 
 ## 启动与验证
 
@@ -20,7 +20,7 @@ npm run dev
 
 浏览器访问终端打印的本地地址。也可在构建后执行 `npm run test:smoke` 验证开局、战斗和读档。Windows 默认使用 Edge，其他平台可先运行 `npx playwright install chromium`。
 
-在 Windows x64 上运行 `npm run package`，再使用 PowerShell 7 执行 `pwsh -NoProfile -File tools/release.ps1`，可构建免安装 ZIP。 首次打包会获取固定版本的 Electron。请在全新检出的源码目录中打包，避免带入本地素材。
+运行 `npm run installer` 可在 Windows x64 上生成 MSI，需要 PowerShell 7 和支持 WiX 5 的 .NET 环境。 首次打包会获取固定版本的 Electron。请在全新检出的源码目录中打包，避免带入本地素材。
 
 ## 许可
 

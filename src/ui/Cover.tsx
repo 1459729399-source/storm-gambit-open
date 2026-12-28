@@ -17,7 +17,7 @@ import {
 import { useState, useEffect } from 'react'
 import { Dial, Seal, seq, type Panel } from './Parts'
 import { stage, districts, type Game } from '../engine/model'
-import { rulesFor } from '../engine/difficulty'
+import { rankName } from '../engine/difficulty'
 import { type Options } from '../audio'
 
 export function Tools({
@@ -136,7 +136,13 @@ export function Cover({ open, game, resume }: { open: (p: Panel) => void; game?:
             {game ? '继续弈局' : '开始弈局'}
           </span>
           <span className="entryHint">
-            {game ? rulesFor(game).name + '　' + stage(game.wave) + '　' + districts(game.wave) : 'NEW GAME'}
+            {game
+              ? rankName(game) +
+                '　' +
+                stage(game.wave) +
+                '　' +
+                (game.eyeOrigin ? '风眼挑战' : districts(game.wave))
+              : 'NEW GAME'}
             <ChevronRight size={26} />
           </span>
         </button>
@@ -162,7 +168,7 @@ export function Cover({ open, game, resume }: { open: (p: Panel) => void; game?:
         </div>
       </div>
       <footer className="coverFoot">
-        <span>STORM GAMBIT OPEN　/　V.0.6.1</span>
+        <span>STORM GAMBIT OPEN　/　V.0.7.1</span>
         <i />
         <span>伦敦　·　雨季</span>
         <b>ⅩⅨ</b>

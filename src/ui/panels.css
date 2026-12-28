@@ -383,7 +383,7 @@
 .dossier {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 9px;
   min-height: 0;
   height: 100%;
   overflow: hidden;
@@ -443,7 +443,7 @@
   padding-right: 14px;
 }
 .textscroll > div {
-  margin: 8px 0 15px;
+  margin: 4px 0 10px;
 }
 .textscroll b {
   font-family: var(--serif);
@@ -460,8 +460,68 @@
 }
 .textscroll p {
   font-size: 17px;
-  margin: 6px 0 0;
-  line-height: 1.6;
+  margin: 4px 0 0;
+  line-height: 1.48;
+}
+.skillRow {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  gap: 15px;
+  align-items: center;
+}
+.skillThumbnail {
+  width: 48px;
+  align-self: start;
+  padding: 0;
+  border: 1px solid var(--line);
+  overflow: hidden;
+  background: #12191a;
+  transition:
+    box-shadow 0.18s,
+    border-color 0.18s;
+}
+.skillThumbnail img {
+  width: 100%;
+  display: block;
+  aspect-ratio: 288/376;
+  object-fit: contain;
+}
+.skillThumbnail[data-skill-slot='2'] img {
+  aspect-ratio: 256/436;
+}
+.skillThumbnail:hover,
+.skillThumbnail[aria-pressed='true'] {
+  border-color: var(--gold);
+  box-shadow: 0 0 12px #f7cb6630;
+}
+.portrait .largeSkill {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 15px;
+  background: radial-gradient(#141e1f, transparent);
+  width: 100%;
+  height: 100%;
+}
+.portrait .largeSkill img {
+  position: static;
+  width: auto;
+  height: auto;
+  max-height: 76%;
+  max-width: 91%;
+  outline: 1px solid #e8ce8e82;
+  outline-offset: 4px;
+  animation: fade 0.24s ease-out;
+}
+.largeSkill strong {
+  font: 600 24px var(--serif);
+  color: var(--paper);
+}
+.largeSkill span:last-child {
+  font: 16px var(--ui);
+  color: var(--gold);
 }
 .textscroll .seal {
   float: right;
@@ -966,8 +1026,4 @@
 .ending .actions {
   margin-top: 60px;
   justify-content: start;
-}
-.other .ink img {
-  left: -17%;
-  width: 144%;
 }

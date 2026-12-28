@@ -9,11 +9,13 @@ import { savePoint, readPoint } from '../src/engine/saves'
 // Save after every cast and every turn. Execute the rest of each battle from
 // the decoded point to catch missing RNG state, cooldowns and duplicate rewards.
 for (const { seed, difficulty } of [
-  { seed: 80, difficulty: 1 },
-  { seed: 1, difficulty: 2 },
-  { seed: 7242, difficulty: 3 },
+  { seed: 1, difficulty: 0 },
+  { seed: 80, difficulty: 5 },
+  { seed: 5, difficulty: 19 },
+  { seed: 7236, difficulty: 10 },
+  { seed: 7288, difficulty: 15 },
 ] as const) {
-  test('Read every action back from rotating manual slots · seed ' + seed, (t) => {
+  test('Read every action from rotating slots · tier ' + (difficulty + 1) + ' · seed ' + seed, (t) => {
     const data = new Map<string, string>()
     const shelf = {
       getItem: (key: string) => data.get(key) ?? null,
