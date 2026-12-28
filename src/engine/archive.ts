@@ -1,7 +1,7 @@
 import { art, battleUnit, heroes, type Game, type Unit } from './model'
 import { gear, augments } from '../data/rules'
 
-export const saveKey = 'storm-gambit-open.history.0.4.2.run.v1'
+export const saveKey = 'storm-gambit-open.history.0.4.3.run.v1'
 export const recoveryKey = saveKey + '.previous'
 
 type Shelf = Pick<Storage, 'getItem' | 'setItem'>

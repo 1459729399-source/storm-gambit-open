@@ -113,7 +113,11 @@ export class Scene {
     this.app.destroy({ removeView: true, releaseGlobalResources: false }, { children: true })
   }
   discard(entry: Entry) {
-    gsap.killTweensOf([entry.box, entry.box.scale, entry.model, entry.model.state, entry.flash])
+    // Multitarget property cancellation can leave a not-yet-initialized
+    // single-target tween queued. Kill the whole tween before Pixi releases
+    // position and scale, even on two lineup changes in the same frame.
+    const targets = [entry.box, entry.box.scale, entry.model, entry.model.state, entry.flash]
+    for (const tween of gsap.getTweensOf(targets)) tween.kill()
     entry.box.destroy({ children: true })
   }
   dispose() {
