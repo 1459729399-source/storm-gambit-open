@@ -74,15 +74,6 @@
   background-color: #311d16a8;
   border-color: #d3b37b94;
 }
-.handCard.gripped {
-  transform: translateY(-10px);
-  box-shadow: 0 0 22px #f2bd69ad;
-  filter: brightness(0.87);
-}
-.fight.aiming .handCard.over {
-  transform: translateY(-8px);
-  filter: brightness(1.2);
-}
 .fight.aiming .target.chosen:not(.over) .targetMarker {
   display: none;
 }

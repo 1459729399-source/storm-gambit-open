@@ -1,10 +1,11 @@
 # 暴雨弈局 · 开源版下载
 
-首次游玩推荐 **[v0.8.1 Windows x64 安装包](https://github.com/1459729399-source/storm-gambit-open/releases/download/v0.8.1/StormGambitOpen-0.8.1-x64.msi)**。游戏可以离线运行，无需另装 Node.js。点击版本号可查看该版的说明、操作手册和完整校验值。
+首次游玩推荐 **[v0.8.2 Windows x64 安装包](https://github.com/1459729399-source/storm-gambit-open/releases/download/v0.8.2/StormGambitOpen-0.8.2-x64.msi)**。游戏可以离线运行，无需另装 Node.js。点击版本号可查看该版的说明、操作手册和完整校验值。
 
 | 版本 | Windows x64 | 校验文件 | 源码 ZIP | 版本要点 |
 | --- | --- | --- | --- | --- |
-| [v0.8.1](https://github.com/1459729399-source/storm-gambit-open/releases/tag/v0.8.1) | [安装包 MSI](https://github.com/1459729399-source/storm-gambit-open/releases/download/v0.8.1/StormGambitOpen-0.8.1-x64.msi) | [SHA-256](https://github.com/1459729399-source/storm-gambit-open/releases/download/v0.8.1/StormGambitOpen-0.8.1-x64.msi.sha256) | [源码](https://github.com/1459729399-source/storm-gambit-open/archive/refs/tags/v0.8.1.zip) | 最新稳定版，44 名角色、18 条羁绊、20 档难度 |
+| [v0.8.2](https://github.com/1459729399-source/storm-gambit-open/releases/tag/v0.8.2) | [安装包 MSI](https://github.com/1459729399-source/storm-gambit-open/releases/download/v0.8.2/StormGambitOpen-0.8.2-x64.msi) | [SHA-256](https://github.com/1459729399-source/storm-gambit-open/releases/download/v0.8.2/StormGambitOpen-0.8.2-x64.msi.sha256) | [源码](https://github.com/1459729399-source/storm-gambit-open/archive/refs/tags/v0.8.2.zip) | 开发者全难度开关、仪式牌、手牌与合卡动效 |
+| [v0.8.1](https://github.com/1459729399-source/storm-gambit-open/releases/tag/v0.8.1) | [安装包 MSI](https://github.com/1459729399-source/storm-gambit-open/releases/download/v0.8.1/StormGambitOpen-0.8.1-x64.msi) | [SHA-256](https://github.com/1459729399-source/storm-gambit-open/releases/download/v0.8.1/StormGambitOpen-0.8.1-x64.msi.sha256) | [源码](https://github.com/1459729399-source/storm-gambit-open/archive/refs/tags/v0.8.1.zip) | 44 名角色、18 条羁绊、20 档难度 |
 | [v0.8.0](https://github.com/1459729399-source/storm-gambit-open/releases/tag/v0.8.0) | [安装包 MSI](https://github.com/1459729399-source/storm-gambit-open/releases/download/v0.8.0/StormGambitOpen-0.8.0-x64.msi) | [SHA-256](https://github.com/1459729399-source/storm-gambit-open/releases/download/v0.8.0/StormGambitOpen-0.8.0-x64.msi.sha256) | [源码](https://github.com/1459729399-source/storm-gambit-open/archive/refs/tags/v0.8.0.zip) | 随机备战、羁绊禁用、满编演练和合成提示 |
 | [v0.7.1](https://github.com/1459729399-source/storm-gambit-open/releases/tag/v0.7.1) | [安装包 MSI](https://github.com/1459729399-source/storm-gambit-open/releases/download/v0.7.1/StormGambitOpen-0.7.1-x64.msi) | [SHA-256](https://github.com/1459729399-source/storm-gambit-open/releases/download/v0.7.1/StormGambitOpen-0.7.1-x64.msi.sha256) | [源码](https://github.com/1459729399-source/storm-gambit-open/archive/refs/tags/v0.7.1.zip) | 20 档难度、风眼挑战和独立技能槽位 |
 | [v0.6.1](https://github.com/1459729399-source/storm-gambit-open/releases/tag/v0.6.1) | [免安装 ZIP](https://github.com/1459729399-source/storm-gambit-open/releases/download/v0.6.1/StormGambitOpen-0.6.1-win64.zip) | [SHA-256](https://github.com/1459729399-source/storm-gambit-open/releases/download/v0.6.1/StormGambitOpen-0.6.1-win64.zip.sha256) | [源码](https://github.com/1459729399-source/storm-gambit-open/archive/refs/tags/v0.6.1.zip) | 指向技能选敌、锁定商店和手动存读档 |
@@ -18,13 +19,13 @@
 
 ## 安装与存档
 
-- MSI 版请先退出游戏，再运行安装包。建议保留默认安装位置。历史安装版的目录和快捷方式带有版本号。
+- MSI 版请先退出游戏，再运行安装包。建议保留默认安装位置。v0.8.0、v0.7.1 的目录和快捷方式带有版本号。
 - 免安装版请将整个 ZIP 解压到可写目录，保留所有 DLL 和资源文件夹，再双击「暴雨弈局开源版.exe」。建议解压到系统盘。测试时曾出现从其他盘的构建目录直接启动失败的情况。
-- 不同版本的游戏进度独立保存。试玩旧版本不会覆盖新版的本地进度。
+- v0.8.2 可以直接升级 v0.8.1，沿用已有的本地存档。v0.8.0 及更早的开源历史版各自使用独立的存档。
 - 客户端未做代码签名。可在下载目录中打开 PowerShell，运行以下命令，将结果与该版本发布页列出的 SHA-256 对照。校验其他版本时，请替换文件名。
 
 ```powershell
-Get-FileHash -Algorithm SHA256 -LiteralPath '.\StormGambitOpen-0.8.1-x64.msi'
+Get-FileHash -Algorithm SHA256 -LiteralPath '.\StormGambitOpen-0.8.2-x64.msi'
 ```
 
 ## 历史版本说明

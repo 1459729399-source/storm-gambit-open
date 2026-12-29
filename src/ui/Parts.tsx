@@ -174,6 +174,7 @@ export function Stars({ n, card = false }: { n: number; card?: boolean }) {
           draggable={false}
         />
       ))}
+      {card && seq(3 - n).map((i) => <i key={'empty' + i} />)}
     </span>
   )
 }
@@ -260,12 +261,14 @@ export function Action({
 export function Dialog({
   title,
   en,
+  headerAction,
   children,
   close,
   cls = '',
 }: {
   title: string
   en: string
+  headerAction?: ReactNode
   children: ReactNode
   close: () => void
   cls?: string
@@ -282,6 +285,7 @@ export function Dialog({
           <Feather size={26} />
           <h2>{title}</h2>
           <span className="latin">{en}</span>
+            {headerAction}
           <button className="icon" aria-label="关闭" onClick={close}>
             <X />
           </button>

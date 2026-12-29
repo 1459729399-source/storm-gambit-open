@@ -12,6 +12,8 @@ import {
   initialLadder,
   nextChallenge,
   passedRank,
+  playableRanks,
+  readDeveloperRanks,
   rulesFor,
   unlockTarget,
   validClears,
@@ -34,6 +36,27 @@ function reach(rank: Difficulty) {
   for (const { id } of difficulties.slice(0, rank)) record = earned(id, record)
   return record
 }
+test('开发者 · 全档开放可撤销，不补发奖杯，跳级通关与风眼记录独立', () => {
+  const regular = earned(4, reach(4), true, true)
+  const off = readDeveloperRanks(null)
+  assert.equal(playableRanks(regular, off), regular)
+  const on = { ...off, enabled: true }
+  const open = playableRanks(regular, on)
+  assert.equal(difficulties.every(({ id }) => available(id, open)), true)
+  assert.equal(open.won, regular.won)
+  assert.equal(open.eye, regular.eye)
+  assert.equal(validClears(open), false)
+  const extra = earned(19, playableRanks(initialLadder, on), true, true)
+  const reloaded = readDeveloperRanks(JSON.parse(JSON.stringify({ ...on, won: extra.won, eye: extra.eye })))
+  const completed = playableRanks(regular, reloaded)
+  assert.deepEqual(completed, earned(19, open, true, true))
+  assert.equal(clearedTotal(completed), clearedTotal(regular) + 1)
+  assert.equal(completed.eye, regular.eye | (1 << 19))
+  assert.equal(playableRanks(regular, { ...reloaded, enabled: false }), regular)
+  assert.ok(!available(19, regular) && validClears(regular))
+  for (const invalid of [true, {}, { ...on, enabled: 'true' }, { ...on, won: 2 ** 20 }, { ...on, eye: 16 }])
+    assert.deepEqual(readDeveloperRanks(invalid), off)
+})
 test('难度 · 跳级不补发奖杯，回头补打、重载或重复结算不会累计开放等级', () => {
   assert.deepEqual(earned(0, initialLadder), { highest: 1, won: 1, eye: 0 })
   const third = earned(0, initialLadder, true, true)

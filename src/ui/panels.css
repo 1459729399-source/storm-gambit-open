@@ -741,13 +741,6 @@
   flex-wrap: wrap;
   margin: 22px 0;
 }
-.pilesView .handCard {
-  max-width: 143px;
-  cursor: default;
-}
-.pilesView .spellText strong {
-  font-size: 17px;
-}
 .notebook p {
   margin: 16px 0;
 }

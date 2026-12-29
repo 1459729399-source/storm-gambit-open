@@ -35,8 +35,12 @@ import './style.css'
 import {
   available,
   creditRun,
+  developerClears,
   initialLadder,
+  playableRanks,
+  readDeveloperRanks,
   standardClears,
+  type DeveloperRanks,
   type Difficulty,
   validDifficulty,
   validClears,
@@ -60,21 +64,36 @@ function App() {
   const [saved, save] = useState(!!initial)
   const [savedToDisk, setSavedToDisk] = useState(!!initial)
   const [playing, setPlay] = useState(false)
-  const [clears, setClears] = useState(() => {
+  const [regular, setRegular] = useState(() => {
     const n = read<unknown>(standardClears)
     return validClears(n) ? n : initialLadder
   })
+  const [developer, setDeveloper] = useState(() => readDeveloperRanks(read(developerClears)))
+  const clears = playableRanks(regular, developer)
+  function saveDeveloper(next: DeveloperRanks) {
+    setDeveloper(next)
+    try {
+      localStorage.setItem(developerClears, JSON.stringify(next))
+    } catch {
+      show('开发者设置与跳级记录仅在本次运行中有效')
+    }
+  }
   useEffect(() => {
     if (drill.current) return
-    const updated = creditRun(s, clears)
-    if (updated === clears) return
-    setClears(updated)
+    // Only above-limit wins go to the separate record. Normal clears still progress the ladder.
+    const rank = (s.eyeOrigin ?? s).difficulty
+    const skipped = developer.enabled && validDifficulty(rank) && !available(rank, regular)
+    const record = skipped ? playableRanks(initialLadder, developer) : regular
+    const updated = creditRun(s, record)
+    if (updated === record) return
+    if (skipped) return saveDeveloper({ enabled: true, won: updated.won, eye: updated.eye })
+    setRegular(updated)
     try {
       localStorage.setItem(standardClears, JSON.stringify(updated))
     } catch {
       show('通关记录暂时仅保存在本次运行中')
     }
-  }, [s, clears])
+  }, [s, regular, developer])
   const [panel, setPanel] = useState<Panel>('none'),
     [detail, setDetail] = useState<string | number>(-1)
   const [assembled, ready] = useState(false)
@@ -548,6 +567,8 @@ function App() {
     saveToSlot,
     loadSlot,
     clears,
+    developerRanks: developer.enabled,
+    toggleDeveloperRanks: () => saveDeveloper({ ...developer, enabled: !developer.enabled }),
     act,
     fight,
     aim,

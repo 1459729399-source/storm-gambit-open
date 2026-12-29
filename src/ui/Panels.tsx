@@ -5,6 +5,7 @@ import {
   ChevronRight,
   Check,
   KeyRound,
+  LockKeyholeOpen,
   Clock3,
   Music2,
   ShieldHalf,
@@ -47,7 +48,7 @@ import {
 } from '../engine/difficulty'
 import { Theater } from './Theater'
 import { Clapperboard } from 'lucide-react'
-import { Incantation } from './Fight'
+import { Incantation } from './Hand'
 import { useMatch } from './state'
 import {
   art,
@@ -106,12 +107,12 @@ const guides = [
   ],
   [
     '出牌与合卡',
-    '点击敌人锁定目标，点牌施放。拖牌瞄准可预览伤害、护盾与算力，按 Esc 取消。每回合通常有 3 点算力。数字键 1 至 8 对应手牌，空格结束回合并重抽 5 张。',
-    '右上角标记技能类别，牌名上方的星数表示阶位。同角色同技能同阶牌相邻即合，最高三阶。合成给 20% 激情、15 银钥，移牌合成再给 15 银钥。花算力移牌未合成也得 20% 激情。',
+    '点击敌人锁定目标，点牌施放。拖牌瞄准可预览伤害、护盾与算力，按 Esc 取消。每回合通常有 3 点算力。数字键 1 至 8 对应普通手牌，空格结束回合并重抽 5 张。',
+    '顶部亮星表示阶位，底部是费用和类别。悬停查看牌名和效果。同角色同技能同阶牌相邻即合，最高三阶。合成给 20% 激情、15 银钥，移牌合成再给 15 银钥。花算力移牌未合成也得 20% 激情。',
   ],
   [
     '逆转战局',
-    '金条满 100% 后，点击角色身下的仪式按钮。单体仪式要再点一个敌人，按 Esc 或右键取消。二星起可继续积累紫色超限条，两条全满后释放超限。银钥跨波次保留，满槽且冷却结束后，点击左下角发动律令。',
+    '激情满 100% 后，点击手牌左侧的拱顶牌或角色身下的仪式按钮。单体仪式要再点一个敌人，按 Esc 或右键取消。二星起可继续积累紫色超限条，两条全满后释放超限。银钥跨波次保留，满槽且冷却结束后，点击左下角发动律令。',
     '按 A 切换托管。打开「托管保留」后只会由你手动释放律令。点击「死抗」查看抵抗致命伤的概率和加成。成功时保留 1 点生命，通常每次降低 25 个百分点。回合耗尽无法抵抗。',
   ],
 ]
@@ -186,7 +187,7 @@ function Options() {
   )
 }
 function Edict() {
-  const { close, startNew, s, clears, detail } = useMatch()
+  const { close, startNew, s, clears, detail, developerRanks, toggleDeveloperRanks } = useMatch()
   const [edict, set] = useState(0)
   const [difficulty, level] = useState<Difficulty>(
     validDifficulty(detail) && available(detail, clears)
@@ -199,9 +200,44 @@ function Edict() {
         : highestAvailable(clears),
   )
   const locked = !available(difficulty, clears)
-  const maxRank = unlockTarget(difficulty, true, true)
+  function rankHint() {
+    if (developerRanks) return '已开放全部 20 档，跳级成绩单独保存。再次点击「开发者」恢复逐档解锁。'
+    if (locked) return '当前开放至难度 ' + difficulties[clears.highest].number + '，通关后继续解锁。'
+    if (difficulty === difficulties.length - 1) return '最高难度　·　战胜第 25 波首领即通关'
+    const maxRank = unlockTarget(difficulty, true, true)
+    if (maxRank <= clears.highest)
+      return passedRank(difficulty, clears) ? '重玩不会改变已开放的难度。' : '通关可补领本档奖杯。'
+    if (difficulty >= 13) return '通关后解锁下一档。难度 16–20 逐档开放。'
+    return (
+      '通关开下一档。理智达到 ' +
+      sanityTarget(difficulty) +
+      ' 点（80%）' +
+      (difficulty >= 4 ? '、击破风眼各' : '可') +
+      '多开一档，最高到 ' +
+      difficulties[maxRank].number +
+      ' 档。'
+    )
+  }
   return (
-    <Dialog title="启程准备" en="First Measure" close={close} cls="edict">
+    <Dialog
+      title="启程准备"
+      en="First Measure"
+      close={close}
+      cls="edict"
+      headerAction={
+        <button
+          type="button"
+          className="developerRanks"
+          aria-pressed={developerRanks}
+          title={developerRanks ? '恢复逐档解锁，保留跳级挑战记录' : '立即开放全部 20 档，不补发奖杯'}
+          onClick={toggleDeveloperRanks}
+        >
+          {developerRanks ? <Check size={18} /> : <LockKeyholeOpen size={18} />}
+          开发者
+          <span>{developerRanks ? '全难度已解锁' : '解锁全难度'}</span>
+        </button>
+      }
+    >
       <div className="body">
         <DifficultyPicker value={difficulty} select={level} />
         <div className="edictHeading">
@@ -226,25 +262,7 @@ function Edict() {
           })}
         </div>
         <div className="actions">
-          <span>
-            {locked
-              ? '当前开放至难度 ' + difficulties[clears.highest].number + '，通关后继续解锁。'
-              : difficulty === 19
-                ? '最高难度　·　战胜第 25 波首领即通关'
-                : maxRank <= clears.highest
-                  ? passedRank(difficulty, clears)
-                    ? '重玩不会改变已开放的难度。'
-                    : '通关可补领本档奖杯。'
-                  : difficulty >= 13
-                    ? '通关后解锁下一档。难度 16–20 逐档开放。'
-                    : '通关开下一档。理智达到 ' +
-                      sanityTarget(difficulty) +
-                      ' 点（80%）' +
-                      (difficulty >= 4 ? '、击破风眼各' : '可') +
-                      '多开一档，最高到 ' +
-                      difficulties[maxRank].number +
-                      ' 档。'}
-          </span>
+          <span aria-live="polite">{rankHint()}</span>
           {locked && (
             <button className="ghost returnRank" onClick={() => level(highestAvailable(clears))}>
               返回可挑战档位

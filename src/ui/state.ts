@@ -31,6 +31,8 @@ export type UI = Settings & {
   speed: number
   setSpeed: (n: number) => void
   clears: Ladder
+  developerRanks: boolean
+  toggleDeveloperRanks: () => void
   startNew: (edict: number, difficulty: Difficulty) => void
   home: () => void
   busy: boolean

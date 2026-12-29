@@ -138,6 +138,14 @@ const add = (o: Record<string, number>, k: string, n = 1) => (o[k] = (o[k] || 0)
 const limit = (n: number, a: number, b: number) => Math.max(a, Math.min(b, n))
 const negative = (e: Enemy) => [e.frail, e.weak, e.expose, e.poison, e.stun].filter(Boolean).length
 const rankScale = (r: number) => [0, 1, 1.6, 2.5][r]
+export function playRank(s: Game, c: Card) {
+  const { upgrade, played } = s.b!.turnBuff
+  return upgrade || (has(s, 30) && [0, 3].includes(played)) ? 3 : c.rank
+}
+export const spellScale = (s: Game, slot: number, rank: number, over: boolean) =>
+  slot === 2 ? (over ? 2 * (has(s, 12) ? 1.3 : 1) : 1) : rankScale(rank)
+export const attackAffinity = (id: number, e: Enemy) =>
+  id === 3086 ? 1.3 : affinityBonus(heroes[id].affinity, e.affinity)
 const secondary: Record<string, Volley['kind']> = {
   涌动电场: 'spark',
   连锁电击: 'spark',
@@ -638,8 +646,7 @@ export class Combat {
       g = (k: string) => countItem(u, k)
     const attacks = atk(s, u) * (1 + (b.stats['chase' + u.uid] || 0) * 0.06 * g('AD'))
     const electric = h.traits.includes('电能') && !s.bans?.includes('电能')
-    const ab = affinityBonus(h.affinity, e.affinity)
-    const sup = u.id === 3086 ? 1.3 : ab
+    const sup = attackAffinity(u.id, e)
     const def = e.def * (e.expose ? 0.65 : 1) * (h.damage === '现实' ? 1 - 0.15 * this.support(3020) : 1)
     const base = Math.max(0.12 * attacks, attacks - def)
     const missing = 1 - b.hp / b.max
@@ -793,7 +800,7 @@ export class Combat {
     const id = u.id
     const ritual = slot === 2
     const p: Spell = { ...spells[id][slot] }
-    const multi = ritual ? factor * (over ? 2 * (has(s, 12) ? 1.3 : 1) : 1) : rankScale(rank)
+    const multi = (ritual ? factor : 1) * spellScale(s, slot, rank, over)
     const gold = ritual && u.stars === 3 && heroes[id].cost === 5
     prepareSpell(this, u, p, slot, rank, over)
     if (id === 3023 && slot === 0 && rank >= 2) p.stun = 1
@@ -971,7 +978,7 @@ export class Combat {
     const u = byUid(s, c.uid)!,
       price = cost(s, c)
     if (b.ap < price) return tell(s, '算力不足，结束回合可恢复')
-    const rank = b.turnBuff.upgrade || (has(s, 30) && [0, 3].includes(b.turnBuff.played)) ? 3 : c.rank
+    const rank = playRank(s, c)
     if (c.slot >= 0 && b.turnBuff.upgrade) b.turnBuff.upgrade--
     if (c.slot >= 0 && b.turnBuff.discount) b.turnBuff.discount--
     const name = cardName(s, c)

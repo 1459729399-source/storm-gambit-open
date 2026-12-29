@@ -4,6 +4,32 @@
 .edict > header {
   height: 78px;
 }
+.edict .developerRanks {
+  margin-left: auto;
+  height: 42px;
+  padding: 0 16px;
+  border: 1px solid var(--line);
+  background: #101a1c73;
+  font: 16px var(--ui);
+  letter-spacing: 1px;
+}
+.edict .developerRanks span {
+  margin-left: 3px;
+  padding-left: 12px;
+  border-left: 1px solid var(--line);
+}
+.edict .developerRanks:hover {
+  border-color: var(--gold);
+  background-color: #a4884621;
+}
+.edict .developerRanks[aria-pressed='true'] {
+  color: #b1e7cf;
+  background-color: #37595259;
+  border-color: var(--teal);
+}
+.edict .developerRanks + .icon {
+  margin-left: 0;
+}
 .edict .body {
   padding: 22px 40px 29px;
 }

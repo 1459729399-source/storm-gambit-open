@@ -293,12 +293,12 @@
   bottom: 0;
   left: 0;
   right: 0;
-  padding: 20px 40px 36px;
+  padding: 20px 36px 24px 24px;
   display: grid;
-  grid-template-columns: 195px 1fr 237px;
+  grid-template-columns: 174px 218px minmax(0, 1fr);
   align-items: center;
-  gap: 9px;
-  background: linear-gradient(to bottom, transparent, #0c1215b8 25%, #0d1316);
+  gap: 16px;
+  background: linear-gradient(to bottom, transparent, #0c121560 35%, #080d0ec9);
 }
 .tuning {
   display: flex;
@@ -370,226 +370,10 @@
   height: 15px;
   border-left: 1px solid #aea182;
 }
-.hand {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 15px;
-  min-width: 0;
-  position: relative;
-}
-.hand.many {
-  gap: 8px;
-}
-.handCard {
-  --trim: #c5ae84;
-  position: relative;
-  isolation: isolate;
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-  align-items: stretch;
-  min-width: 0;
-  max-width: 162px;
-  width: 100%;
-  height: 216px;
-  background: #151d1e;
-  color: #f0e5cf;
-  border: 1px solid var(--trim);
-  box-shadow:
-    0 9px 16px #0007,
-    inset 0 0 0 3px #181d1c,
-    inset 0 0 0 4px color-mix(in srgb, var(--trim), transparent 41%);
-  padding: 6px;
-  transition:
-    transform 0.23s cubic-bezier(0.2, 0.75, 0.27, 1),
-    filter 0.2s;
-  animation: drawCard 0.35s ease-out;
-}
-.handCard.tier2 {
-  --trim: #d5edff;
-  box-shadow:
-    0 0 14px #b1d7eb3b,
-    inset 0 0 0 3px #181d1c,
-    inset 0 0 0 4px #b1d7eb;
-}
-.handCard.tier3 {
-  --trim: #ffe59b;
-  box-shadow:
-    0 0 19px #ffc25a63,
-    inset 0 0 0 3px #181d1c,
-    inset 0 0 0 4px #ffdc8d;
-}
-.handCard.unpaid {
-  filter: saturate(0.5) brightness(0.65);
-}
-.handCard:not(.quiet):hover,
-.handCard.over {
-  transform: translateY(-24px);
-  z-index: 10;
-  --trim: #ffe096;
-  box-shadow: 0 0 25px #f2cd8d47;
-}
-.handCard:disabled {
-  opacity: 0.94;
-}
-.handCard .ink {
-  position: relative;
-  height: 144px;
-  overflow: hidden;
-  background: radial-gradient(
-    ellipse at 52% 50%,
-    color-mix(in srgb, var(--tone) 50%, #e6d7b6),
-    var(--tone) 70%,
-    #292928
-  );
-  border-bottom: 1px solid var(--trim);
-}
-.ink img {
-  width: 100%;
-  position: absolute;
-  top: -5%;
-  left: 0;
-}
-/* Match the card frame to the supplied illustrations and preserve all edges.
-   Long hands shrink the art proportionally rather than clipping a skill's subject. */
-.handCard.illustrated .ink {
-  position: absolute;
-  inset: 5px;
-  height: auto;
-  background: #121919;
-  border-bottom: 0;
-}
-.illustrated .ink img {
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  object-position: center top;
-}
-.illustrated .ink::after {
-  background: linear-gradient(to top, #0e1719 1%, #0e1719ed 19%, #0e1719a3 30%, transparent 48%);
-}
-.illustrated .spellText {
-  position: absolute;
-  inset: auto 4px 10px;
-  text-shadow: 0 1px 3px #000;
-  padding: 0;
-}
 .targetRitual {
   height: 54px;
   width: auto;
   border: 1px solid var(--gold);
-}
-.ink:after {
-  position: absolute;
-  inset: 0;
-  content: '';
-  background: linear-gradient(transparent 50%, #1819137d);
-}
-.cardType {
-  position: absolute;
-  top: 5px;
-  right: 5px;
-  display: grid;
-  place-items: center;
-  width: min(98px, calc(100% - 53px));
-  height: 31px;
-  padding: 1px 3px 2px 6px;
-  background: linear-gradient(107deg, transparent 3%, #f6ecd7f7 4%, #f8f1e4 93%);
-  filter: drop-shadow(0 1px 2px #13131066);
-  pointer-events: none;
-}
-.cardType img {
-  width: 100%;
-  height: 28px;
-  object-fit: contain;
-  filter: brightness(0.82) saturate(1.2) drop-shadow(0 0 0.35px #261a13bc);
-}
-.cardRank {
-  position: absolute;
-  inset: auto 0 55px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  pointer-events: none;
-  filter: drop-shadow(0 1px 2px #000) drop-shadow(0 0 2px #171300);
-}
-.cardRank img {
-  width: 26px;
-  height: 29px;
-  object-fit: contain;
-  filter: brightness(1.18);
-}
-.cardRank img + img {
-  margin-left: -3px;
-}
-.price {
-  width: 35px;
-  height: 35px;
-  position: absolute;
-  left: 2px;
-  top: 2px;
-  border: 1px solid var(--trim);
-  background: #182121;
-  display: grid;
-  place-items: center;
-  rotate: 45deg;
-  box-shadow: 0 2px 4px #0d1316b0;
-}
-.price b {
-  rotate: -45deg;
-  font: 600 24px var(--roman);
-  color: #fae7bd;
-}
-.spellText {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 8px 0 1px;
-  white-space: nowrap;
-}
-.spellText strong {
-  font: 600 19px/1.4 var(--serif);
-  color: #fff4d8;
-}
-.many .spellText strong {
-  font-size: 16px;
-}
-.spellText span {
-  color: var(--trim);
-  font-size: 14px;
-}
-.tooltip {
-  pointer-events: none;
-  position: absolute;
-  bottom: 105%;
-  left: 50%;
-  translate: -50% 0;
-  display: none;
-  width: 292px;
-  padding: 17px 20px;
-  text-align: left;
-  border: 1px solid var(--line);
-  color: #ebe1cc;
-  background: #0e1718f5;
-  font-size: 17px;
-  box-shadow: 0 5px 18px #0004;
-  line-height: 1.6;
-}
-.tooltip b {
-  color: var(--gold);
-  font: 600 20px var(--serif);
-}
-.tooltip em {
-  color: #a4cabb;
-  font: 15px var(--ui);
-}
-.handCard:hover .tooltip,
-.handCard:focus-visible .tooltip {
-  display: grid;
-  gap: 7px;
-  animation: fade 0.12s 0.19s both;
 }
 .finish {
   display: grid;
@@ -732,16 +516,6 @@
   }
   50% {
     opacity: 1;
-  }
-}
-@keyframes drawCard {
-  from {
-    opacity: 0;
-    transform: translate(-28px, 60px) rotate(-7deg);
-  }
-  to {
-    opacity: 1;
-    transform: none;
   }
 }
 .camera,
@@ -947,34 +721,6 @@
     0 0 13px #e95539,
     0 3px 8px #02080b;
 }
-.shimmer,
-.shimmer::before,
-.shimmer::after {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 5;
-}
-.shimmer {
-  border: 2px solid var(--trim);
-  box-shadow:
-    0 0 40px var(--trim),
-    inset 0 0 40px var(--trim);
-  animation: mergeShine 0.74s ease-out both;
-}
-.shimmer::before {
-  content: '';
-  background: linear-gradient(40deg, transparent 29%, #fff8d6da 49%, transparent 70%);
-  background-size: 100% 240%;
-  animation: gild 0.55s ease-out both;
-}
-.shimmer::after {
-  content: '✦';
-  color: var(--trim);
-  font: 72px var(--roman);
-  text-shadow: 0 0 18px #fff;
-  animation: riseStar 0.7s ease-out both;
-}
 .passion.overdrive:before {
   content: '';
   position: absolute;
@@ -1008,37 +754,6 @@
     transform: translateY(-22px);
   }
 }
-@keyframes mergeShine {
-  0% {
-    transform: scale(1.56);
-    opacity: 0;
-  }
-  25% {
-    transform: scale(0.96);
-    opacity: 0.98;
-  }
-  to {
-    transform: scale(1.13);
-    opacity: 0;
-  }
-}
-@keyframes gild {
-  from {
-    background-position: 50% 130%;
-  }
-  to {
-    background-position: 50% -30%;
-  }
-}
-@keyframes riseStar {
-  from {
-    transform: translateY(59px) scale(0.25);
-  }
-  to {
-    transform: translateY(-116px) scale(1.65);
-  }
-}
-
 .feedback .float.combo {
   font-size: 51px;
   -webkit-text-stroke: 1px #563418;
@@ -1121,30 +836,6 @@
   animation: fade 0.16s 0.33s both;
 }
 
-.flightLayer,
-.flightLayer * {
-  pointer-events: none !important;
-}
-.flightLayer {
-  position: absolute;
-  inset: 0;
-  overflow: visible;
-  z-index: 19;
-}
-.flightLayer .handCard.launched {
-  position: absolute;
-  animation: none;
-  transition: none;
-  transform-origin: center 52%;
-  box-shadow: 0 0 34px #f5dc9c6b;
-}
-
-.cardType.typeLabel {
-  color: #29251f;
-  font: 700 16px var(--serif);
-  letter-spacing: 0.16em;
-  text-shadow: none;
-}
 .skillCategory {
   display: inline-block;
   padding: 2px 6px;

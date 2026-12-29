@@ -58,20 +58,39 @@ export const difficulties = settings.map(
 export const legacyRanks = [0, 5, 10, 15] as const
 export const defaultDifficulty: Difficulty = 0
 export const standardClears = 'storm-gambit-open.ladder.cleared.v1'
+export const developerClears = standardClears + '.developer'
 export function validDifficulty(n: unknown): n is Difficulty {
   return typeof n === 'number' && Number.isInteger(n) && n >= 0 && n < difficulties.length
 }
 export type Ladder = { highest: Difficulty; won: number; eye: number }
 export const initialLadder: Ladder = { highest: 0, won: 0, eye: 0 }
+export type DeveloperRanks = { enabled: boolean; won: number; eye: number }
+const lastRank = difficulties[difficulties.length - 1].id
+function validMedals({ won, eye }: Pick<Ladder, 'won' | 'eye'>, highest: Difficulty) {
+  return (
+    [won, eye].every((n) => Number.isInteger(n) && n >= 0 && n < 2 ** (highest + 1)) &&
+    (eye & won) === eye &&
+    (eye & 15) === 0
+  )
+}
+export function readDeveloperRanks(value: unknown): DeveloperRanks {
+  const ranks = value as DeveloperRanks | undefined
+  if (typeof ranks?.enabled === 'boolean' && validMedals(ranks, lastRank)) return ranks
+  return { enabled: false, won: 0, eye: 0 }
+}
+// Extra access never makes an unreachable record valid on the regular ladder.
+export function playableRanks(regular: Ladder, developer: DeveloperRanks): Ladder {
+  return developer.enabled
+    ? { highest: lastRank, won: regular.won | developer.won, eye: regular.eye | developer.eye }
+    : regular
+}
 export function validClears(value: unknown): value is Ladder {
   if (!value || typeof value !== 'object') return false
   const { highest, won, eye } = value as Ladder
   if (
     !validDifficulty(highest) ||
-    ![won, eye].every((n) => Number.isInteger(n) && n >= 0 && n < 2 ** (highest + 1)) ||
-    (eye & won) !== eye ||
-    (highest < difficulties.length - 1 && (won & (1 << highest)) !== 0) ||
-    (eye & 15) !== 0
+    !validMedals({ won, eye }, highest) ||
+    (highest < lastRank && (won & (1 << highest)) !== 0)
   )
     return false
   // Reconstruct the farthest reachable rank to reject an impossible record.

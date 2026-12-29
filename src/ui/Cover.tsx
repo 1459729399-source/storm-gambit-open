@@ -16,6 +16,7 @@ import {
   Users,
 } from 'lucide-react'
 import { useState, useEffect } from 'react'
+import { version } from '../../package.json'
 import { Dial, Seal, Mark, seq, type Panel } from './Parts'
 import { useMatch } from './state'
 import { stage, districts, type Game } from '../engine/model'
@@ -184,7 +185,7 @@ export function Cover({ open, game, resume }: { open: (p: Panel) => void; game?:
         </div>
       </div>
       <footer className="coverFoot">
-        <span>STORM GAMBIT OPEN　/　V.0.8.1</span>
+        <span>STORM GAMBIT OPEN　/　V.{version}</span>
         <i />
         <span>伦敦　·　雨季</span>
         <b>ⅩⅨ</b>

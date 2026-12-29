@@ -1,6 +1,6 @@
 import { BattleSupport, ResistanceButton } from './Support'
 import { DrillResult } from './Drill'
-import { useHandMotion } from './handMotion'
+import { Hand } from './Hand'
 import { CastTitle } from '../stage/CastTitle'
 import type { Signal } from '../stage/timing'
 import { useState } from 'react'
@@ -24,30 +24,9 @@ import {
   Zap,
 } from 'lucide-react'
 import { useMatch } from './state'
-import {
-  front,
-  battleUnit,
-  heroes,
-  edicts,
-  portrait,
-  stage,
-  formatNum,
-  has,
-  type Card,
-} from '../engine/model'
+import { front, battleUnit, heroes, edicts, portrait, stage, formatNum, has } from '../engine/model'
 import { actors } from '../stage/layout'
-import {
-  cardName,
-  canMerge,
-  cardInfo,
-  cost,
-  moveCost,
-  edictWait,
-  canCommand,
-  meterMax,
-  ritualNeedsTarget,
-  startEye,
-} from '../engine/battle'
+import { moveCost, edictWait, canCommand, meterMax, ritualNeedsTarget, startEye } from '../engine/battle'
 import { intent } from '../engine/encounter'
 import { PrizeChoice, RoundHeader } from './Campaign'
 import {
@@ -65,91 +44,9 @@ import {
 import { bossAt, chapterScene, phaseNames } from '../engine/campaign'
 import { augments, fields, core } from '../data/rules'
 import { advance, choose, reroll, cash, radiant, itemInfo, tiers, prismReroll } from '../engine/town'
-import { spells } from '../data/spells'
-import { cardArt, skillArt } from '../data/skillArt'
-import { Action, Item, Mark, SkillAttribute, Stars, Dial, seq } from './Parts'
+import { skillArt } from '../data/skillArt'
+import { Action, Item, Mark, Dial, seq } from './Parts'
 
-export function Incantation({ card: c, i, quiet = false }: { card: Card; i: number; quiet?: boolean }) {
-  const { s, fight, setAuto, busy, drag } = useMatch()
-  const u = battleUnit(s, c.uid)!,
-    h = heroes[u.id],
-    price = cost(s, c),
-    b = s.b!
-  const p = c.slot >= 0 ? spells[h.id][c.slot] : null
-  const dragged = drag?.startsWith('card:') ? b.hand[Number(drag.split(':')[1])] : undefined
-  const pair =
-    !quiet &&
-    !busy &&
-    (dragged
-      ? dragged.cid !== c.cid && canMerge(s, c, dragged)
-      : b.hand.some((other) => other.cid !== c.cid && canMerge(s, c, other)))
-  const unpayable = b.ap < price
-  const style = (
-    { 岩: '#aa7349', 兽: '#963e39', 灵: '#835e91', 智: '#987e46', 星: '#486990', 木: '#497357' } as Record<
-      string,
-      string
-    >
-  )[h.affinity]
-  return (
-    <button
-      className={
-        'handCard tier' +
-        c.rank +
-        (b.fx.promoted?.includes(c.cid) && !quiet ? ' promoted' : '') +
-        (c.slot >= 0 ? ' illustrated' : '') +
-        (pair ? ' pairable' : '') +
-        (quiet ? ' quiet' : '') +
-        (unpayable && !quiet ? ' unpaid' : '') +
-        (!quiet && drag === 'card:' + i ? ' gripped' : '')
-      }
-      disabled={!quiet && busy}
-      data-card={quiet ? undefined : c.cid}
-      data-card-hero={h.id}
-      data-card-slot={c.slot}
-      data-source={quiet ? undefined : 'card:' + i}
-      data-spot={quiet ? undefined : 'card:' + i}
-      style={{ '--tone': c.slot < 0 ? '#7e6960' : style } as React.CSSProperties}
-      aria-label={cardName(s, c) + ' ' + c.rank + '阶 ' + price + '算力'}
-      onClick={() => {
-        if (!quiet) {
-          setAuto(false)
-          fight((a) => a.play(i))
-        }
-      }}
-    >
-      {!quiet && b.fx.promoted?.includes(c.cid) && <i className="shimmer" key={b.stats.merged || c.rank} />}
-      {pair && <span className="mergeTag">可合</span>}
-      <div className="ink">
-        <img src={cardArt(h.id, c.slot)} alt="" draggable={false} />
-      </div>
-      <SkillAttribute spell={p ?? c.slot} onCard />
-      <Stars n={c.rank} card />
-      <div className="spellText">
-        <strong>{cardName(s, c)}</strong>
-        <span>{c.slot === -1 ? '污染' : h.name}</span>
-      </div>
-      <span className="price">
-        <b>{price}</b>
-      </span>
-      {!quiet && !drag && (
-        <span className="tooltip">
-          <b>
-            {cardName(s, c)}　·　{c.rank} 阶<SkillAttribute spell={p ?? c.slot} />
-          </b>
-          <span>{cardInfo(s, c)}</span>
-          {p?.power && (
-            <em>
-              基础倍率 {Math.round(p.power * [0, 100, 160, 250][c.rank])}%{p.hits ? ' × ' + p.hits : ''}　
-              {h.damage}创伤
-            </em>
-          )}
-          {pair && <em>拖到另一张同阶牌合成 · 移牌合成额外获得 15 银钥</em>}
-          <em>{unpayable ? '算力不足' : '点击打出，或拖向目标'}</em>
-        </span>
-      )}
-    </button>
-  )
-}
 function EnemyMarks() {
   const { s, act, drag, busy, setAuto, aim, confirmRitual } = useMatch(),
     b = s.b!
@@ -378,10 +275,8 @@ function Resources() {
   )
 }
 export function Fight({ signal }: { signal?: Signal }) {
-  const { s, act, auto, setAuto, busy, fight, open, speed, setSpeed, drag, cfg, aim, chooseRitual } =
-      useMatch(),
+  const { s, act, auto, setAuto, busy, fight, open, speed, setSpeed, drag, aim, chooseRitual } = useMatch(),
     b = s.b!
-  const { ref, flights } = useHandMotion(s, signal, cfg.reduce)
   const caster = aim !== undefined ? battleUnit(s, aim) : undefined
   const ready = canCommand(b)
   const cooling = edictWait(b) > 0
@@ -391,7 +286,7 @@ export function Fight({ signal }: { signal?: Signal }) {
       : '本场已用尽'
     : ''
   const fx = signal?.fx,
-    hero = fx?.actor && battleUnit(s, fx.actor)
+    hero = fx?.actor ? battleUnit(s, fx.actor) : undefined
   return (
     <section
       className={
@@ -513,13 +408,6 @@ export function Fight({ signal }: { signal?: Signal }) {
             <i />弃 {b.discard.length}
           </button>
         </div>
-        <div ref={ref} className={'hand ' + (b.hand.length > 6 ? 'many' : '')}>
-          {b.hand.map((c, i) => (
-            <Incantation key={c.cid} card={c} i={i} />
-          ))}
-          {!b.hand.length && <div className="handBlank">本回合手牌已用尽</div>}
-          <div ref={flights} className="flightLayer" aria-hidden="true" />
-        </div>
         <div className="finish">
           <div className="points">
             <span>算力</span>
@@ -539,6 +427,7 @@ export function Fight({ signal }: { signal?: Signal }) {
           </Action>
           <small>{moveCost(s) ? '移牌 1 算力 · 可攒激情' : '免费移牌 · 合成获激情'}</small>
         </div>
+        <Hand signal={signal} />
       </div>
     </section>
   )
