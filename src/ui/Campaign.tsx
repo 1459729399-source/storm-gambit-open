@@ -9,7 +9,6 @@ import {
   Landmark,
   Map as RouteMap,
   PackageOpen,
-  RefreshCcw,
   ScrollText,
   ShieldCheck,
   Skull,
@@ -29,10 +28,18 @@ import {
   tactic,
 } from '../engine/campaign'
 import { bossGate, rulesFor, rankName } from '../engine/difficulty'
-import { encounter, intent, openingIntent, hasReserve } from '../engine/encounter'
-import { face, formatNum, heroes, stage, stages, waveType, type Prize } from '../engine/model'
+import {
+  encounter,
+  intent,
+  openingIntent,
+  hasReserve,
+  openingGuard,
+  guardThreshold,
+  attrition,
+} from '../engine/encounter'
+import { battleUnit, face, formatNum, heroes, stage, stages, waveType, type Prize } from '../engine/model'
 import { itemInfo } from '../engine/town'
-import { Dialog, Item, Mark, seq } from './Parts'
+import { Dialog, Item, Mark, RewardIcon, seq } from './Parts'
 import { useMatch } from './state'
 
 function prizeLabel(prize: Prize) {
@@ -61,7 +68,7 @@ export function PrizeChoice() {
       <div className="prizeTray">
         {r.choices.map((offer, i) => (
           <button key={i} aria-pressed={i === selected} onClick={() => act((g) => pickPrize(g, i), 'tick')}>
-            {'item' in offer ? <Item code={offer.item} /> : 'gold' in offer ? <Coins /> : <RefreshCcw />}
+            {'item' in offer ? <Item code={offer.item} /> : <RewardIcon ticket={'rolls' in offer} />}
             <span>{prizeLabel(offer)}</span>
             {i === selected && <Check size={15} />}
           </button>
@@ -90,6 +97,26 @@ export function RoundHeader() {
   const { s, open } = useMatch()
   const b = s.b!
   const limit = rulesFor(s).turns
+  const boost = attrition(b.turn)
+  const next = b.waiting?.length && b.turn < limit ? battleUnit(s, b.waiting[0]) : undefined
+  const marker = (
+    <>
+      {boost > 0 && (
+        <em className="attrition" title="第 7 回合起，我方每回合增伤 20 个百分点，最高 100%。">
+          增伤 +{boost}%
+        </em>
+      )}
+      {next && (
+        <em
+          className="nextArrival"
+          title={'后续登场顺序　' + b.waiting!.map((uid) => heroes[battleUnit(s, uid)!.id].name).join(' → ')}
+        >
+          <img src={face(next.id)} alt="" />
+          下回合 · {heroes[next.id].name}（待登场 {b.waiting!.length}）
+        </em>
+      )}
+    </>
+  )
   const tip = tactic(s.wave, b)
   const boss = bossAt(s.wave)
   return tip && boss ? (
@@ -105,6 +132,7 @@ export function RoundHeader() {
         <span className={b.turn + 2 >= limit ? 'lastTurns' : ''}>
           回合 {b.turn} / {limit}
         </span>
+        {marker}
       </span>
       <strong>
         {tip.countered && <ShieldCheck size={17} />} {tip.text}
@@ -112,7 +140,7 @@ export function RoundHeader() {
     </button>
   ) : (
     <div className="roundNo">
-      回合 <b className={b.turn + 2 >= limit ? 'lastTurns' : ''}>{b.turn}</b> / {limit}
+      回合 <b className={b.turn + 2 >= limit ? 'lastTurns' : ''}>{b.turn}</b> / {limit} {marker}
     </div>
   )
 }
@@ -122,10 +150,10 @@ const symbols = [PackageOpen, Swords, Swords, Medal, Skull]
 const resultWord = (wave: number, won: boolean) => (won ? '已获胜' : wave === 25 ? '挑战失利' : '已战败')
 
 export function CampaignMap() {
-  const { s, close } = useMatch()
-  const [wave, go] = useState(s.wave)
+  const { s, close, open, detail, playing, training } = useMatch()
+  const [wave, go] = useState(typeof detail === 'number' && detail > 0 ? detail : s.wave)
   const rules = rulesFor(s)
-  const [log, view] = useState(false)
+  const [log, view] = useState(detail === 'ledger')
   const endless = wave > 25
   const cycle = Math.floor((wave - 1) / 25)
   const upper = s.wave > 25 ? 5 * Math.ceil(s.wave / 5) : 25
@@ -133,6 +161,7 @@ export function CampaignMap() {
   const { title, story, chapter } = chapterScene(wave)
   const boss = bossAt(wave)
   const live = s.phase === 'fight' && s.wave === wave && s.b
+  const guard = openingGuard(wave, live ? live.turn : 1)
   const party = live ? live.enemies : encounter(wave, s.difficulty ?? 0, s.progression === 'classic')
   const records = s.history.filter((r) => r.stage === stage(wave)),
     latest = records.at(-1)
@@ -157,7 +186,21 @@ export function CampaignMap() {
   }
   const won = new Set(s.history.filter((x) => x.win).map((x) => x.stage))
   return (
-    <Dialog title="主线历程" en="Chronicle" cls="campaignMap" close={close}>
+    <Dialog
+      title="主线历程"
+      en="Chronicle"
+      cls="campaignMap"
+      close={close}
+      headerAction={
+        playing &&
+        !training && (
+          <button className="ghost moneyHistory" onClick={() => open('accounts', -1, log ? 'ledger' : wave)}>
+            <Coins size={18} />
+            金币收支
+          </button>
+        )
+      }
+    >
       <div className="routeBook">
         <aside>
           <div className="routeTools">
@@ -252,7 +295,14 @@ export function CampaignMap() {
                       <strong>{chapterScene(number).title}</strong>
                       <span>{r.turn} 回合</span>
                       <span>伤害 {formatNum(r.total)}</span>
-                      <small>{r.captain ? heroes[r.captain].name : ''}</small>
+                      <small>
+                        {r.captain && (
+                          <>
+                            <img className="recordFace" src={face(r.captain)} alt="" />
+                            {heroes[r.captain].name}
+                          </>
+                        )}
+                      </small>
                       <ChevronRight size={17} />
                     </button>
                   )
@@ -283,7 +333,16 @@ export function CampaignMap() {
                   {live ? '战场情报' : '开战前瞻'}
                 </b>
                 <span>
-                  {live ? '本回合意图' : '首回合基础意图'}　·　{rules.turns} 回合上限
+                  {guard
+                    ? (wave > 25
+                        ? '首回合全程减伤 '
+                        : '首回合低于 ' + guardThreshold(wave) * 100 + '% 生命部分减伤 ') +
+                      Math.round(guard * 100) +
+                      '%'
+                    : live
+                      ? '本回合意图'
+                      : '首回合基础意图'}
+                  　·　{rules.turns} 回合上限
                 </span>
               </div>
               <div className="routeEnemies">

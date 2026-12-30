@@ -42,7 +42,7 @@ function setup(ids: number[], support: number[] = [], stars = 2, seed = 9911) {
   b.ap = 10
   return { s, b, c, u: front(s)[0] }
 }
-test('图鉴 · 44 名角色 × 2 套外观 × 4 种演出都可重复执行且不改变存档', () => {
+test('图鉴 · 60 名角色 × 2 套外观 × 4 种演出都可重复执行且不改变存档', () => {
   for (const h of roster)
     for (const stars of [1, 3]) {
       const stage = rehearsal(h.id, stars)
@@ -69,7 +69,7 @@ test('星陨弹幕 · 分目标合计连击及伤害', () => {
   const stage = rehearsal(3048, 3)
   const signal = perform(stage, 3, 1, false)
   const all = signal.fx.events.filter((e) => e.target < 0)
-  assert.ok(all.length >= 99)
+  assert.equal(all.length, 9 + stage.b!.enemies.length)
   const floats = feedback(signal.fx)
   for (const target of [-1, -2]) {
     const ticks = all.filter((e) => e.target === target)
@@ -91,8 +91,12 @@ test('七种三星五费登场、免费技能与幕后效果', () => {
       true,
     )
     if (h.id === 3156) {
-      assert.equal(s.gold, 109)
-      assert.equal(s.bag.filter((g) => g.startsWith('+')).length, 3)
+      assert.equal(s.gold, 25)
+      assert.deepEqual(
+        s.bag.filter((g) => g.startsWith('+')),
+        ['+AA'],
+      )
+      assert.equal(s.flags.empire, 1)
     }
     c.awaken()
     assert.equal(b.fx.actor, u.uid)
@@ -101,7 +105,16 @@ test('七种三星五费登场、免费技能与幕后效果', () => {
     if (h.id === 3120) assert.equal(b.stats.immortal, 1)
     if (h.id === 3114) assert.equal(b.stats.rewritten, 1)
     if (h.id === 3146) assert.equal(tiers(s).仪式, 8)
-    if ([3120, 3128, 3156].includes(h.id)) assert.equal(s.phase, 'reward')
+    if (h.id === 3128) assert.equal(b.stats.execute, 0.35)
+    assert.equal(s.phase, 'fight', h.name + ' 登场不应直接跳过高生命目标')
+    assert.ok(
+      b.enemies.some((e) => e.hp < e.max),
+      h.name,
+    )
+    assert.ok(
+      b.enemies.every((e) => e.hp > e.max / 2),
+      h.name,
+    )
   }
 })
 test('升至 11 人口、满席三合一和备战席装备回收', () => {
@@ -143,6 +156,7 @@ test('8 种散件任意顺序合成、皇冠增加人口、复制器限制', () 
 test('秘藏不能在同一份结算重复加注或立即套现', () => {
   const { s } = setup([3026, 3037, 3088])
   s.vault = 200
+  s.vaultAge = 2
   settle(s, true)
   const level = s.vault
   cash(s, true)
@@ -220,7 +234,11 @@ test('所有 4 种律令仅在银钥满时生效', () => {
     b.silver = 100
     c.command()
     assert.ok(b.silver < 100)
-    if (edict === 0) assert.equal(b.hand.length, 7)
+    if (edict === 0) {
+      const copies = (hand: typeof b.hand) => hand.reduce((n, card) => n + card.base.length, 0)
+      assert.equal(copies(b.hand), copies(before.b!.hand) + 2, '抽到的两张牌也可能立即合并')
+      assert.equal(b.deck.length, before.b!.deck.length - 2)
+    }
     if (edict === 1) assert.equal(b.ap, 12)
     if (edict === 2) assert.ok(b.shield >= b.max * 0.2)
     if (edict === 3) assert.ok(b.hand.every((card) => card.off >= 1))
@@ -260,7 +278,7 @@ test('战败后理智归零、最终首领重试和无尽模式', () => {
 })
 test('每种阵容的守护、死抗和装备不会导致无限托管循环', () => {
   for (let i = 0; i < 96; i++) {
-    const pool = Array.from({ length: 10 }, (_, j) => roster[(i * 3 + 7 * j) % 44].id)
+    const pool = Array.from({ length: 10 }, (_, j) => roster[(i * 3 + 7 * j) % roster.length].id)
     const { s, b } = setup(pool.slice(0, 4), pool.slice(4), 2, i * 25 + 33)
     s.buffs = [11 + (i % 12), 23 + (i % 10), 1 + (i % 10)]
     for (const u of units(s)) u.equip = ['CC', 'BB', 'DD']

@@ -13,7 +13,14 @@ export const portrait = (id: number, stars = 1) =>
 export const preview = (id: number, stars = 1) =>
   media('art/' + rig(id, stars) + '.webp', () => badge(heroes[id]?.name || '敌', id, 'piece', stars))
 
-export type Unit = { uid: number; id: number; stars: number; equip: string[] }
+export type Unit = {
+  uid: number
+  id: number
+  stars: number
+  equip: string[]
+  // Number of base copies from promotion rewards. Older saves retain their original sale value.
+  freeCopies?: number
+}
 export type Card = {
   cid: number
   uid: number
@@ -83,6 +90,7 @@ export type Battle = {
   assists?: Record<number, Assist>
   deployment?: Record<number, Unit>
   arrivals?: number[]
+  waiting?: number[] // Free casts on future endless turns, in deployment order.
   turn: number
   hp: number
   max: number
@@ -119,6 +127,7 @@ export type StageRecord = {
   drops?: string[]
 }
 export type Reward = {
+  battleGold?: number
   choices?: Prize[]
   selection?: number
   claimed?: boolean
@@ -135,6 +144,7 @@ export type Reward = {
 }
 export type Discovery = { serial: number; from: number; stars: number; cost: number; options: number[] }
 export type Game = {
+  accounts?: Record<number, import('./economy').Ledger>
   version: 1
   difficulty?: Difficulty
   progression?: 'classic' | 'ladder'

@@ -1,6 +1,22 @@
-import { has, heroes, rear, type Game } from './model'
+import { has, heroes, rear, front, units, skillKey, type Game } from './model'
 import { core } from '../data/rules'
-import { tiers, teamItem } from './town'
+import { atk, tiers, teamItem } from './town'
+import { spells } from '../data/spells'
+
+// A comparison of visible attack values only. Moving a support or breaking
+// a trait can be costly, so the hint opens the dossier and never moves anyone.
+export function frontAlternative(s: Game) {
+  const last = s.history.at(-1)
+  if (s.phase !== 'prep' || s.discoveries?.length || !last || (last.win && last.turn < 9)) return
+  const deployed = front(s)
+  if (!deployed.length) return
+  const current = Math.max(...deployed.map((u) => atk(s, u)))
+  const unit = units(s, 5, 20)
+    .filter((u) => spells[u.id].slice(0, 2).some((p, i) => p.power && !s.seals.includes(skillKey(u, i))))
+    .sort((a, b) => atk(s, b) - atk(s, a))[0]
+  if (!unit || atk(s, unit) < current * 1.2) return
+  return { unit, index: s.slots.indexOf(unit), power: atk(s, unit), current, last }
+}
 
 export const assistFactor = (t: Record<string, number>) =>
   (({ 2: 1.35, 4: 1.8, 6: 2.5 }) as Record<number, number>)[t.幕后策应] || 1
@@ -48,6 +64,10 @@ const skills: Record<number, Skill> = {
   3036: ['余电回收', '净化或打出衍生牌时，电场充能 12 点。', '电能'],
   3018: ['雾中来客'],
   3026: ['猎获'],
+  3035: ['猎队先声'],
+  3013: ['冻枝'],
+  3033: ['夜间重播', undefined, '电能'],
+  3045: ['最后一幕'],
   3143: ['弱点验证'],
   3047: ['回春药剂', '回合末回复 8% 生命。有效治疗还能为薪火熔炉充能。'],
   3009: ['迟效药剂'],
@@ -55,8 +75,12 @@ const skills: Record<number, Skill> = {
   3025: ['序曲', '每回合首次释放仪式时，额外获得 6 点启示。', '启示'],
   3063: ['沉思'],
   3037: ['临终祷告'],
-  3074: ['孢子共生', '电场落雷或薪火满槽时，回复 10% 生命并获得等量护盾。'],
+  3074: ['孢子共生', '每回合首次电场落雷或薪火满槽时，回复 10% 生命并获得等量护盾。'],
   3004: ['侧风追猎'],
+  3041: ['群星指引'],
+  3043: ['钻面折光'],
+  3071: ['双面铜钱'],
+  3010: ['杠杆原理'],
   3066: ['灵光演算'],
   3083: ['陈酿', '回合开始时，前线攻击最高的角色本回合增伤 12%。'],
   3097: ['远距勘破', '每次合卡后，对生命最高的敌人发动一次 85% 追击。'],
@@ -65,6 +89,10 @@ const skills: Record<number, Skill> = {
   3098: ['长驻毒幕'],
   3062: ['既定计划'],
   3080: ['共情回响'],
+  3051: ['不眠之夜'],
+  3003: ['树下长眠'],
+  3073: ['擂台余温'],
+  3082: ['冰封河床'],
   3105: ['风速递增'],
   3109: ['潮汐回声'],
   3104: ['古巫剧毒'],
@@ -75,12 +103,16 @@ const skills: Record<number, Skill> = {
   3084: ['占墨'],
   3094: ['熔铸回击'],
   3087: ['高歌'],
+  3053: ['灯下拾光'],
+  3065: ['页间书签'],
+  3079: ['秩序归位'],
+  3081: ['谢幕灯火'],
   3086: ['并联放电', '每回合打出第 2 张牌后，向当前目标释放一次攻击力 120% 的本源电弧。'],
   3120: ['余烬复燃', '每场首次受创后存活且生命不足 40% 时，回复最大生命的 18%。'],
   3128: ['渡口引灯', '每回合首次释放仪式后，对生命比例最低的敌人追加攻击力 150% 的本源创伤。'],
   3114: ['页边批注', '每回合首次合成手牌时，额外回复 1 点算力。'],
   3048: ['星弦庇护', '每回合首次受到敌人攻击前，获得相当于星帆攻击力 90% 的护盾。'],
-  3156: ['头彩', '每场首次击败敌人时，获得 2 金币和 20 点银钥充能。'],
+  3156: ['头彩', '每场首次击败敌人时，获得 2 金币和 20 点银钥。与金衡其他技能共享每战 5 金上限。'],
   3146: ['和声起拍', '每回合开始，激情最低的一名前线角色获得 20% 激情。'],
 }
 export function rearSkill(id: number) {

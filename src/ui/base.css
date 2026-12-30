@@ -207,6 +207,20 @@ p {
   border-color: var(--gold);
   color: var(--paper);
 }
+.edictArt,
+.rewardIcon {
+  display: block;
+  object-fit: cover;
+  pointer-events: none;
+  user-select: none;
+}
+.rewardIcon {
+  width: 21px;
+  height: 21px;
+  object-fit: contain;
+  scale: 1.42;
+  filter: drop-shadow(0 1px 2px #000a);
+}
 .coin {
   display: inline-flex;
   align-items: center;

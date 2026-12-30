@@ -25,9 +25,10 @@ import {
   discover,
   canDeployBench,
   deployBench,
+  tiers,
 } from './engine/town'
 import { type Game, byUid, units, front } from './engine/model'
-import { Combat, start, ritualNeedsTarget } from './engine/battle'
+import { Combat, start, ritualNeedsTarget, ritualReady } from './engine/battle'
 import { Panels } from './ui/Panels'
 import { Fight, After } from './ui/Fight'
 import './style.css'
@@ -292,7 +293,7 @@ function App() {
     const current = live.current
     if (current.phase !== 'fight' || opening || pending.current || panel !== 'none') return
     const unit = front(current).find((u) => u.uid === uid)
-    if (!unit || !(current.b!.meter[uid] >= 100)) return
+    if (!unit || !ritualReady(current.b!, uid, tiers(current).仪式 >= 8)) return
     setAuto(false)
     if (ritualNeedsTarget(unit)) {
       setAim(uid)

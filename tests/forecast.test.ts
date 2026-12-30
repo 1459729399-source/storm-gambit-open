@@ -36,7 +36,7 @@ test('A merge preview reads the same chain as the committed move and preserves t
   assert.equal(c.b.hand[1].rank, 2)
   assert.equal(c.b.ap, 2)
 })
-test('All 88 card previews match the HP change after impact, including target switches', () => {
+test('All 120 card previews match the HP change after impact, including target switches', () => {
   for (const h of roster) {
     for (const slot of [0, 1]) {
       const s = rehearsal(h.id, 2)

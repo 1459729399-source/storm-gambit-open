@@ -1,5 +1,7 @@
 import { type Battle, type Enemy, type Game, type Prize, stage } from './model'
 
+import { postGold } from './economy'
+
 // The five scores are indexed by era, then HP phase, then action.
 // 0 attack, 1 guard, 2 heavy, 3 interference, 4 multi-hit.
 export const chapters = [
@@ -87,7 +89,7 @@ export const chapters = [
     name: '最后一封信',
     plate: 'terminus',
     rule: '暴雨核心',
-    clue: '核心在剩余 70% 和 35% 生命时转阶段。重击回合用仪式或银钥律令，可中断本次暴雨。',
+    clue: '核心在剩余 70% 和 35% 生命时转阶段。暴雨预告出现后，用仪式或银钥律令中断。',
     scoring: [
       [0, 4, 1, 2],
       [2, 0, 4, 1],
@@ -114,7 +116,7 @@ export function chapterScene(wave: number) {
   const [title, story] = chapter.scenes[(wave - 1) % 5]
   return {
     title: wave > 25 ? '余波 · ' + title : title,
-    story: wave > 25 ? '暴雨再次抵达旧址。守住理智，挑战更高波次。' : story,
+    story: wave > 25 ? '首回合全程减伤。三星五费按站位每回合依次登场一人。' : story,
     chapter,
   }
 }
@@ -141,6 +143,9 @@ export function shiftBoss(s: Game) {
   boss.phase = phase
   boss.cycle = 0
   boss.intent = script.scoring[phase][0]
+  // A previous command (including the one that crossed the threshold) cannot
+  // also answer a new telegraph. Preserve overture for once-per-turn assists.
+  if (s.wave % 25 === 0) s.b!.turnBuff.rainPending = 1
   const ward = Math.ceil(boss.max * script.ward)
   boss.shield += ward
   return boss.name + ' · ' + phaseNames[phase] + ' · ' + script.rule + (ward ? '　护盾 +' + ward : '')
@@ -173,9 +178,9 @@ export function tactic(wave: number, b: Pick<Battle, 'turnBuff' | 'enemies' | 'h
       : note('打出二阶以上神秘术或施放仪式')
   }
   if (e.intent !== 2) return note(e.phase === 2 ? '为下次暴雨留住仪式或银钥' : '核心在 70% 和 35% 生命转阶段')
-  return b.turnBuff.overture || b.turnBuff.decree
+  return !b.turnBuff.rainPending && (b.turnBuff.overture || b.turnBuff.decree)
     ? note('暴雨已中断', true)
-    : note('本回合施放仪式或律令中断暴雨')
+    : note('现在施放仪式或律令中断暴雨')
 }
 export function choicesFor(wave: number, first: string): Prize[] {
   const era = Math.ceil(wave / 5)
@@ -199,7 +204,7 @@ export function receivePrize(s: Game) {
   if (!prize) return
   r.claimed = true
   if ('item' in prize) s.bag.push(prize.item)
-  if ('gold' in prize) s.gold += prize.gold
+  if ('gold' in prize) postGold(s, 'award', prize.gold)
   if ('rolls' in prize) s.free += prize.rolls
   const entry = s.history.at(-1)
   if (entry?.stage === stage(s.wave)) entry.prize = prize

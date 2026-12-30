@@ -5,7 +5,6 @@ import {
   BookOpen,
   ChevronRight,
   ChevronDown,
-  Coins,
   Eye,
   Heart,
   KeyRound,
@@ -36,6 +35,7 @@ import {
 import {
   buy,
   canDeployBench,
+  needsStandIn,
   deployBench,
   refresh,
   experience,
@@ -45,13 +45,13 @@ import {
   totalHp,
   tiers,
   interest,
-  sale,
   itemInfo,
 } from '../engine/town'
+import { FameArt } from './FameArt'
 import { start } from '../engine/battle'
 import { SupportPreview, ResistanceButton } from './Support'
 import { availableRecipes } from '../engine/crafting'
-import { rearSkill } from '../engine/support'
+import { rearSkill, frontAlternative } from '../engine/support'
 import { BanSummary, OfferTraits } from './Bans'
 import { DrillBar } from './Drill'
 import { drillGoal } from '../engine/drill'
@@ -63,7 +63,20 @@ import { CampaignBadge } from './Campaign'
 import { traits } from '../data/rules'
 import { deployPoint } from '../stage/layout'
 import { useMatch } from './state'
-import { Mark, Action, Avatar, Stars, Coin, Item, seq, sortColor, Seal } from './Parts'
+import {
+  coinLabel,
+  Mark,
+  Action,
+  Avatar,
+  Stars,
+  Coin,
+  Item,
+  RewardIcon,
+  SaleValue,
+  seq,
+  sortColor,
+  Seal,
+} from './Parts'
 export function Top() {
   const { s, open, training, rearm, home } = useMatch()
   const goal = training && drillGoal(s)
@@ -152,7 +165,7 @@ export function Top() {
   )
 }
 function TraitRail() {
-  const { s, open } = useMatch(),
+  const { s, open, training } = useMatch(),
     counts = synergy(s),
     levels = tiers(s)
   const [all, setAll] = useState(false)
@@ -160,6 +173,7 @@ function TraitRail() {
   const active = names.filter((n) => levels[n] > 0)
   const featured = active.length ? active.slice(0, 3) : names.slice(0, 2)
   const rows = all ? names : featured
+  const option = !all && !training && frontAlternative(s)
   return (
     <aside className={'traitRail ' + (all ? 'all' : '')}>
       <h3>
@@ -202,6 +216,27 @@ function TraitRail() {
       {names.length > featured.length && (
         <button className="moreTraits" aria-expanded={all} onClick={() => setAll(!all)}>
           {all ? '收起' : '本阵容 ' + names.length + ' 项'} <ChevronDown size={17} />
+        </button>
+      )}
+      {option && (
+        <button
+          className="frontOption"
+          onClick={() => open('unit', option.index)}
+          title={
+            '前线最高攻击 ' +
+            option.current +
+            '。可将' +
+            heroes[option.unit.id].name +
+            '拖至前线，换位前留意幕后技能与羁绊变化。'
+          }
+        >
+          <small>{option.last.win ? '上战 ' + option.last.turn + ' 回合' : '上战失利'}　·　前线备选</small>
+          <img src={face(option.unit.id)} alt="" />
+          <span>
+            <strong>{heroes[option.unit.id].name}</strong>
+            {option.index < 11 ? '幕后' : '备战席'} · 攻击 {option.power}
+          </span>
+          <ChevronRight size={16} />
         </button>
       )}
     </aside>
@@ -317,7 +352,16 @@ function Side() {
         </div>
       </button>
       <button className="scout" onClick={() => open('buffs')}>
-        <Ticket size={20} /> 名人卡 <b>{s.buffs.length} / 3</b>
+        {s.buffs.length ? (
+          <span className="fameStack" aria-hidden>
+            {s.buffs.map((id) => (
+              <FameArt key={id} id={id} />
+            ))}
+          </span>
+        ) : (
+          <Ticket size={20} />
+        )}{' '}
+        名人卡 <b>{s.buffs.length} / 3</b>
       </button>
       <div className="supportTools">
         <button onClick={() => open('atlas')} title="神秘学家">
@@ -379,7 +423,7 @@ function Shop({ hover }: { hover: (i: number) => void }) {
           disabled={!!ticket || s.gold < price}
           onClick={() => act((g) => refresh(g), 'deal')}
         >
-          <RefreshCcw />
+          {s.free > 0 ? <RewardIcon ticket /> : <RefreshCcw />}
           刷新 <kbd>D</kbd>
           {s.free > 0 ? (
             <span className="freeRolls">
@@ -447,18 +491,23 @@ function Shop({ hover }: { hover: (i: number) => void }) {
         {moving && (
           <div data-spot="sell" className="sell">
             <Trash2 size={30} />
-            拖至此处出售 {heroes[moving.id].name}
-            <Coin value={sale(moving)} />
+            <SaleValue unit={moving} dragging />
           </div>
         )}
       </section>
       <div className="cashdesk">
         <div className="money">
-          <span title={'利息 +' + interest(s)}>
-            <Coins size={29} />
+          <button
+            className="openLedger"
+            aria-label="金币收支"
+            onClick={() => open('accounts')}
+            title="本局金币收支"
+          >
+            <img src={coinLabel()} alt="" />
             <strong>{s.gold}</strong>
             <small>利息 +{interest(s)}</small>
-          </span>
+            <ChevronRight size={16} />
+          </button>
           <button
             className={s.locked ? 'pinned' : ''}
             onClick={() =>
@@ -477,7 +526,7 @@ function Shop({ hover }: { hover: (i: number) => void }) {
           onClick={() => act(deploy ? deployBench : start, 'deal')}
           disabled={!!ticket || (!deploy && !units(s, 0, 5).length)}
         >
-          {ticket ? '请选奖励' : deploy ? '一键上阵' : '开始战斗'}
+          {ticket ? '请选奖励' : needsStandIn(s) ? '应急上阵' : deploy ? '一键上阵' : '开始战斗'}
         </Action>
         <small role="status">
           {s.locked ? (
@@ -517,11 +566,13 @@ export function Prep() {
       {vacant && !drag && !active && (
         <div className="deployGuide">
           <strong>
-            {canDeployBench(s)
-              ? '拖动备战席角色上阵'
-              : units(s).length
-                ? '将一名幕后角色移至前线'
-                : '先在下方商店招募角色'}
+            {needsStandIn(s)
+              ? '队伍已空，可免费上阵一名一费角色'
+              : canDeployBench(s)
+                ? '拖动备战席角色上阵'
+                : units(s).length
+                  ? '将一名幕后角色移至前线'
+                  : '先在下方商店招募角色'}
           </strong>
           <span>
             <b>前线</b> 提供手牌与仪式　·　<b>幕后</b> 自动发动支援技

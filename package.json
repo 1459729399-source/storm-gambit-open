@@ -1,6 +1,6 @@
 {
   "name": "storm-gambit-open",
-  "version": "0.8.2",
+  "version": "0.8.3",
   "private": true,
   "type": "module",
   "scripts": {
@@ -22,7 +22,13 @@
     "test:public": "node tools/check-public.mjs",
     "verify": "npm run test:public && npm test && npm run build",
     "test:card-hand": "tsx tests/card-hand.mjs",
-    "test:ladder": "tsx tests/ladder.mjs"
+    "test:ladder": "tsx tests/ladder.mjs",
+    "test:guide": "tsx tests/guide.mjs",
+    "test:accounts": "tsx tests/accounts.mjs",
+    "test:coach": "tsx tests/coach.mjs",
+    "test:endless": "tsx tests/endless.mjs",
+    "test:fame": "tsx tests/fame.mjs",
+    "test:roster-layout": "tsx tests/roster-layout.mjs"
   },
   "dependencies": {
     "lucide-react": "1.96.0",

@@ -1,0 +1,202 @@
+.fameArt {
+  width: auto;
+  height: 105px;
+  display: block;
+  flex-shrink: 0;
+  filter: drop-shadow(0 5px 6px #0006);
+  pointer-events: none;
+}
+.grade1 {
+  color: #c2d6e0;
+}
+.grade2 {
+  color: var(--gold);
+}
+.grade3 {
+  color: #b4e4d6;
+}
+.fameBook > header .ghost,
+.fameAlbum > header .ghost {
+  margin-left: 18px;
+  font-size: 18px;
+  padding: 7px 14px;
+}
+.fameBook .heldFame {
+  width: 100%;
+  justify-content: flex-start;
+  gap: 21px;
+  padding: 3px 0;
+  text-align: left;
+  margin-top: 10px;
+  border-bottom: 1px solid #c7b08f27;
+}
+.heldFame:hover {
+  background-color: #d0c2970c;
+}
+.heldFame strong {
+  font: 600 24px var(--serif);
+  letter-spacing: 2px;
+  margin-right: 16px;
+}
+.heldFame .fameEffect {
+  display: block;
+  line-height: 1.65;
+  font-size: 18px;
+  color: #ddd7c9;
+  margin-top: 7px;
+}
+.fameAlbum.dialog {
+  width: 1176px;
+}
+.albumPages {
+  display: grid;
+  grid-template-columns: 1fr 358px;
+  gap: 30px;
+  padding: 28px 34px 38px;
+}
+.albumPages nav {
+  display: flex;
+  gap: 10px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 18px;
+}
+.albumPages nav button {
+  font: 20px var(--serif);
+  color: #ccc7b7;
+  min-width: 135px;
+  padding: 8px 16px 12px;
+}
+.albumPages nav button[aria-pressed='true'] {
+  color: #ffdb9c;
+  box-shadow: inset 0 -2px currentColor;
+}
+.albumPages button:is(:hover, :focus-visible) {
+  background-color: #f0cf8910;
+}
+.albumCards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: 172px;
+  min-height: 534px;
+  gap: 9px;
+}
+.albumCards button {
+  position: relative;
+  flex-direction: column;
+  gap: 3px;
+  color: #e8e3d5;
+  border: 1px solid transparent;
+  font: 18px var(--serif);
+}
+.albumCards .fameArt {
+  height: 129px;
+}
+.albumCards i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  background: #e4ca95;
+  color: #1f2928;
+  padding: 3px 7px;
+  font: 14px var(--serif);
+  z-index: 1;
+}
+.albumCards [aria-pressed='true'] {
+  border-color: #c5aa6c91;
+  background: #e5be7412;
+  color: var(--gold);
+}
+.albumDetail {
+  background: radial-gradient(ellipse at 50% 33%, #383d3b, #0e161a 80%);
+  border: 1px solid var(--line);
+  padding: 23px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.albumDetail small {
+  font: 18px var(--serif);
+  letter-spacing: 2px;
+}
+.albumDetail .fameArt {
+  height: 340px;
+  margin: 10px auto;
+}
+.albumDetail h3 {
+  font-size: 29px;
+}
+.albumDetail p {
+  margin-top: 13px;
+  text-wrap: balance;
+}
+.albumDetail strong {
+  margin-top: auto;
+  font-weight: 400;
+}
+.fameShortcut {
+  z-index: 2;
+  position: absolute;
+  right: 60px;
+  bottom: 148px;
+  height: 86px;
+  width: 276px;
+  gap: 14px;
+  text-align: left;
+  color: #f7e8c6;
+  font: 600 21px var(--serif);
+  letter-spacing: 2px;
+  border-block: 1px solid #e2c08275;
+  background: linear-gradient(105deg, #121e1c33, #122124e8 40%, #101a1dbe);
+  transition: background-color 0.22s;
+}
+.fameShortcut small {
+  display: block;
+  font: 13px var(--roman);
+  color: var(--gold);
+  letter-spacing: 2px;
+  margin-bottom: 5px;
+}
+.fameFan {
+  width: 104px;
+  height: 100%;
+  position: relative;
+}
+.fameFan .fameArt {
+  position: absolute;
+  bottom: 0;
+  height: 100px;
+  left: -3px;
+  transform: rotate(-14deg);
+  transition: transform 0.25s;
+}
+.fameFan .fameArt + .fameArt {
+  left: 27px;
+  transform: rotate(8deg);
+  bottom: -3px;
+}
+.fameShortcut:is(:hover, :focus-visible) {
+  background-color: #51716b88;
+}
+.fameShortcut:is(:hover, :focus-visible) .fameArt {
+  transform: translate(-6px, -6px) rotate(-18deg);
+}
+.fameShortcut:is(:hover, :focus-visible) .fameArt + .fameArt {
+  transform: translate(5px, -10px) rotate(12deg);
+}
+.fameStack {
+  display: flex;
+  align-items: center;
+}
+.scout .fameStack .fameArt {
+  height: 43px;
+  margin: 0;
+}
+.scout .fameStack .fameArt + .fameArt {
+  margin-left: -17px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fameFan .fameArt {
+    transition: none;
+  }
+}

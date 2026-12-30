@@ -5,7 +5,7 @@ import { Combat, start } from '../src/engine/battle'
 import { rear, front, roster, heroes } from '../src/engine/model'
 import { rearSkill } from '../src/engine/support'
 
-test('44 名角色都有独立、可读的幕后技能，五费的技能与上阵羁绊分开', () => {
+test('60 名角色都有独立、可读的幕后技能，五费的技能与上阵羁绊分开', () => {
   const names = new Set<string>()
   for (const h of roster) {
     const skill = rearSkill(h.id)
@@ -13,7 +13,7 @@ test('44 名角色都有独立、可读的幕后技能，五费的技能与上�
     assert.ok(!names.has(skill.name), skill.name)
     names.add(skill.name)
   }
-  assert.equal(names.size, 44)
+  assert.equal(names.size, 60)
 })
 
 function team(ids: number[], attackers = [3023, 3006]) {
@@ -118,7 +118,10 @@ test('幕后技只在条件成立时登记，启示未激活的透镜不能虚�
   assert.ok(on.b.domains.启示 >= 3)
   const hit = team([3006, 3097], [3018, 3030])
   hit.b.enemies[0].hp = hit.b.enemies[0].max = 40000
+  // At wave 13 the damage below 60% health is reduced on the opening turn.
   hit.c.raw(hit.f[0], hit.b.enemies[0], 20500, '测试')
+  assert.equal(hit.b.assists?.[hit.r[0].uid], undefined)
+  hit.c.raw(hit.f[0], hit.b.enemies[0], 2500, '跨过半血')
   assert.ok(hit.b.damage[hit.r[0].uid] > 0)
   assert.ok(hit.b.assists?.[hit.r[0].uid])
   const before = hit.b.damage[hit.r[1].uid] || 0

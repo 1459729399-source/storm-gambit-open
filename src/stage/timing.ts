@@ -27,6 +27,22 @@ export type Motif =
   | 'enemy'
 type Style = [Motif, Motif, Motif, string]
 const motifs: Record<number, Style> = {
+  3035: ['lance', 'bloom', 'lance', '朝阳满弓'],
+  3013: ['frost', 'quill', 'frost', '静默鸟群'],
+  3033: ['volts', 'volts', 'volts', '短波寂静'],
+  3045: ['red', 'mirror', 'shield', '闭幕致意'],
+  3041: ['prism', 'orbit', 'prism', '弧光预言'],
+  3043: ['aim', 'shield', 'prism', '棱面回击'],
+  3071: ['toxin', 'orbit', 'orbit', '轮转的刻度'],
+  3010: ['hour', 'volts', 'hour', '机械涟漪'],
+  3051: ['red', 'eclipse', 'eclipse', '夜幕来临'],
+  3003: ['leaf', 'toxin', 'leaf', '石林回响'],
+  3073: ['fire', 'fire', 'fire', '擂台终响'],
+  3082: ['frost', 'frost', 'frost', '融冰时分'],
+  3053: ['bloom', 'bloom', 'gold', '流萤漫天'],
+  3065: ['quill', 'quill', 'ink', '未完之卷'],
+  3079: ['mirror', 'shield', 'gold', '秩序重组'],
+  3081: ['fire', 'harp', 'harp', '余音不熄'],
   3023: ['quill', 'quill', 'quill', '留白的余韵'],
   3006: ['aim', 'aim', 'aim', '微风的准星'],
   3024: ['mirror', 'bloom', 'mirror', '气球圆舞会'],

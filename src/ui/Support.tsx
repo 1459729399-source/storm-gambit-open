@@ -224,7 +224,7 @@ export function ResistancePanel() {
         {guaranteedResist(s) && (
           <p>
             {s.b?.stats.immortal
-              ? '余烬的三星洞悉保护小队。'
+              ? '余烬的三星洞悉可保住小队一次。'
               : '八人薪血首次受到致命伤时，本回合和下回合必定抵抗。'}
           </p>
         )}

@@ -7,7 +7,7 @@ import { plan } from '../src/stage/timing'
 import { fadeTint } from '../src/stage/paint'
 import { soundtrack, transients } from '../src/stage/soundtrack'
 
-test('44 人 × 两张基础牌全部使用自己的图形与路径组合，辅助牌围绕施法方', () => {
+test('60 人 × 两张基础牌全部使用自己的图形与路径组合，辅助牌围绕施法方', () => {
   const forms = new Set<string>(),
     tokens = new Set<string>(),
     pairs = new Set<string>()
@@ -35,7 +35,7 @@ test('44 人 × 两张基础牌全部使用自己的图形与路径组合，辅�
   }
   assert.equal(forms.size, 20)
   assert.equal(tokens.size, 65)
-  assert.equal(pairs.size, 88)
+  assert.equal(pairs.size, 120)
 })
 test('不同倍速下每张牌主声部都对齐自己的发射或命中，减少动态效果时省略独立声音', () => {
   for (const h of roster)
@@ -85,7 +85,7 @@ test('特殊道具和额外界域不污染角色技能的归属与瞄准方向',
   assert.equal(other.party, false)
 })
 
-test('1 到 4 费的 37 段仪式都有对应收招，触发共振时维持主技能方向', () => {
+test('1 到 4 费的 53 段仪式都有对应收招，触发共振时维持主技能方向', () => {
   const roles = roster.filter((h) => h.cost < 5)
   const forms = new Set(['dome', 'wall', 'wreath', 'rising', 'fan', 'spring', 'dance', 'pledge'])
   assert.deepEqual(Object.keys(finales).map(Number).sort(), roles.map((h) => h.id).sort())
@@ -116,7 +116,7 @@ test('1 到 4 费的 37 段仪式都有对应收招，触发共振时维持主�
         )
       }
   }
-  assert.equal(unique.size, 125)
+  assert.equal(unique.size, 173)
 })
 test('受击暖色恢复时三个颜色分量始终单调，不会闪入无关颜色', () => {
   for (const tint of [0xffb9a1, 0x9bc8fa, 0x183717]) {

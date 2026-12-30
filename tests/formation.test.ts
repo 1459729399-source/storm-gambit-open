@@ -35,7 +35,7 @@ test('新弈局随机赠送三名不同一费角色，备战席以外为空，�
     assert.equal(s.phase, 'prep')
     assert.equal(s.b, undefined)
   }
-  assert.equal(starters.size, 10)
+  assert.equal(starters.size, 14)
   assert.ok(trios.size > 70)
   assert.ok(shops.size > 250)
 })

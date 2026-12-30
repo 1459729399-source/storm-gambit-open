@@ -226,7 +226,10 @@ export function TraitBook() {
                 <small>前线和幕后均计入，同名只计一次。</small>
               )}
             </h4>
-            <div>
+            <div
+              className={list.length > 10 ? 'manyMembers' : undefined}
+              style={{ gridTemplateColumns: 'repeat(' + Math.max(10, list.length) + ', minmax(0,1fr))' }}
+            >
               {list.map((h) => {
                 const status = !playing
                   ? ''

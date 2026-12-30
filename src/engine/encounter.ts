@@ -70,7 +70,10 @@ export function encounter(
     [0.85, 1, 1.06, 1.21, 1.48][index] *
     (wave > 25 ? 1.07 ** (wave - 25) : 1)
   const atk =
-    (1 + 0.85 * pressure) * (200 + 22 * wave + wave * wave * 1.05) * [0.8, 1, 1.07, 1.2, 1.35][index]
+    (1 + 0.85 * pressure) *
+    (200 + 22 * wave + wave * wave * 1.05) *
+    [0.8, 1, 1.07, 1.2, 1.35][index] *
+    1.055 ** Math.max(0, wave - 25)
   return ids.map((id, i): Enemy => {
     const share =
       index === 4
@@ -112,6 +115,17 @@ export const patterns = [
   [0, 2, 1, 3, 2],
 ]
 export const actionLabels = ['攻击', '防御', '重击', '干扰', '连击', '眩晕']
+// A visible break in the health bar marks where first-turn damage reduction starts.
+export const guardThreshold = (wave: number) => (wave > 25 ? 1 : 0.6)
+export function openingGuard(wave: number, turn: number, bypassShield = false) {
+  if (turn !== 1 || wave < 11) return 0
+  // The endless storm applies to all HP damage, even attacks that bypass shields.
+  if (wave > 25) return Math.min(85, 40 + (wave - 25) * 10) / 100
+  return bypassShield ? 0 : wave < 16 ? 0.3 : 0.6
+}
+// Keep the opening contest intact. Protracted fights pick up after six turns,
+// with a hard ceiling independent of party strength and difficulty.
+export const attrition = (turn: number) => Math.min(5, Math.max(0, turn - 6)) * 20
 export function intent(s: Game, e: Enemy) {
   return evaluateIntent(s.wave, s.b!, e)
 }
@@ -130,12 +144,15 @@ function evaluateIntent(
   const kind = e.stun || stopped ? 5 : e.intent
   const mult = 1 + (b.turn - 1) * 0.08 + e.phase * (act === 4 ? 0.14 : 0.4)
   const scale =
-    (b.stats.rewritten ? 0 : 1) * (1 - (e.weak ? 0.15 : 0)) * (1 - Math.min(0.85, b.turnBuff.guard || 0))
+    (b.stats.rewritten && b.turn === 1 ? 0 : 1) *
+    (1 - (e.weak ? 0.15 : 0)) *
+    (1 - Math.min(0.85, b.turnBuff.guard || 0))
   let factor = [1, 0.8, 1.8, 0.5, 0.68, 0][kind],
     count = kind === 4 ? 3 : 1
   let label = stopped ? '中断' : actionLabels[kind]
   if (act === 0 && e.phase && kind === 2) label = '冲锋'
   if (act === 1 && kind === 4) {
+    factor = 0.61
     count = 1 + e.phase + b.enemies.slice(1).filter((v) => v.hp > 0).length
     label = '联击'
   }

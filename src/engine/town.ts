@@ -28,6 +28,7 @@ import {
 import { bossGate, defaultDifficulty, discoveryCost, rulesFor, type Difficulty } from './difficulty'
 import { choicesFor, draftWaves, receivePrize } from './campaign'
 import { matchingSeats } from './promotion'
+import { deposit, investment, postGold } from './economy'
 import { augments, core, emblems, gear, odds, pool, traits, xpNeed } from '../data/rules'
 
 export const canField = (s: Game, i: number) => i >= 0 && i < 20 && (i !== 4 || frontMax(s) === 5)
@@ -75,10 +76,14 @@ export function tiers(s: Game) {
     }),
   )
 }
+export const attackGrowth = (stars: number, cost: number) =>
+  stars === 1 ? 1 : stars === 2 ? (cost <= 2 ? 1.6 : 1.5) : cost === 5 ? 2.5 : 2.1
+export const lifeGrowth = (stars: number, cost: number) =>
+  stars === 1 ? 1 : stars === 2 ? 1.55 : cost === 5 ? 2.9 : 2.25
 export const atk = (s: Game, u: Unit) => {
   const g = (k: string) => countItem(u, k)
   const base = heroes[u.id]
-  const growth = u.stars === 1 ? 1 : u.stars === 2 ? 1.65 : base.cost === 5 ? 5.5 : 2.85
+  const growth = attackGrowth(u.stars, base.cost)
   return Math.round(
     base.atk *
       growth *
@@ -93,7 +98,7 @@ export const atk = (s: Game, u: Unit) => {
 export const life = (u: Unit) => {
   const g = (k: string) => countItem(u, k)
   const base = heroes[u.id]
-  const growth = u.stars === 1 ? 1 : u.stars === 2 ? 1.75 : base.cost === 5 ? 6 : 3.2
+  const growth = lifeGrowth(u.stars, base.cost)
   return Math.round(
     base.hp *
       growth *
@@ -119,11 +124,17 @@ export function totalHp(s: Game) {
     (sum(front(s)) + sum(rear(s)) * ratio) *
       (t.薪血 >= 8 ? 2 : t.薪血 ? 1.15 : 1) *
       (has(s, 25) ? 1.15 : 1) *
-      (units(s).some((u) => u.id === 3120 && u.stars === 3) ? 10 : 1),
+      (units(s).some((u) => u.id === 3120 && u.stars === 3) ? 1.25 : 1),
   )
 }
-export const sale = (u: Unit) =>
-  heroes[u.id].cost * 3 ** (u.stars - 1) - Number(u.stars > 1 && heroes[u.id].cost > 1)
+export function saleDetails(u: Unit) {
+  const cost = heroes[u.id].cost
+  const free = u.freeCopies ?? 0
+  const priced = 3 ** (u.stars - 1) - free
+  const deduction = Number(priced > 0 && u.stars > 1 && cost > 1)
+  return { cost, free, priced, deduction, value: Math.max(0, cost * priced - deduction) }
+}
+export const sale = (u: Unit) => saleDetails(u).value
 export const refreshCost = (s: Game) => (s.free > 0 ? 0 : has(s, 14) ? 1 : 2)
 export const levelCap = (s: Game) => (has(s, 23) ? 11 : 10)
 export const needed = (s: Game) =>
@@ -132,7 +143,7 @@ export function experience(s: Game, amount = 0) {
   if (s.phase !== 'prep') return
   if (!amount) {
     if (!needed(s) || s.gold < 4) return tell(s, '经验不足以购买或等级已满')
-    s.gold -= 4
+    postGold(s, 'xp', -4)
     amount = has(s, 23) ? 7 : 4
   }
   s.xp += amount
@@ -150,12 +161,18 @@ export function refresh(s: Game, skipCharge = false) {
     const price = refreshCost(s)
     if (s.gold < price) return tell(s, '金币不足')
     if (!price) s.free--
-    s.gold -= price
+    postGold(s, 'roll', -price)
     s.locked = false
   }
   const counts: Record<number, number> = {}
   for (const u of units(s, 0, 20)) counts[u.id] = (counts[u.id] || 0) + 3 ** (u.stars - 1)
   const available = activeRoster(s)
+  // Preserve the tier roll. Only a natural refresh can favour a first promotion,
+  // and cards visible in this shop never count towards the pair.
+  const pairs =
+    skipCharge && s.wave > 1 && s.wave <= 12
+      ? new Set(available.filter((h) => h.cost <= 2 && counts[h.id] === 2).map((h) => h.id))
+      : undefined
   s.shop = []
   for (let j = 0; j < 5; j++) {
     let r = rand(s) * 100
@@ -163,7 +180,13 @@ export function refresh(s: Game, skipCharge = false) {
     const ids = available
       .filter((h) => h.cost === rank)
       .flatMap((h) => Array(Math.max(0, pool[rank] - (counts[h.id] || 0))).fill(h.id) as number[])
-    const id = pick(s, ids.length ? ids : available.filter((h) => h.cost === 1).map((h) => h.id))
+    const matches = pairs?.size && rank <= 2 ? ids.filter((id) => pairs.has(id)) : []
+    if (matches.length) pairs!.clear()
+    const candidates = matches.length ? matches : ids
+    const id = pick(
+      s,
+      candidates.length ? candidates : available.filter((h) => h.cost === 1).map((h) => h.id),
+    )
     s.shop.push(id)
     counts[id] = (counts[id] || 0) + 1
   }
@@ -201,23 +224,24 @@ export function discover(s: Game, serial: number, index: number) {
     if (id) tell(s, '备战席已满，请先上阵或出售。奖励会保留')
     return false
   }
-  if (!recruit(s, id)) return false
+  if (!recruit(s, id, 'discovery')) return false
   s.discoveries!.shift()
   if (!s.discoveries!.length) delete s.discoveries
   if (s.flags.discoveries === serial) tell(s, '免费招募 · ' + heroes[id].name)
   return true
 }
-export function recruit(s: Game, id: number, gift = false, stars = 1) {
+export function recruit(s: Game, id: number, gift: boolean | 'discovery' = false, stars = 1) {
   if (!heroes[id] || heroBanned(s, id)) return false
   const bench = s.slots.findIndex((u, i) => i >= 11 && !u)
   if (!canRecruit(s, id, stars)) {
-    if (gift) {
-      s.gold += heroes[id].cost * 3 ** (stars - 1)
+    if (gift === true) {
+      postGold(s, 'overflow', heroes[id].cost * 3 ** (stars - 1))
       tell(s, '备战席已满，赠送角色已折为金币')
     } else tell(s, '备战席已满，请先上阵或出售')
     return false
   }
   const u = makeUnit(s, id, stars)
+  if (gift === 'discovery') u.freeCopies = 3 ** (stars - 1)
   // When this copy finishes a set, never let an earlier empty bench seat
   // displace an existing unit, its equipment order or its sealed skills.
   const merges = stars < 3 && matchingSeats(s, id, stars).length >= 2
@@ -228,6 +252,8 @@ export function recruit(s: Game, id: number, gift = false, stars = 1) {
     const target = s.slots[same[0]]!
     target.stars++
     for (const i of same.slice(1, 3)) {
+      const free = s.slots[i]!.freeCopies
+      if (free) target.freeCopies = (target.freeCopies || 0) + free
       target.equip.push(...s.slots[i]!.equip)
       s.slots[i] = null
     }
@@ -244,7 +270,7 @@ export function buy(s: Game, i: number) {
   if (s.gold < heroes[id].cost) return tell(s, '金币不足')
   if (recruit(s, id)) {
     s.shop[i] = 0
-    s.gold -= heroes[id].cost
+    postGold(s, 'recruit', -heroes[id].cost)
   }
 }
 export function move(s: Game, i: number, j: number) {
@@ -253,12 +279,31 @@ export function move(s: Game, i: number, j: number) {
     return tell(s, '上阵人数已满，可交换位置或购买经验升级')
   ;[s.slots[i], s.slots[j]] = [s.slots[j], s.slots[i]]
 }
+// Selling the last recruit must not strand a run, including an old empty save.
+// A fixed legal one-cost substitute has no resale value and consumes no RNG.
+export const needsStandIn = (s: Game) =>
+  s.phase === 'prep' &&
+  !s.discoveries?.length &&
+  !s.slots.some(Boolean) &&
+  !s.shop.some((id) => id && heroes[id].cost <= s.gold)
+
 export const canDeployBench = (s: Game) =>
-  s.phase === 'prep' && !front(s).length && units(s).length < capacity(s) && !!units(s, 11, 20).length
+  s.phase === 'prep' &&
+  !front(s).length &&
+  units(s).length < capacity(s) &&
+  (!!units(s, 11, 20).length || needsStandIn(s))
 
 // A deliberate shortcut, never invoked on a new run, resume or battle start.
 export function deployBench(s: Game) {
   if (s.phase !== 'prep') return
+  if (needsStandIn(s)) {
+    const hero = activeRoster(s).find((h) => h.cost === 1)
+    if (hero) {
+      s.slots[0] = { ...makeUnit(s, hero.id, 1), freeCopies: 1 }
+      tell(s, hero.name + ' · 应急支援已上阵，遣返不获得金币')
+    }
+    return
+  }
   let free = capacity(s) - units(s).length
   for (let i = 0; i < frontMax(s) && free > 0; i++) {
     if (s.slots[i]) continue
@@ -271,10 +316,15 @@ export function deployBench(s: Game) {
 export function sell(s: Game, i: number) {
   const u = s.slots[i]
   if (s.phase !== 'prep' || !u) return
-  s.gold += sale(u)
+  postGold(s, 'sale', sale(u))
   s.bag.push(...u.equip)
   s.slots[i] = null
-  tell(s, '已出售 ' + heroes[u.id].name + ' · +' + sale(u) + ' 金币')
+  tell(
+    s,
+    sale(u)
+      ? '已出售 ' + heroes[u.id].name + ' · +' + sale(u) + ' 金币'
+      : '已遣返 ' + heroes[u.id].name + ' · 免费招募不返还金币',
+  )
 }
 export const parts = 'ABCDEFGH'.split('')
 const drop = (s: Game) => (rand(s) < 0.045 ? 'H' : pick(s, parts.slice(0, 7)))
@@ -289,7 +339,7 @@ export function combine(s: Game, i: number, j: number) {
   s.bag.splice(Math.min(i, j), 1)
   if (g === 'HH') s.flags.crowns = (s.flags.crowns || 0) + 1
   else s.bag.unshift(g)
-  if (has(s, 20)) s.gold += 4
+  if (has(s, 20)) postGold(s, 'forge', 4)
   tell(s, '合成成功 · ' + gear[g][0])
 }
 export function equip(s: Game, i: number, uid: number) {
@@ -411,7 +461,7 @@ export function choose(s: Game, i: number, relic = 0) {
   s.buffs.push(a)
   s.flags['draft' + s.wave] = 1
   s.phase = 'prep'
-  s.gold += ({ 1: 4, 3: 6, 14: 10, 23: 10, 28: 12, 29: 35 } as Record<number, number>)[a] || 0
+  postGold(s, 'draft', ({ 1: 4, 3: 6, 14: 10, 23: 10, 28: 12, 29: 35 } as Record<number, number>)[a] || 0)
   if (a === 3) s.bag.push(drop(s))
   if (a === 9) s.bag.push('小')
   if (a === 13 || a === 27) {
@@ -433,7 +483,7 @@ export function choose(s: Game, i: number, relic = 0) {
   if (a === 32) {
     s.bag.push('FH')
     recruit(s, giftHeroes[a], true)
-    s.vault += 200
+    deposit(s, 200)
   }
   s.choices = []
   tell(s, '收录名人卡 · ' + augments[a][0])
@@ -469,19 +519,26 @@ export function settle(s: Game, win: boolean) {
     const rules = rulesFor(s)
     s.sanity = Math.min(rules.sanity, s.sanity + rules.recovery)
   }
-  if (win && previous < 0 && has(s, 15)) items.push(pick(s, radiant))
+  if (win && previous < 0 && has(s, 15) && !s.flags.insurancePaid) {
+    s.flags.insurancePaid = 1
+    items.push(pick(s, radiant))
+  }
   const t = tiers(s)
   if (t.重塑秘藏) {
-    s.vault += Math.round(win ? 15 : 40 * 1.35 ** (n - 1) * (t.重塑秘藏 >= 5 ? 1.5 : 1))
+    deposit(s, Math.round(win ? 15 : 40 * 1.35 ** (n - 1) * (t.重塑秘藏 >= 5 ? 1.5 : 1)))
     s.vaultAge++
     if (t.重塑秘藏 >= 5 && win && n % 2 === 0) items.push(drop(s))
   }
   if (t.机械升华) s.flags.lucy = Math.min(6, (s.flags.lucy || 0) + 1)
   s.bag.push(...items)
   s.sanity = Math.max(0, s.sanity - lost)
-  s.gold += income
+  postGold(s, 'base', base)
+  postGold(s, 'interest', extra)
+  postGold(s, 'streak', streak)
+  postGold(s, win ? 'victory' : 'insurance', bonus)
   s.reward = {
     income,
+    battleGold: b.stats.coins || 0,
     base,
     interest: extra,
     streak,
@@ -515,10 +572,12 @@ export function cash(s: Game, invest = false) {
     (!s.reward.win && s.vaultAge < 3)
   )
     return
+  const extra = investment(s)
+  if (invest && !extra) return
   s.reward.vaultUsed = true
   s.vaultAge = 0
   if (invest) {
-    s.vault = Math.ceil(s.vault * 1.3)
+    deposit(s, extra)
     return
   }
   const points = s.vault
@@ -533,7 +592,7 @@ export function cash(s: Game, invest = false) {
           : points >= 180
             ? 16
             : Math.max(1, Math.min(14, Math.floor(points / 8)))
-  s.gold += coins
+  postGold(s, 'vault', coins)
   if (points >= 1200) {
     s.flags.crowns = (s.flags.crowns || 0) + 1
     s.bag.push('+' + pick(s, radiant), '+' + pick(s, radiant))

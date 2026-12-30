@@ -404,6 +404,44 @@
   width: 100%;
   height: 31px;
 }
+.frontOption {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 54px minmax(0, 1fr) 16px;
+  gap: 4px 11px;
+  margin-top: 18px;
+  padding: 9px 11px 12px;
+  background: linear-gradient(100deg, #132c2bd9, #1723218a 85%, transparent);
+  border-block: 1px solid #a5dbca54;
+  color: #b4e0d3;
+  text-align: left;
+  font: 15px var(--ui);
+}
+.frontOption:hover {
+  background-color: #2b4741b3;
+}
+.frontOption small {
+  grid-column: 1/-1;
+  font: 15px var(--serif);
+  letter-spacing: 1px;
+}
+.frontOption img {
+  width: 54px;
+  height: 54px;
+  object-fit: cover;
+  object-position: center 5%;
+  background: #fceaac18;
+  border: 1px solid var(--line);
+}
+.frontOption strong {
+  display: block;
+  font: 600 18px var(--serif);
+  margin-bottom: 4px;
+  color: var(--cream, #fff1da);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
 .traitRail.all {
   max-height: 500px;
   overflow: auto;
@@ -734,6 +772,9 @@
   background: #76cea611;
   border-color: #8ac3ae70;
 }
+.trade .ticketIcon {
+  scale: 1.52;
+}
 .trade > svg {
   color: var(--gold);
   width: 21px;
@@ -859,8 +900,9 @@ kbd {
   font-size: 22px;
   gap: 4px;
 }
-.offerLabel .coin svg {
+.offerLabel .coin .rewardIcon {
   width: 17px;
+  height: 17px;
 }
 .sold {
   display: flex;
@@ -957,11 +999,24 @@ kbd {
   justify-content: space-between;
   margin-bottom: 20px;
 }
-.money > span {
+.money .openLedger {
+  border: 0;
+  width: auto;
+  padding: 0;
+  flex: 1;
+  justify-content: flex-start;
   display: flex;
   align-items: center;
   gap: 9px;
   color: #f6d48d;
+}
+.openLedger img {
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+}
+.money .openLedger:hover {
+  background: #efd38510;
 }
 .money strong {
   font: 39px var(--roman);

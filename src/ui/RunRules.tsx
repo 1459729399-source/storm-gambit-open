@@ -280,6 +280,7 @@ export function DiscoveryTray({ hover }: { hover: (i: number) => void }) {
         <span>{heroes[d.from].name}</span>
         <Stars n={d.stars} />
         <strong>{d.cost} 费 · 免费三选一</strong>
+        <small>可连碰 · 赠卡不折金</small>
       </div>
       {d.options.map((id, i) => {
         const h = heroes[id],

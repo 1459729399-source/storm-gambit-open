@@ -1,5 +1,6 @@
 import { BattleSupport, ResistanceButton } from './Support'
 import { DrillResult } from './Drill'
+import { FameArt, fameCategories, fameGrade, fameGrades } from './FameArt'
 import { Hand } from './Hand'
 import { CastTitle } from '../stage/CastTitle'
 import type { Signal } from '../stage/timing'
@@ -24,10 +25,20 @@ import {
   Zap,
 } from 'lucide-react'
 import { useMatch } from './state'
-import { front, battleUnit, heroes, edicts, portrait, stage, formatNum, has } from '../engine/model'
+import { front, battleUnit, heroes, edicts, portrait, stage, formatNum } from '../engine/model'
 import { actors } from '../stage/layout'
-import { moveCost, edictWait, canCommand, meterMax, ritualNeedsTarget, startEye } from '../engine/battle'
-import { intent } from '../engine/encounter'
+import {
+  moveCost,
+  edictWait,
+  canCommand,
+  singularity,
+  meterMax,
+  ritualNeedsTarget,
+  ritualReady,
+  startEye,
+} from '../engine/battle'
+import { insightLimit, shieldLimit } from '../engine/limits'
+import { intent, guardThreshold, openingGuard, attrition } from '../engine/encounter'
 import { PrizeChoice, RoundHeader } from './Campaign'
 import {
   bossGate,
@@ -42,15 +53,17 @@ import {
   unlockTarget,
 } from '../engine/difficulty'
 import { bossAt, chapterScene, phaseNames } from '../engine/campaign'
+import { investment, vaultLimit } from '../engine/economy'
 import { augments, fields, core } from '../data/rules'
 import { advance, choose, reroll, cash, radiant, itemInfo, tiers, prismReroll } from '../engine/town'
 import { skillArt } from '../data/skillArt'
-import { Action, Item, Mark, Dial, seq } from './Parts'
+import { Action, Item, Mark, Dial, EdictArt, seq } from './Parts'
 
 function EnemyMarks() {
   const { s, act, drag, busy, setAuto, aim, confirmRitual } = useMatch(),
     b = s.b!
   const list = actors(s).filter((x) => x.uid < 0)
+  const guard = openingGuard(s.wave, b.turn)
   return (
     <>
       {b.enemies.map((e, i) => {
@@ -95,6 +108,13 @@ function EnemyMarks() {
               </div>
               <div className="progress">
                 <i style={{ width: (e.hp / e.max) * 100 + '%' }} />
+                {!!guard && (
+                  <em
+                    className="guardRange"
+                    data-active={e.hp / e.max <= guardThreshold(s.wave)}
+                    style={{ width: guardThreshold(s.wave) * 100 + '%' }}
+                  />
+                )}
                 {e.cycle !== undefined &&
                   bossAt(s.wave)?.thresholds.map((p) => (
                     <b className="bossThreshold" key={p} style={{ left: p * 100 + '%' }} />
@@ -135,6 +155,21 @@ function EnemyMarks() {
                 <span>
                   防御 {Math.round(e.def * (e.expose ? 0.65 : 1))}　护盾 {formatNum(e.shield)}
                 </span>
+                {attrition(b.turn) > 0 && (
+                  <span className="guardRule">持久战 · 我方伤害提高 {attrition(b.turn)}%，最高 100%</span>
+                )}
+                {!!guard && (
+                  <span className="guardRule">
+                    {s.wave > 25 ? (
+                      <>无尽 · 首回合全部生命减伤 {Math.round(guard * 100)}%，含无视护盾伤害</>
+                    ) : (
+                      <>
+                        首回合生命低于 {guardThreshold(s.wave) * 100}% 的部分减伤 {Math.round(guard * 100)}
+                        %，无视护盾的伤害除外
+                      </>
+                    )}
+                  </span>
+                )}
                 <em>
                   {Object.entries({
                     中毒: e.poison,
@@ -161,7 +196,8 @@ function EnemyMarks() {
 function Resources() {
   const { s, open, chooseRitual, aim, busy } = useMatch(),
     b = s.b!
-  const quick = tiers(s).仪式 >= 8
+  const active = tiers(s)
+  const quick = active.仪式 >= 8
   const allies = actors(s).filter((a) => a.uid > 0)
   return (
     <>
@@ -171,7 +207,7 @@ function Resources() {
             <Heart size={21} fill="#a9d5c5" color="#a9d5c5" />
             <strong>{formatNum(b.hp)}</strong>
             <em>/ {formatNum(b.max)}</em>
-            <span>
+            <span title={'护盾上限 ' + formatNum(shieldLimit(b, active.守护))}>
               <Shield size={18} />
               {formatNum(b.shield)}
             </span>
@@ -186,17 +222,20 @@ function Resources() {
       {front(s).map((u, i) => {
         const a = allies[i],
           value = b.meter[u.uid] || 0,
-          ready = value >= 100,
+          ready = ritualReady(b, u.uid, quick),
+          resting = !ready && value >= 100,
           main = Math.min(value, 100),
           over = ready && (value >= 200 || quick),
-          extra = ready && meterMax(s, u) === 200 && !quick ? Math.min(100, value - 100) : 0
+          extra = value >= 100 && meterMax(s, u) === 200 && !quick ? Math.min(100, value - 100) : 0
         const name = heroes[u.id].name
         const description = ready
           ? (aim === u.uid ? '取消选敌' : ritualNeedsTarget(u) ? '点击选择目标' : '点击施放') +
             (over ? ' · 超限爆发' : ' · 至终的仪式')
-          : '激情满 100% 可使用至终的仪式'
+          : resting
+            ? '本回合已施放，激情保留至下回合'
+            : '激情满 100% 可使用至终的仪式'
         const energyInfo = quick
-          ? '仪式羁绊使满激情直接超限'
+          ? '满激情直接超限。第 2 回合起每人每回合可主动施放两次'
           : meterMax(s, u) === 200
             ? '满激情后可继续积累超限。两条均满时强化施放，提前施放时，余量转回激情。'
             : ''
@@ -223,7 +262,15 @@ function Resources() {
           >
             <span>
               <Mark trait={heroes[u.id].affinity} size={16} />
-              {aim === u.uid ? '选敌中' : ready ? (over ? '超限爆发' : '至终仪式') : name}
+              {aim === u.uid
+                ? '选敌中'
+                : ready
+                  ? over
+                    ? '超限爆发'
+                    : '至终仪式'
+                  : resting
+                    ? '下回合'
+                    : name}
               <b>{main}%</b>
             </span>
             <div className="gauge">
@@ -263,10 +310,10 @@ function Resources() {
             </span>
             <b>
               {val}
-              {name === '启示' ? ' 点' : '%'}
+              {name === '启示' ? '/' + insightLimit : '%'}
             </b>
             <div className="progress">
-              <i style={{ width: Math.min(100, val) + '%' }} />
+              <i style={{ width: Math.min(100, name === '启示' ? (100 * val) / insightLimit : val) + '%' }} />
             </div>
           </button>
         ))}
@@ -333,7 +380,8 @@ export function Fight({ signal }: { signal?: Signal }) {
       <Resources />
       <EnemyMarks />
       {busy && signal && fx?.clip === 'command' && (
-        <div className="skillLabel">
+        <div className="skillLabel commandScene">
+          <EdictArt index={s.edict} />
           <b>领队律令</b>
           {edicts[s.edict][0]}
         </div>
@@ -379,6 +427,7 @@ export function Fight({ signal }: { signal?: Signal }) {
               (cooling ? '　·　' + unlockAt + '，冷却期间照常充能' : '')
             }
           >
+            <EdictArt index={s.edict} />
             <Dial size={128} />
             {cooling ? <Hourglass size={28} /> : <KeyRound size={37} />}
             {cooling && <span className="keyWait">{unlockAt}</span>}
@@ -411,7 +460,7 @@ export function Fight({ signal }: { signal?: Signal }) {
         <div className="finish">
           <div className="points">
             <span>算力</span>
-            {seq(Math.min(6, Math.max(has(s, 24) ? 5 : 3, b.ap))).map((i) => (
+            {seq(Math.min(6, Math.max(3 + singularity(s, b.turn), b.ap))).map((i) => (
               <i key={i} className={i < b.ap ? 'charged' : ''} />
             ))}
             <b>{b.ap}</b>
@@ -432,41 +481,6 @@ export function Fight({ signal }: { signal?: Signal }) {
     </section>
   )
 }
-const categories = [
-  '',
-  '利息',
-  '牌库',
-  '补给',
-  '商店',
-  '死抗',
-  '算力',
-  '银钥',
-  '移牌',
-  '复制',
-  '幕后',
-  '合成',
-  '激情',
-  '羁绊',
-  '商店',
-  '理智',
-  '序言',
-  '雨燕',
-  '伏安',
-  '塔守',
-  '合成',
-  '死抗',
-  '界域',
-  '等级',
-  '算力',
-  '前线',
-  '装备',
-  '羁绊',
-  '复制',
-  '利息',
-  '出牌',
-  '死抗',
-  '秘藏',
-]
 function Draft() {
   const { s, act } = useMatch()
   const [select, pick] = useState(-1)
@@ -486,9 +500,12 @@ function Draft() {
               <article key={id} className={'choice ' + (id > 22 ? 'prism' : id > 10 ? 'gilded' : '')}>
                 <button onClick={() => (id === 26 ? pick(i) : act((g) => choose(g, i), 'merge'))}>
                   <small>
-                    {id > 22 ? '彩阶' : id > 10 ? '金阶' : '银阶'}　/　{String(id).padStart(2, '0')}
+                    <span>
+                      {fameGrades[fameGrade(id)]}　/　{String(id).padStart(2, '0')}
+                    </span>
+                    <span>{fameCategories[id]}</span>
                   </small>
-                  <span className="draftType">{categories[id]}</span>
+                  <FameArt id={id} />
                   <h3>{augments[id][0]}</h3>
                   <p>{augments[id][1]}</p>
                   <b>
@@ -565,10 +582,17 @@ function Reward() {
               仍有理智，下一战可重试{bossAt(s.wave)!.rule}。{bossAt(s.wave)!.clue}
             </div>
           )}
-          <div className="revenue">
-            <b>金币收益</b>
-            <strong>+ {r.income}</strong>
-          </div>
+          <button
+            className="revenue"
+            aria-label="金币收支"
+            onClick={() => open('accounts')}
+            title="查看本局金币收支"
+          >
+            <b>
+              金币收益 <ChevronRight size={16} />
+            </b>
+            <strong>+ {r.income + (r.battleGold || 0)}</strong>
+          </button>
           <div className="summaryLine">
             基础 +{r.base}　利息 +{r.interest}　{r.win ? '连胜' : '连败'} +{r.streak}
             {!!r.bonus && (
@@ -576,6 +600,7 @@ function Reward() {
                 　{r.win ? '胜利' : '保险'} +{r.bonus}
               </>
             )}
+            {!!r.battleGold && <>　战斗 +{r.battleGold}</>}
           </div>
           {(!!r.drop.length || !r.choices) && (
             <div className="spoils">
@@ -601,8 +626,17 @@ function Reward() {
               <button className="ghost" onClick={() => act((g) => cash(g), 'coin')}>
                 开启
               </button>
-              <button className="ghost" onClick={() => act((g) => cash(g, true), 'coin')}>
-                加注
+              <button
+                className="ghost"
+                disabled={!investment(s)}
+                title="积攒 3 场后可加注 30%，每次最多增加 70 层"
+                onClick={() => act((g) => cash(g, true), 'coin')}
+              >
+                {investment(s)
+                  ? '加注 +' + investment(s)
+                  : s.vault >= vaultLimit
+                    ? '已满'
+                    : '加注 ' + s.vaultAge + '/3'}
               </button>
             </div>
           )}

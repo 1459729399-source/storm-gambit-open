@@ -16,6 +16,8 @@ import {
   Users,
 } from 'lucide-react'
 import { useState, useEffect } from 'react'
+import { FameArt } from './FameArt'
+import { augments } from '../data/rules'
 import { version } from '../../package.json'
 import { Dial, Seal, Mark, seq, type Panel } from './Parts'
 import { useMatch } from './state'
@@ -184,6 +186,16 @@ export function Cover({ open, game, resume }: { open: (p: Panel) => void; game?:
           </button>
         </div>
       </div>
+      <button className="fameShortcut" aria-label="名人卡图鉴" onClick={() => open('buffs')}>
+        <span className="fameFan" aria-hidden>
+          <FameArt id={17} />
+          <FameArt id={9} />
+        </span>
+        <span>
+          <small>档案　/　{augments.length - 1}</small>名人卡图鉴
+        </span>
+        <ChevronRight size={20} />
+      </button>
       <footer className="coverFoot">
         <span>STORM GAMBIT OPEN　/　V.{version}</span>
         <i />

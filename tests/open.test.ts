@@ -19,8 +19,8 @@ function label(uri: string) {
   return source
 }
 test('All ally and opponent IDs have local labels for an asset-free start', () => {
-  assert.equal(roster.length, 44)
-  assert.equal(new Set(roster.map((h) => h.name)).size, 44)
+  assert.equal(roster.length, 60)
+  assert.equal(new Set(roster.map((h) => h.name)).size, 60)
   assert.equal(Object.keys(art).length, roster.length * 2 + Object.keys(foes).length)
   for (const hero of roster) {
     assert.ok(label(face(hero.id)).includes(hero.name))
@@ -33,7 +33,7 @@ test('All ally and opponent IDs have local labels for an asset-free start', () =
   }
   for (const id of Object.keys(foes)) label(preview(Number(id)))
 })
-test('The 132 skill slots resolve independently without downloading any card art', () => {
+test('The 180 skill slots resolve independently without downloading any card art', () => {
   const slots = new Set<string>()
   for (const h of roster)
     for (const n of artSlots) {
@@ -42,7 +42,9 @@ test('The 132 skill slots resolve independently without downloading any card art
       assert.ok(source.includes(n === 2 ? h.name : h.skills[n].name))
       if (n !== 2) assert.equal(cardArt(h.id, n), skillArt(h.id, n))
     }
-  assert.equal(slots.size, 132)
+  assert.equal(slots.size, 180)
+  const extras = Array.from({ length: 8 }, (_, i) => label(cardArt(roster[0].id, -1 - i)))
+  assert.equal(new Set(extras).size, 8)
   assert.notEqual(cardArt(roster[0].id, -2), face(roster[0].id))
 })
 test('Trait labels cover all eighteen synergies and the index', () => {

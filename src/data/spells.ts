@@ -1,4 +1,5 @@
 // Damage is measured in multiples of the caster's ATK, healing in fractions of shared HP.
+export const secondaryPower = 0.7
 export type Spell = {
   power?: number
   all?: boolean
@@ -59,6 +60,14 @@ export const spells: Record<number, [Spell, Spell, Spell]> = {
     { power: 2.8, all: true, poison: 4 },
   ],
   3026: [{ power: 2.2 }, { shield: 1.8, counter: 1.1 }, { power: 1.65, hits: 3 }],
+  3035: [{ power: 1.95 }, { power: 1.2, all: true, energy: 7 }, { power: 3.05, all: true, energy: 15 }],
+  3013: [{ power: 1.85, weak: 2 }, { defend: 0.19 }, { power: 3.05, all: true }],
+  3033: [
+    { power: 1.95, charge: 18 },
+    { power: 1.25, all: true, expose: 2, weak: 1 },
+    { power: 3.1, all: true, charge: 45 },
+  ],
+  3045: [{ power: 1.55, shield: 1.75 }, { shield: 3.8 }, { shield: 5.5, counter: 1.35 }],
   3143: [
     { power: 2.1, charge: 20 },
     { power: 1.25, expose: 2, all: true },
@@ -96,6 +105,18 @@ export const spells: Record<number, [Spell, Spell, Spell]> = {
     { power: 1.5, all: true },
     { power: 5.3, crit: 0.55 },
   ],
+  3041: [
+    { power: 1.95, frail: 2 },
+    { power: 1.48, all: true, insight: 3 },
+    { power: 5.2, crit: 0.35 },
+  ],
+  3043: [{ power: 2.25, expose: 2 }, { shield: 3.9, defend: 0.1 }, { power: 5.05 }],
+  3071: [
+    { power: 1.7, poison: 1 },
+    { power: 1.16, all: true, frail: 2 },
+    { power: 2.75, all: true, poison: 3 },
+  ],
+  3010: [{ power: 2.3 }, { power: 1.36, all: true, weak: 1, charge: 15 }, { power: 3.4, all: true }],
   3066: [
     { power: 2.3, insight: 3 },
     { buff: 0.3, insight: 4 },
@@ -123,11 +144,19 @@ export const spells: Record<number, [Spell, Spell, Spell]> = {
     { all: true, power: 2.6, poison: 6 },
   ],
   3062: [{ power: 2.35, weak: 1 }, { power: 1.5, energy: 15 }, { power: 6.2 }],
-  3080: [
-    { shield: 3.1, defend: 0.25 },
-    { heal: 0.14, buff: 0.18 },
-    { power: 3.2, all: true, heal: 0.2 },
+  3080: [{ shield: 3.1 }, { heal: 0.14, buff: 0.18 }, { power: 3.2, all: true }],
+  3051: [
+    { power: 2.2, drain: 0.22 },
+    { power: 2.12, weak: 2, all: true },
+    { power: 3.25, all: true, drain: 0.32 },
   ],
+  3003: [{ power: 2.25 }, { power: 3.25, weak: 2 }, { power: 3.6, all: true }],
+  3073: [
+    { power: 2.3, crit: 0.12 },
+    { power: 1.47, all: true },
+    { power: 5.25, crit: 0.25 },
+  ],
+  3082: [{ power: 1.95, weak: 2 }, { heal: 0.12 }, { shield: 6.4, clean: true, defend: 0.15 }],
   3105: [{ power: 2.4, follow: 1 }, { power: 2 }, { power: 3.5, all: true, follow: 2 }],
   3109: [
     { power: 1.75, heal: 0.05, follow: 1 },
@@ -162,10 +191,30 @@ export const spells: Record<number, [Spell, Spell, Spell]> = {
     { heal: 0.16, energy: 15 },
     { buff: 0.5, heal: 0.15, cards: 3 },
   ],
+  3053: [
+    { power: 1.92, frail: 2 },
+    { heal: 0.15, clean: true },
+    { power: 5.15, crit: 0.5, clean: true },
+  ],
+  3065: [
+    { power: 2.22, weak: 2 },
+    { power: 2, all: true },
+    { power: 3.6, all: true, cards: 1 },
+  ],
+  3079: [
+    { power: 2.05, weak: 2, expose: 2 },
+    { clean: true, cards: 1, insight: 4, shield: 4.5 },
+    { power: 5.25 },
+  ],
+  3081: [
+    { power: 1.55, all: true },
+    { all: true, expose: 2, buff: 0.16 },
+    { power: 3.75, all: true },
+  ],
   3086: [
-    { power: 2.9, charge: 35 },
-    { all: true, power: 3.2, charge: 30 },
-    { all: true, power: 4.6, charge: 100 },
+    { power: 2.3, charge: 35 },
+    { all: true, power: 2.65, charge: 30 },
+    { all: true, power: 3.8, charge: 100 },
   ],
   3120: [
     { power: 1.3, all: true, hits: 2, burn: 0.2 },
@@ -191,6 +240,6 @@ export const spells: Record<number, [Spell, Spell, Spell]> = {
   3146: [
     { draw: 1, cards: 1 },
     { power: 1.45, all: true, field: 35 },
-    { power: 3.5, all: true, field: 100, energy: 50 },
+    { power: 3.5, all: true, field: 100, energy: 20 },
   ],
 }

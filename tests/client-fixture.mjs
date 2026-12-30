@@ -8,11 +8,13 @@ import { manualKey } from '../src/engine/saves.ts'
 
 /** Fresh browser storage and production build. Save fixtures never touch the installed game. */
 export async function openClient(folder = '') {
-  const output = 'artifacts/' + meta.version + '/' + folder
+  const output = (process.env.STORM_EVIDENCE || 'artifacts/' + meta.version) + '/' + folder
   fs.mkdirSync(output, { recursive: true })
   const server = await preview({
     build: { outDir: process.env.STORM_DIST || 'dist' },
-    preview: { host: '127.0.0.1', port: 0, strictPort: true, open: false },
+    // On Windows a randomly allocated port may be blocked by Chromium (e.g. 6668).
+    // Vite takes the next available local port when other suites are already running.
+    preview: { host: '127.0.0.1', port: 4173, strictPort: false, open: false },
   })
   const browser = await chromium.launch({
     channel: process.env.STORM_BROWSER || (process.platform === 'win32' ? 'msedge' : undefined),

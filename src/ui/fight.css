@@ -201,6 +201,19 @@
 .enemyInfo .progress i {
   background: #da8e76;
 }
+.guardRange {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-right: 2px solid #abf0f1;
+  background: repeating-linear-gradient(115deg, #437e8c99 0 3px, transparent 3px 6px);
+}
+.guardRange[data-active='true'] {
+  background-color: #479da566;
+}
+.readIntent .guardRule {
+  font-size: 16px;
+  color: #a2d6df;
+}
 .targetMarker {
   height: 36px;
   width: 36px;
@@ -319,6 +332,22 @@
   color: var(--gold);
   background: radial-gradient(#1a2928, #11222085, transparent);
   border-radius: 100%;
+}
+.key .edictArt {
+  position: absolute;
+  inset: 8px;
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  opacity: 0.66;
+  mask-image: radial-gradient(black 49%, transparent 75%);
+}
+.key.ready .edictArt {
+  opacity: 1;
+}
+.key.cooling .edictArt {
+  opacity: 0.38;
+  filter: grayscale(0.65);
 }
 .key .dial {
   position: absolute;
@@ -443,6 +472,23 @@
   align-items: center;
   flex-direction: column;
   gap: 5px;
+}
+.skillLabel.commandScene {
+  width: 450px;
+  isolation: isolate;
+  padding: 14px 52px;
+  text-shadow:
+    0 2px 4px #000,
+    0 0 10px #000;
+}
+.commandScene .edictArt {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.78;
+  mask-image: linear-gradient(90deg, transparent, black 18%, #0007 48%, black 82%, transparent);
 }
 .skillLabel b {
   font: 15px var(--ui);

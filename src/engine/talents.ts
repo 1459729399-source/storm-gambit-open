@@ -1,8 +1,11 @@
+import { startingLife, volleyLimit } from './limits'
 import type { Combat } from './battle'
+import { battleCoins } from './economy'
 import type { Card, Enemy, Unit } from './model'
 import { byUid, heroes, pick } from './model'
 import type { Spell } from '../data/spells'
 import { atk } from './town'
+import { turnAssists } from './assists'
 
 function grow(record: Record<string, number>, key: string, amount: number) {
   return (record[key] = (record[key] || 0) + amount)
@@ -11,7 +14,9 @@ export function improvisation(c: Combat, count: number, crit = false) {
   const { t, b, s } = c
   if (count > 0 && c.alive.length && c.support(3108))
     c.assist(3108, '即兴咒语 · 增伤 ' + Math.round(30 * c.amp) + '%')
-  const multiplier = (0.58 + (b.stats.improv || 0)) * (1 + 0.3 * c.support(3108)) * (crit ? 1.5 : 1)
+  count = Math.min(count, volleyLimit)
+  const multiplier =
+    ((t.启示 >= 6 ? 0.35 : 0.52) + (b.stats.improv || 0)) * (1 + 0.3 * c.support(3108)) * (crit ? 1.5 : 1)
   for (let i = 0; i < count && c.alive.length; i++) {
     const targets = t.启示 >= 6 ? c.alive : [pick(s, c.alive)]
     for (const enemy of targets) c.raw(c.lead, enemy, atk(s, c.lead) * multiplier, '即兴咒语', '', crit, true)
@@ -24,9 +29,20 @@ export function improvisation(c: Combat, count: number, crit = false) {
 function interrupt(e?: Enemy) {
   if (e && e.hp && (e.intent === 2 || e.intent === 4)) e.intent = 0
 }
+export const negative = (e: Enemy) =>
+  [e.frail, e.weak, e.expose, e.poison, e.stun, e.burn].filter(Boolean).length
+
+// 燃烧计剩余回合，和薪血技能支付的生命分开。点燃只延长持续时间。
+export function ignite(e: Enemy, turns: number) {
+  e.burn = Math.min(4, (e.burn || 0) + turns)
+}
 function widenHealth(c: Combat, amount: number) {
-  const n = Math.round(c.b.max * amount)
-  c.b.max += n
+  const { b } = c
+  const base = startingLife(b)
+  const n = Math.min(Math.round(base * amount), Math.round(base * 0.35) - (b.stats.growth || 0))
+  if (n <= 0) return
+  grow(b.stats, 'growth', n)
+  b.max += n
   c.heal(n)
 }
 
@@ -63,6 +79,24 @@ export function prepareSpell(c: Combat, u: Unit, p: Spell, slot: number, rank: n
       break
     case 3018:
       if (over) p.melt = true
+      break
+    case 3035:
+      if (slot === 0 && b.turn === 1) p.power! += 0.4
+      if (over) grow(f, 'ritual', 0.2)
+      break
+    case 3013:
+      if (slot === 1) grow(f, 'precision', 0.12)
+      if (ult) for (const e of c.alive) interrupt(e)
+      if (over) p.frail = 2
+      break
+    case 3033:
+      if (p.charge && !('电能' in b.domains)) p.shield = p.charge / 10
+      if (slot === 1 && a.volt) p.power! += 0.45
+      if (over) for (const e of c.alive) e.voltage = Math.max(e.voltage || 0, 2)
+      break
+    case 3045:
+      if (slot === 1 && b.hp < b.max / 2) p.defend = 0.18
+      if (over) p.heal = 0.05
       break
     case 3143:
       if (over) {
@@ -101,6 +135,32 @@ export function prepareSpell(c: Combat, u: Unit, p: Spell, slot: number, rank: n
     case 3004:
       if (slot === 1) p.all = true
       break
+    case 3041:
+      if (slot === 0 && rank > 1) p.crit = 0.3
+      if (ult && target?.frail) p.crit = 0.7
+      if (over) p.insight = 3
+      break
+    case 3043:
+      if (ult && b.shield) p.follow = 1
+      if (over) p.shield = 2.4
+      break
+    case 3071:
+      if (slot === 0 && b.turn % 2) p.poison = 3
+      if (slot === 1) {
+        if (b.turn % 2) p.weak = 2
+        else p.poison = 2
+      }
+      if (ult && b.turn >= 3) p.power! += 0.8
+      if (over) p.melt = true
+      break
+    case 3010:
+      if (slot === 0 && target) target.shield = 0
+      if (ult)
+        for (const e of c.alive) {
+          interrupt(e)
+          if (over) e.shield = 0
+        }
+      break
     case 3066:
       if (slot === 0) {
         grow(a, 'eureka', 2)
@@ -115,8 +175,8 @@ export function prepareSpell(c: Combat, u: Unit, p: Spell, slot: number, rank: n
       break
     case 3083:
       if (slot !== 0 && a.wine) {
-        grow(f, 'precision', 0.1 * a.wine)
-        grow(f, 'crit', 0.12 * a.wine)
+        grow(f, 'precision', 0.08 * Math.min(3, a.wine))
+        grow(f, 'crit', 0.1 * Math.min(3, a.wine))
       }
       break
     case 3097:
@@ -150,8 +210,32 @@ export function prepareSpell(c: Combat, u: Unit, p: Spell, slot: number, rank: n
       if (slot === 0) f.empathy = 0.4
       if (slot === 1) grow(f, 'buff', Math.min(1, (a.empathy || 0) / b.max))
       break
+    case 3051:
+      p.power! *= 1 + 0.1 * Math.min(3, b.turn - 1)
+      if (over) p.clean = true
+      break
+    case 3003:
+      if (slot === 0 && target?.weak) p.power! += 0.62
+      if ((ult || (slot === 1 && rank > 1)) && target && (s.wave % 5 || target !== b.enemies[0]))
+        target.stun = 1
+      if (over) p.expose = 2
+      break
+    case 3073:
+      if (slot === 0 && target) ignite(target, 2)
+      if (slot === 1) for (const e of c.alive) ignite(e, 1)
+      if (ult && target?.burn) {
+        p.power! += 0.48 * target.burn
+        p.crit! += 0.1 * target.burn
+      }
+      if (over) p.follow = 2
+      break
+    case 3082:
+      if (slot === 0 && b.shield) c.energy(u, 18)
+      if (slot === 1 && b.hp < b.max / 2) p.heal = 0.2
+      if (over) p.heal = 0.06
+      break
     case 3105:
-      if (slot === 0) grow(a, 'follow', 0.12)
+      if (slot === 0 && grow(a, 'windStacks', 1) <= 4) grow(a, 'follow', 0.12)
       if (ult) a.wind = u.uid
       if (over) {
         f.doubleFollow = 1
@@ -178,9 +262,13 @@ export function prepareSpell(c: Combat, u: Unit, p: Spell, slot: number, rank: n
       if (over) p.melt = true
       break
     case 3108:
-      if (slot === 0) grow(a, 'improv', 0.1)
+      if (slot === 0 && grow(a, 'preludes', 1) <= 3) grow(a, 'improv', 0.1)
       if (slot === 1) f.quartet = 1
-      if (ult) improvisation(c, Math.max(4, Math.floor((b.domains.启示 || 0) / 2)) * (over ? 2 : 1), over)
+      if (ult) {
+        const spent = Math.min(over ? 24 : 32, 2 * Math.floor((b.domains.启示 || 0) / 2))
+        if (spent) b.domains.启示 -= spent
+        improvisation(c, Math.max(4, spent / 2) * (over ? 2 : 1), over)
+      }
       break
     case 3113:
       if (slot === 0) f.record = 1
@@ -194,7 +282,7 @@ export function prepareSpell(c: Combat, u: Unit, p: Spell, slot: number, rank: n
       break
     case 3125:
       if (slot === 0) widenHealth(c, 0.045)
-      if (ult) widenHealth(c, 0.2)
+      if (ult) widenHealth(c, 0.12)
       if (over) {
         c.token(-2)
         c.token(-2)
@@ -226,6 +314,31 @@ export function prepareSpell(c: Combat, u: Unit, p: Spell, slot: number, rank: n
       }
       if (ult) a.rusalka = u.uid
       break
+    case 3053:
+      if (slot === 0) grow(f, 'precision', 0.15)
+      if (ult) grow(f, 'crit', 0.25)
+      if (over) p.heal = 0.075
+      break
+    case 3065:
+      if (slot === 0 && target) {
+        target.mark = 2
+        if (rank >= 2) p.insight = 3
+      }
+      if (slot === 1 && rank >= 2) p.power! += 0.38
+      if (slot === 1 && target?.mark) p.energy = 15
+      if (ult && target?.mark) p.power! += 0.6
+      if (over) p.cards = 3
+      break
+    case 3079:
+      if (ult && target) p.power! += Math.min(4, negative(target)) * 0.6
+      if (over) p.cards = 2
+      break
+    case 3081:
+      if (slot === 1 && c.alive.some((e) => e.burn)) p.defend = 0.18
+      if (ult && target?.burn) grow(f, 'ritual', 0.18)
+      if (slot === 0 || ult) for (const e of c.alive) ignite(e, 2)
+      if (over) p.frail = 2
+      break
     case 3128:
       if (slot === 0) a.execute = Math.max(0.2, a.execute || 0)
       break
@@ -236,7 +349,7 @@ export function prepareSpell(c: Combat, u: Unit, p: Spell, slot: number, rank: n
           c.recycle(card)
           b.hand.splice(b.hand.indexOf(card), 1)
           c.token(-4)
-          s.gold++
+          battleCoins(s, 'treasury')
         }
       }
       if (slot === 1 && target) target.gilded = 1
@@ -275,6 +388,7 @@ export function finishCard(c: Combat, card: Card, rank: number) {
 export function onTurn(c: Combat) {
   const { b } = c,
     { stats: a } = b
+  turnAssists(c)
   if (a.boneZone) c.allEnergy(20)
   if (a.witch) c.token(-7)
   if (a.rusalka) c.token(-8)
@@ -290,6 +404,11 @@ export function onTurn(c: Combat) {
 }
 export function onHit(c: Combat, u: Unit, e: Enemy, crit: boolean, kind: string) {
   const { s, b } = c
+  if (crit && !b.turnBuff.tooth && c.support(3053) && c.f.includes(u)) {
+    b.turnBuff.tooth = 1
+    const healing = c.heal(b.max * 0.06 * c.amp)
+    c.assist(3053, healing ? '首次暴击 · 回复 ' + healing : '首次暴击 · 生命已满', { healing })
+  }
   if (!e.hp) return
   const caster = byUid(s, e.bone || 0)
   if (caster && heroes[u.id].damage === '现实')

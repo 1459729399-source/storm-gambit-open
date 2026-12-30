@@ -8,14 +8,25 @@ import { chromium, _electron as electron } from 'playwright'
 import assert from 'node:assert/strict'
 import { newGame } from '../src/engine/town.ts'
 import { clearSeeds, retrySeed } from './boards.ts'
-import { giftDecision, playRun, canAutoCombine } from './play-run.ts'
+import { giftDecision, playRun, canAutoCombine, frontSwap, adjustsFront } from './play-run.ts'
 import { standardClears, difficulties, unlockTarget, highSanity } from '../src/engine/difficulty.ts'
 import { heroes, front, units } from '../src/engine/model.ts'
 const desktop = process.argv.includes('--desktop')
 const challenge = process.argv.includes('--challenge')
 const finalTier = process.argv.includes('--final')
 const standard = process.argv.includes('--standard')
-const difficulty = finalTier ? 19 : challenge ? 10 : standard ? 5 : 0
+const levelArg = process.argv.find((v) => v.startsWith('--rank='))
+const difficulty = levelArg
+  ? Number(levelArg.slice(7)) - 1
+  : finalTier
+    ? 19
+    : challenge
+      ? 10
+      : standard
+        ? 5
+        : 0
+assert.ok(Number.isInteger(difficulty) && difficulty >= 0 && difficulty < difficulties.length)
+if (challenge) assert.equal(difficulty, 10)
 const seed = Number(process.env.SEED || (challenge ? retrySeed : clearSeeds[difficulty]))
 const reducedMotion = process.env.FULL_MOTION ? 'no-preference' : 'reduce'
 const flags = ['--mute-audio', ...(process.env.STORM_CANVAS ? ['--disable-gpu', '--disable-webgl'] : [])]
@@ -96,8 +107,7 @@ p.on('response', (r) => {
 })
 const state = () => p.evaluate(() => JSON.parse(localStorage.getItem('storm-gambit-open.run.v1')))
 const output =
-  'artifacts/' +
-  meta.version +
+  (process.env.STORM_EVIDENCE || 'artifacts/' + meta.version) +
   (desktop ? '/desktop' : '') +
   '/rank-' +
   difficulties[difficulty].number +
@@ -242,6 +252,15 @@ try {
       await click('[aria-label="关闭"]')
       s = await state()
     }
+    if (adjustsFront(difficulty)) {
+      const swap = frontSwap(s)
+      if (swap) {
+        const uid = s.slots[swap[0]].uid
+        await drag(...swap)
+        s = await state()
+        assert.equal(s.slots[swap[1]]?.uid, uid)
+      }
+    }
     if (s.wave % 5 === 0) await shot('prep-' + s.wave)
     await tap('开始战斗')
     s = await state()
@@ -308,6 +327,7 @@ try {
   assert.equal(s.phase, 'won')
   const expected = playRun(seed, undefined, difficulty)
   assert.deepEqual(s.history, expected.history)
+  assert.deepEqual(s.accounts, expected.accounts)
   assert.equal(s.sanity, expected.sanity)
   assert.equal(claims, expected.flags.discoveries || 0)
   await p.waitForFunction(

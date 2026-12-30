@@ -1,5 +1,5 @@
 import { cardArt, skillArt } from '../data/skillArt'
-import { spells } from '../data/spells'
+import { spells, secondaryPower } from '../data/spells'
 import {
   attackAffinity,
   canMerge,
@@ -9,6 +9,7 @@ import {
   moveCost,
   playRank,
   ritualNeedsTarget,
+  ritualReady,
   spellScale,
 } from '../engine/battle'
 import { battleUnit, front, heroes, type Game, type Card, type Unit } from '../engine/model'
@@ -44,9 +45,10 @@ function Power({
   return (
     <em>
       {p.all ? '群体' : '单体'}
-      {heroes[id].damage}创伤　基础倍率{' '}
+      {heroes[id].damage}创伤　{p.all ? '主/次' : '基础倍率'}{' '}
       <strong>
-        {percent}%{p.hits ? ' × ' + p.hits : ''}
+        {percent}%{p.all ? ' / ' + Math.round(percent * secondaryPower) + '%' : ''}
+        {p.hits ? ' × ' + p.hits : ''}
       </strong>
     </em>
   )
@@ -230,8 +232,8 @@ function RitualCard({ unit, over }: { unit: Unit; over: boolean }) {
 export function Hand({ signal }: { signal?: Signal }) {
   const { s, cfg, speed } = useMatch()
   const b = s.b!
-  const rituals = front(s).filter((u) => b.meter[u.uid] >= 100)
   const quick = tiers(s).仪式 >= 8
+  const rituals = front(s).filter((u) => ritualReady(b, u.uid, quick))
   const { ref, flights } = useHandMotion(s, signal, cfg.reduce, rituals)
   const count = b.hand.length + rituals.length
   return (

@@ -235,7 +235,12 @@ for (const [seed, level] of [
     )
     assert.equal(ending.phase, 'won')
     assert.equal(ending.history.length, level === 10 ? 26 : 25)
-    assert.equal(ending.history.filter((record) => record.prize).length, 15)
+    const eligible = ending.history.filter((record) => record.win && /-[145]$/.test(record.stage))
+    assert.deepEqual(
+      ending.history.filter((record) => record.prize),
+      eligible,
+    )
+    assert.equal(eligible.length, level === 19 ? 13 : 15)
     assert.deepEqual([...bosses], [5, 10, 15, 20, 25])
     const endless = restore(ending)
     advance(endless)

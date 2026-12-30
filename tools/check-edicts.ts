@@ -5,7 +5,7 @@ import { difficulties, type Difficulty } from '../src/engine/difficulty'
 import { edicts } from '../src/engine/model'
 
 const version = JSON.parse(fs.readFileSync('package.json', 'utf8')).version
-const folder = 'artifacts/' + version
+const folder = process.env.STORM_EVIDENCE || 'artifacts/' + version
 const firstSeed = 7200
 const count = Number(process.argv[2] || 300)
 if (!Number.isInteger(count) || count < 1 || count > 5000) throw Error('Expected 1–5000 seeds')

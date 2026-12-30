@@ -1,8 +1,8 @@
 import { badge, media, hasMedia } from '../data/labels'
 import type { ReactNode } from 'react'
-import { X, ArrowRight, Feather, Coins } from 'lucide-react'
+import { X, ArrowRight, Feather } from 'lucide-react'
 import { face, heroes, type Unit } from '../engine/model'
-import { itemInfo } from '../engine/town'
+import { itemInfo, saleDetails } from '../engine/town'
 import type { Spell } from '../data/spells'
 import { emblems } from '../data/rules'
 import { traitIcon, traitIcons } from '../data/traitArt'
@@ -22,6 +22,7 @@ export type Panel =
   | 'edict'
   | 'gear'
   | 'log'
+  | 'accounts'
   | 'deck'
   | 'lineup'
   | 'restart'
@@ -213,10 +214,48 @@ export function Avatar({ u }: { u: Unit }) {
     </div>
   )
 }
+export function EdictArt({ index }: { index: number }) {
+  const art = 'props/edict-' + (index + 1) + '.webp'
+  return (
+    <img
+      className="edictArt"
+      src={media(art, () => badge(['Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ'][index], index))}
+      alt=""
+      draggable={false}
+    />
+  )
+}
+export const coinLabel = () => media('props/currency.png', () => badge('金', 3, 'square', 3))
+export function RewardIcon({ ticket = false }: { ticket?: boolean }) {
+  return (
+    <img
+      className={ticket ? 'rewardIcon ticketIcon' : 'rewardIcon coinIcon'}
+      src={ticket ? media('props/ticket.png', () => badge('券', 0)) : coinLabel()}
+      alt=""
+      draggable={false}
+    />
+  )
+}
+export function SaleValue({ unit, dragging = false }: { unit: Unit; dragging?: boolean }) {
+  const { free, priced, cost, deduction, value } = saleDetails(unit)
+  const math = priced ? priced + '张×' + cost + '金' + (deduction ? ' − 折价1金' : '') : ''
+  const gifts = free ? free + '张赠卡不计价' : ''
+  return (
+    <span className="saleValue">
+      <span>
+        {dragging && '拖至此处'}
+        {value ? '出售' : '遣返'}
+        {dragging && ' ' + heroes[unit.id].name}
+        <Coin value={value} />
+      </span>
+      {(free > 0 || unit.stars > 1) && <small>{[math, gifts].filter(Boolean).join(' · ')}</small>}
+    </span>
+  )
+}
 export function Coin({ value }: { value: number }) {
   return (
     <span className="coin">
-      <Coins size={21} strokeWidth={1.6} />
+      <RewardIcon />
       {value}
     </span>
   )
@@ -285,7 +324,7 @@ export function Dialog({
           <Feather size={26} />
           <h2>{title}</h2>
           <span className="latin">{en}</span>
-            {headerAction}
+          {headerAction}
           <button className="icon" aria-label="关闭" onClick={close}>
             <X />
           </button>

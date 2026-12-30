@@ -1,12 +1,19 @@
 # 暴雨弈局 · Storm Gambit Open
 
-**[下载 Windows x64 安装包 · v0.8.2](https://github.com/1459729399-source/storm-gambit-open/releases/download/v0.8.2/StormGambitOpen-0.8.2-x64.msi)** · [版本索引与免安装包](docs/RELEASES.md) · [GitHub Releases](https://github.com/1459729399-source/storm-gambit-open/releases)
+**[下载 Windows x64 安装包 · v0.8.3](https://github.com/1459729399-source/storm-gambit-open/releases/download/v0.8.3/StormGambitOpen-0.8.3-x64.msi)** · [版本索引与免安装包](docs/RELEASES.md) · [GitHub Releases](https://github.com/1459729399-source/storm-gambit-open/releases)
 
 单人策略卡牌游戏。用金币招募角色，把主力放在前线组成牌库，安排幕后成员提供支援，再用合卡、装备和羁绊打过五个章节。第 25 波获胜后可以继续挑战无尽模式。
 
-**安装后即可离线游玩。** 开源版有 44 个可招募角色、18 条羁绊、20 档逐级解锁难度、满编演练和本地存读档。角色和卡面使用文字铭牌，战斗保留程序特效。默认静音，不需要下载其他游戏的资源。
+**安装后即可离线游玩。** 开源版有 60 个可招募角色、18 条羁绊、20 档逐级解锁难度、满编演练和本地存读档。角色和卡面使用文字铭牌，战斗保留程序特效。默认静音，不需要下载其他游戏的资源。
 
 [操作手册](docs/CONTROLS.md) · [本地素材接口](docs/MEDIA.md) · [版权与使用声明](NOTICE.md) · [GPL-3.0-or-later](LICENSE)
+
+## v0.8.3 更新
+
+- **阵容扩展**　新加入 16 人，单羁绊和双羁绊各 8 人。可在备战时直接换下前线或幕后成员，空队且金币不足时有应急上阵选项。
+- **名人卡图鉴**　标题页可查看全部 32 张名人卡和 11 页玩法指南。名人卡显示编号、类别和品阶，4 道领队律令和 8 张特殊手牌使用各自的文字标识。
+- **金币收支**　点备战余额或战后的「金币收益」可查看每一战的收入、开支和重试记录。角色详情显示出售价格的计算方式，碰牌赠卡和应急支援的免费份数不计入售价。
+- **战斗与无尽**　调整商店、后期升级费用、首回合减伤和三星五费的登场顺序。退出旧客户端再升级，可继续使用开源版 0.8.2 的自动进度、手动存档和难度记录。
 
 ## v0.8.2 更新
 
@@ -39,6 +46,12 @@ npm run dev
 | `npm run test:smoke` | 验证首屏、开局、上阵和战斗，并检查加载错误 |
 | `npm run test:card-hand` | 检查五张仪式牌与满手牌同屏、选敌、合卡和临时升阶 |
 | `npm run test:ladder` | 检查开发者开关、20 档正常解锁、通关奖杯与风眼印记 |
+| `npm run test:fame` | 检查 32 张名人卡、选秀和持有栏 |
+| `npm run test:accounts` | 检查逐战收支、重试和旧记录 |
+| `npm run test:guide` | 检查 11 页引导和不同窗口尺寸 |
+| `npm run test:roster-layout` | 检查 60 个角色的详情和装备售价 |
+| `npm run test:coach` | 验证满员换位和应急上阵 |
+| `npm run test:endless` | 验证无尽模式和登场顺序 |
 | `npm run test:campaign` | 通过界面完成固定种子战役，检查存档和无尽模式 |
 | `npm run balance` | 运行各档难度的固定策略模拟 |
 

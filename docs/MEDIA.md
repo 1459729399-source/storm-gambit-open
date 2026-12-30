@@ -12,6 +12,8 @@
 | `art/{id}-art.webp`、`art/{id}-alt-art.webp` | 详情页的初始和晋升造型 |
 | `art/{id}.webp`、`art/{id}-alt.webp` | 备战与战斗中的静态形象 |
 | `skills/` | 调用 [skillFile](../src/data/skillArt.ts) 获取三个技能槽位的 PNG 文件名 |
+| `props/edict-1.webp` 至 `props/edict-4.webp` | 各律令的横幅，未配置时使用罗马数字 |
+| `props/currency.png` 和 `props/ticket.png` | 金币与免费刷新券 |
 | `props/{code}.png` | 道具图标，编号来自 [rules.ts](../src/data/rules.ts) |
 | `affinity/` | [羁绊图标](../src/data/traitArt.ts) 与 [属性、类别及星级图标](../src/ui/Parts.tsx) |
 | `realms/{id}.png` | 五费角色的仪式背景 |

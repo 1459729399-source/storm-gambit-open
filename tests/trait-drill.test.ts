@@ -53,7 +53,8 @@ test('所有 43 档均能用真实角色和装备试阵，10 人与 11 人切换
 })
 test('高档试阵真实生效，8 电能开场三轮落雷，6 升阶移牌免费，6 缄默同时施加三类减益', () => {
   const lightning = newTraitDrill({ name: '电能', tier: 8 })
-  assert.equal(units(lightning).filter((u) => u.equip.includes('BH')).length, 2)
+  assert.equal(units(lightning).filter((u) => u.equip.includes('BH')).length, 0)
+  assert.equal(synergy(lightning).电能, 8, '新增两名原生电能角色后无需转职')
   start(lightning)
   assert.equal(lightning.b!.stats.volt, 3)
   assert.ok(lightning.b!.ap >= 4)

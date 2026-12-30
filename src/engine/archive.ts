@@ -1,5 +1,6 @@
-import { art, battleUnit, heroes, type Game, type Unit } from './model'
+import { art, battleUnit, heroes, units, type Game, type Unit } from './model'
 import { validDifficulty, rulesFor, legacyRanks } from './difficulty'
+import { validAccounts } from './economy'
 import { bossAt } from './campaign'
 import { heroBanned, emblemBanned, augmentBanned } from './bans'
 import { gear, augments, traits } from '../data/rules'
@@ -22,6 +23,8 @@ const validUnit = (u: Unit) =>
   Number.isInteger(u.uid) &&
   u.uid > 0 &&
   [1, 2, 3].includes(u.stars) &&
+  (u.freeCopies === undefined ||
+    (Number.isInteger(u.freeCopies) && u.freeCopies >= 0 && u.freeCopies <= 3 ** (u.stars - 1))) &&
   Array.isArray(u.equip) &&
   u.equip.every(validGear)
 const allowed = (id: number) => Number.isInteger(id) && id > 0 && id < augments.length
@@ -170,6 +173,7 @@ export function decodeSave(raw: string | null): Game | undefined {
       return
     if (
       !Array.isArray(s.history) ||
+      !validAccounts(s.accounts, s.history.length) ||
       !s.history.every(
         (x) =>
           x &&
@@ -242,6 +246,18 @@ export function decodeSave(raw: string | null): Game | undefined {
         return
     }
     if (!s.slots.slice(0, 5).some(Boolean)) return
+    if (s.phase === 'fight') {
+      if (b.arrivals !== undefined && !Array.isArray(b.arrivals)) return
+      if (
+        b.waiting !== undefined &&
+        (s.wave <= 25 || !Array.isArray(b.waiting) || (b.arrivals?.length ?? 0) > 1)
+      )
+        return
+      const queued = [...(b.arrivals ?? []), ...(b.waiting ?? [])]
+      const deployed = units(s).filter((u) => u.stars === 3 && heroes[u.id].cost === 5)
+      if (new Set(queued).size !== queued.length || queued.some((id) => !deployed.some((u) => u.uid === id)))
+        return
+    }
     for (const pile of [b.hand, b.deck, b.discard]) {
       if (!Array.isArray(pile)) return
       for (const c of pile) {

@@ -18,8 +18,12 @@ export const skillArt = (hero: number, slot: ArtSlot) =>
       'skill',
     ),
   )
+const actions = ['杂讯', '结晶', '续写', '术具', '支援', '改写', '咒钉', '热情']
 export function cardArt(hero: number, slot: number) {
   // The custom action and pollution cards have no hero skill slots.
-  if (slot < 0) return media('props/choice' + (4 - slot) + '.png', () => badge('指令', -slot, 'skill'))
+  if (slot < 0)
+    return media('props/choice' + (4 - slot) + '.png', () =>
+      badge(actions[-1 - slot] ?? '指令', -slot, 'skill'),
+    )
   return skillArt(hero, slot === 0 ? 0 : 1)
 }

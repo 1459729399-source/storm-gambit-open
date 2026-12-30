@@ -2,11 +2,11 @@ import type { Game } from './model'
 
 export const difficultyGroups = ['微雨', '骤雨', '暴雨', '逆流'] as const
 // One-based ranks in the interface, zero-based indices in the simulation.
-// Levels 1, 6, 11 and 16 match the four pre-ladder rule sets exactly.
+// Legacy saves map to levels 1, 6, 11 and 16, including the new cooldown floor.
 const settings = [
   // HP, attack, early pressure, sanity, boss recovery, interest, turn limit, edict wait, starting shield (%)
-  [1.0, 1.0, 0.0, 100, 8, 5, 35, 0, 0],
-  [1.1, 1.1, 0.16, 100, 8, 5, 33, 0, 0],
+  [1.0, 1.0, 0.0, 100, 8, 5, 35, 1, 0],
+  [1.1, 1.1, 0.16, 100, 8, 5, 33, 1, 0],
   [1.2, 1.2, 0.32, 100, 7, 5, 31, 1, 0],
   [1.3, 1.3, 0.48, 100, 6, 5, 29, 1, 0],
   [1.4, 1.4, 0.65, 100, 6, 5, 27, 2, 0],
@@ -153,11 +153,14 @@ export function creditRun(s: Game, record: Ladder): Ladder {
 
 export function difficultyBoost(wave: number, d: Difficulty) {
   const rules = difficulties[d]
-  // Put the first big test at the bridge, before most rosters are fully upgraded.
-  const early = Math.min(1, 0.44 + wave * 0.14) * Math.max(0, Math.min(1, (18 - wave) / 10)) * rules.early
+  // Early pressure recedes after the bridge. Restore it gradually as late shops
+  // open up, without increasing the introductory difficulty or scaling to player DPS.
+  const pressure = rules.early * (0.2 + 0.8 * Math.min(1, d / 15))
+  const early = Math.min(1, 0.44 + wave * 0.14) * Math.max(0, Math.min(1, (18 - wave) / 10)) * pressure
+  const late = Math.max(0, Math.min(1, (wave - 12) / 12)) * pressure
   return {
-    hp: rules.health + early,
-    attack: rules.attack + early,
+    hp: rules.health + early + 1.15 * late,
+    attack: rules.attack + early + 1.25 * late,
     ward: wave % 5 === 0 || wave % 5 === 4 ? rules.ward : 0,
   }
 }

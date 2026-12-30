@@ -329,7 +329,8 @@ test('律令间隔 · 手动与自动共享窗口，保留冷却中的充能与�
       assert.equal(edictWait(combat.b), interval)
       combat.key(100)
       assert.equal(combat.b.silver, 100)
-      assert.equal(canCommand(combat.b), interval === 0)
+      assert.ok(interval >= 1)
+      assert.equal(canCommand(combat.b), false)
       for (const foe of combat.b.enemies) foe.atk = 1
       for (let remaining = interval; remaining > 0; remaining--) {
         s = reload(s)
@@ -359,7 +360,7 @@ test('律令间隔 · 手动与自动共享窗口，保留冷却中的充能与�
   }
 })
 
-test('旧版四档分别映射为 01、06、11、16，战斗参数与冷却原样保留且不能重复迁移', () => {
+test('旧版四档分别映射到 01、06、11、16，保留已存的战斗状态，后续指令使用当前档位冷却', () => {
   for (const [previous, level] of legacyRanks.entries()) {
     const g = deployedGame(441, 0, level)
     delete g.bans // saves from the original four ranks had no trait restrictions
@@ -375,7 +376,7 @@ test('旧版四档分别映射为 01、06、11、16，战斗参数与冷却原�
     assert.deepEqual(loaded.b, JSON.parse(JSON.stringify(g.b)))
     assert.deepEqual(reload(loaded), loaded)
     assert.equal(rulesFor(loaded).turns, [35, 25, 20, 12][previous])
-    assert.equal(rulesFor(loaded).edictInterval, [0, 2, 3, 4][previous])
+    assert.equal(rulesFor(loaded).edictInterval, [1, 2, 3, 4][previous])
   }
   const bad = newGame(521)
   delete bad.progression

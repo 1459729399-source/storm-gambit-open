@@ -8,7 +8,7 @@ import { gear, augments } from '../src/data/rules'
 import { spells } from '../src/data/spells'
 import { playRun } from './play-run'
 test('全量棋子与配方', () => {
-  assert.equal(roster.length, 44)
+  assert.equal(roster.length, 60)
   assert.equal(Object.keys(gear).filter((k) => /^[A-H]{2}$/.test(k)).length, 36)
   assert.equal(augments.length - 1, 32)
   for (const h of roster) assert.equal(spells[h.id].length, 3)
@@ -66,7 +66,7 @@ test('全部角色、超限、装备和后台在战斗中可结算', () => {
     for (let j = 0; j < 10; j++)
       s.slots[j] = {
         uid: s.next++,
-        id: roster[(i + j) % 44].id,
+        id: roster[(i + j) % roster.length].id,
         stars: j === 0 ? 3 : 2,
         equip: j === 0 ? [Object.keys(gear)[i]] : [],
       }

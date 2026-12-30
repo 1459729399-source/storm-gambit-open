@@ -316,7 +316,6 @@
 }
 .traitRoster > div {
   display: grid;
-  grid-template-columns: repeat(10, 1fr);
   gap: 10px;
 }
 .traitRoster button {
@@ -344,6 +343,20 @@
   background: #142024ec;
   width: 72px;
   padding: 1px;
+}
+.traitRoster .manyMembers {
+  gap: 6px;
+}
+.traitRoster .manyMembers button {
+  font-size: 15px;
+}
+.traitRoster .manyMembers button img {
+  max-width: 100%;
+  height: 62px;
+}
+.traitRoster .manyMembers i {
+  width: min(72px, 100%);
+  top: 40px;
 }
 .traitRoster [data-location='上阵'] img {
   border-color: var(--teal);

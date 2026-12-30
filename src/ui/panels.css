@@ -144,7 +144,7 @@
   background: #f5e9c6;
 }
 .guide {
-  width: 1050px;
+  width: 1140px;
 }
 .split {
   display: grid;
@@ -159,7 +159,7 @@
   padding-right: 24px;
 }
 .tabs button {
-  height: 68px;
+  height: 60px;
   letter-spacing: 1px;
   color: #d3cfbd;
   justify-content: space-between;
@@ -173,15 +173,113 @@
   color: var(--gold);
   background: #d6bd8617;
 }
+.guide .tabs button {
+  height: 54px;
+}
 .guide article {
   background:
     linear-gradient(110deg, #131c1dec, #131c1dbd),
     radial-gradient(ellipse at 68% 42%, #524233, #0d191d 82%) center/cover;
   padding: 32px;
-  min-height: 427px;
+  min-height: 600px;
+  display: flex;
+  flex-direction: column;
+}
+.guidePlate {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 32px;
+  height: 158px;
+  margin: -32px -32px 26px;
+  background: linear-gradient(110deg, #0e191dee, #294241bb, #30454133);
+  border-bottom: 1px solid #cdaf7540;
+  overflow: hidden;
+}
+.guidePlate small {
+  font: 16px var(--ui);
+  color: #c0d9cc;
+  letter-spacing: 0.4px;
+}
+.guidePlate .latin {
+  color: var(--gold);
+}
+.guideExample {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  color: var(--gold);
+}
+.guideExample b {
+  font: 600 29px var(--roman);
+}
+.guideExample > svg:not(.fameArt) {
+  width: 22px;
+  flex-shrink: 0;
+}
+.guideHead,
+.guideSpell {
+  position: relative;
+  display: block;
+  width: 92px;
+  height: 106px;
+  overflow: hidden;
+  border: 1px solid #b69f7f;
+  background: radial-gradient(ellipse at 50% 78%, #78837b, #273534);
+  box-shadow: 0 5px 10px #0006;
+}
+.guideHead > img,
+.guideSpell > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 5%;
+}
+.guideSpell {
+  width: 74px;
+  border-radius: 4px;
+}
+.guideSpell > img {
+  object-position: center;
+}
+.guidePlate .stars {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  padding-block: 12px 3px;
+  background: linear-gradient(transparent, #080c0fdb);
+}
+.plate02 > img {
+  width: 340px;
+  height: 158px;
+  object-fit: cover;
+  object-position: 50% 23%;
+  mask-image: linear-gradient(90deg, transparent, #000 25%, #000 75%, transparent);
+}
+.plate03 .fameArt {
+  height: 140px;
+}
+.plate03 .fameArt + .fameArt {
+  margin-left: -44px;
+}
+.plate03 .fameArt:first-child {
+  transform: rotate(-10deg) translateY(5px);
+}
+.plate03 .fameArt:last-child {
+  transform: rotate(10deg) translateY(5px);
+}
+.guideCurrency {
+  width: 90px;
+  height: 90px;
+  object-fit: contain;
+}
+.plate07 .object {
+  width: 81px;
+  height: 81px;
 }
 .guide h3 {
-  margin: 10px 0 24px;
+  margin: 8px 0 13px;
   color: var(--paper);
   font-size: 30px;
 }
@@ -193,7 +291,8 @@
   font-size: 18px;
 }
 .guide article .ghost {
-  float: right;
+  margin-top: auto;
+  align-self: flex-end;
 }
 .edict {
   width: 1160px;
@@ -224,10 +323,6 @@
   border-color: #dfc187;
   background: radial-gradient(ellipse at center 33%, #aa8b535c, transparent 72%), #282922;
   transform: translateY(-4px);
-}
-.laws button.active {
-  outline: 1px solid #d2b47f78;
-  outline-offset: -6px;
 }
 .laws small {
   position: absolute;
@@ -400,6 +495,11 @@
   gap: 12px;
   align-items: center;
 }
+.edictEntry .edictArt {
+  height: 56px;
+  width: 130px;
+  border: 1px solid #d6bd8266;
+}
 .heroName h3 {
   font-size: 37px;
   color: var(--paper);
@@ -468,6 +568,14 @@
   grid-template-columns: 48px minmax(0, 1fr);
   gap: 15px;
   align-items: center;
+}
+.skillRow p {
+  text-wrap: balance;
+}
+.skillRow .spellRatio {
+  display: inline-block;
+  margin-inline-start: 0.7em;
+  white-space: nowrap;
 }
 .skillThumbnail {
   width: 48px;
@@ -542,6 +650,37 @@
   flex-direction: column;
   gap: 13px;
 }
+.unitPanel .exchange {
+  gap: 10px;
+}
+.exchange small {
+  font: 15px/1.6 var(--ui);
+  color: #d4ccba;
+}
+.exchange p {
+  color: #efcc92;
+  font: 18px var(--serif);
+}
+.exchange .gearRow[data-exchange] {
+  height: 60px;
+  gap: 10px;
+  padding: 5px 11px;
+}
+.exchange img {
+  width: 49px;
+  height: 49px;
+  object-fit: cover;
+  object-position: center 5%;
+  background: #fceaac18;
+  border: 1px solid var(--line);
+}
+.exchange svg {
+  margin-left: auto;
+}
+.exchange em {
+  font: 15px var(--ui);
+  color: #b8dcd2;
+}
 .manage h3 {
   margin-bottom: 10px;
 }
@@ -571,8 +710,32 @@
 .manage hr {
   margin: 12px 0;
 }
-.sellUnit {
+.manage .sellUnit {
   color: #f0a28d;
+  padding: 0 4px;
+}
+.manage .sellUnit:has(small) {
+  height: 68px;
+  min-height: 68px;
+}
+.saleValue {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  pointer-events: none;
+}
+.saleValue > span {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.saleValue small {
+  font: 15px/1.35 var(--ui);
+  color: #e8d9bb;
+  white-space: nowrap;
+}
+.sell .saleValue small {
+  font-size: 18px;
 }
 .bagPanel,
 .report,
@@ -690,9 +853,9 @@
 .report h3 {
   margin-bottom: 20px;
 }
-.report section + section > div {
+.report .reportLog {
   overflow: auto;
-  max-height: 470px;
+  max-height: 430px;
 }
 .report section button {
   display: flex;
@@ -933,97 +1096,93 @@
 }
 .draft h2 {
   font-size: 43px;
-  margin: 17px auto 38px;
+  margin: 12px auto;
 }
 .choiceList {
   display: flex;
-  gap: 40px;
+  gap: 38px;
   justify-content: center;
+  margin-top: 24px;
 }
 .choice > button:first-child {
-  width: 336px;
+  --tint: #b7d4de;
+  width: 348px;
+  height: 522px;
   display: flex;
   flex-direction: column;
-  gap: 18px;
-  height: 464px;
-  background: radial-gradient(ellipse at top, #3c4d53, #122123 78%);
-  border: 1px solid #93a9b0;
-  outline: 1px solid #e4d7a957;
+  justify-content: flex-start;
+  gap: 0;
+  background: radial-gradient(ellipse at 50% 24%, #4a5e64, #15252a 63%, #101a1c);
+  border: 1px solid var(--tint);
+  outline: 1px solid #e4d7a950;
   outline-offset: -8px;
-  padding: 24px 30px;
-  margin-bottom: 24px;
+  padding: 24px 28px;
+  margin-bottom: 18px;
+  box-shadow: 0 13px 29px #0004;
 }
 .choice.gilded > button:first-child {
-  background: radial-gradient(ellipse at top, #625339, #1e1c16 78%);
-  border-color: #dab773;
+  --tint: #f0d195;
+  background: radial-gradient(ellipse at 50% 24%, #725e3f, #28241c 63%, #191816);
 }
 .choice.prism > button:first-child {
-  background: radial-gradient(ellipse at top, #435453, #261f28 78%);
-  border-color: #bcdecc;
+  --tint: #b1eadb;
+  background: radial-gradient(ellipse at 52% 24%, #53635f, #302c39 62%, #1a1d24);
 }
-.draftType {
+.choice small {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: 14px;
+  color: var(--tint);
+  letter-spacing: 2px;
+  font: 17px var(--serif);
+}
+.choice small::before {
+  content: '';
+  flex: 1;
+  order: 1;
+  border-bottom: 1px solid currentColor;
+  opacity: 0.42;
+}
+.choice small span:last-child {
+  order: 2;
+}
+.choice .fameArt {
+  height: 257px;
+  margin: 0 0 5px;
+}
+.choice h3 {
+  font-size: 28px;
+  color: #ffe5b3;
+  letter-spacing: 2px;
+}
+.choice p {
+  width: 100%;
+  font-size: 18px;
+  line-height: 1.58;
+  text-wrap: balance;
+  margin: 12px auto;
+  color: #eae5dc;
+}
+.choice b {
+  color: var(--tint);
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 12px;
-  margin: 15px 0;
-  color: #ecf5f2;
-  letter-spacing: 5px;
-  font: 600 31px var(--serif);
-}
-.draftType::before,
-.draftType::after {
-  content: '';
-  height: 1px;
-  width: 25px;
-  background: currentColor;
-  opacity: 0.5;
-}
-.choice > button:first-child {
-  height: 398px;
-}
-.choice.prism .draftType {
-  color: #bdebdc;
-}
-.choice.gilded .draftType {
-  color: #fae1b1;
-}
-.bookGrade {
-  padding: 15px 10px;
-  white-space: nowrap;
-  color: #c2d6e0;
-  border-block: 1px solid currentColor;
-}
-.grade2 {
-  color: var(--gold);
-}
-.grade3 {
-  color: #b4e4d6;
-}
-
-.choice strong,
-.choice b {
-  color: var(--gold);
-  display: flex;
-  align-items: center;
-  gap: 12px;
+  gap: 6px;
   font-size: 19px;
+  letter-spacing: 4px;
+  margin-top: auto;
+  border-top: 1px solid #ddcdac3b;
+  padding-top: 12px;
+  width: 75%;
 }
-.choice h3 {
-  font-size: 26px;
-  color: #f2d4a0;
-}
-.choice p {
-  font-size: 18px;
-  min-height: 94px;
-}
-.choice small {
-  font: 17px var(--serif);
-  color: #ebdbb9;
-}
-.choice button:first-child:hover {
+.choice button:first-child:is(:hover, :focus-visible) {
   transform: translateY(-7px);
-  filter: brightness(1.18);
+  box-shadow:
+    0 12px 44px #0009,
+    inset 0 0 22px #f9ecc415;
+  outline-color: var(--tint);
 }
 .relicList button {
   max-width: 225px;

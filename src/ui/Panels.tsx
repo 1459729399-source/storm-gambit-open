@@ -4,7 +4,6 @@ import { skillArt, type ArtSlot } from '../data/skillArt'
 import {
   ChevronRight,
   Check,
-  KeyRound,
   LockKeyholeOpen,
   Clock3,
   Music2,
@@ -23,11 +22,14 @@ import {
   SkillAttribute,
   Item,
   Coin,
+  SaleValue,
+  EdictArt,
   seq,
   sortColor,
   Dial,
 } from './Parts'
 import { SupportPanel, ResistancePanel, SkillSummary } from './Support'
+import { Accounts } from './Accounts'
 import { BanPanel } from './Bans'
 import { traitBanned, heroBanned } from '../engine/bans'
 import { GearView } from './Gear'
@@ -68,82 +70,27 @@ import {
   capacity,
   type Unit,
 } from '../engine/model'
-import { getTraits, unequip, itemInfo, atk, life, move, sale, sell, canField } from '../engine/town'
+import {
+  getTraits,
+  unequip,
+  itemInfo,
+  atk,
+  life,
+  move,
+  sell,
+  canField,
+  attackGrowth,
+  lifeGrowth,
+} from '../engine/town'
 import { TraitBook } from './Traits'
 import { CampaignMap } from './Campaign'
-import { augments, odds, traits } from '../data/rules'
+import { FameBook } from './FameBook'
+import { odds } from '../data/rules'
+import { traitSteps } from '../data/traits'
 import { spells } from '../data/spells'
 
-const guides = [
-  [
-    '如何开始',
-    '每局共有五个时代、25 波战斗。开局随机获得 3 名一费角色，拖动上阵或点击「一键上阵」。按 M 查看每波敌人和奖励。战败会损失理智，归零时本局结束。通关后可挑战无尽模式。',
-    '每章第 2、3 波常规战胜利加 1 金币。第 1、4、5 波获胜都有三选一，首领还会给一件散件。点击理智可查看战败损失。按 Esc 暂停、保存或读档。',
-  ],
-  [
-    '难度与风眼',
-    '共 20 档，首次从第 1 档开始。通关开放下一档。通关时理智达到上限的 80%，或打赢风眼，各多开一档，最多跳到第 15 档。第 16 至 20 档逐档开放。跳过的难度可回头补打，奖杯只记录实际通关。',
-    '第 5 档起，首次选秀的第一次重随必出彩阶名人卡。通关后可挑战一次风眼，失败不扣理智，主线战利品照常保留。第 9 档起，前四章的精英各多一名援敌。第 11 档起，所有章节首领都必须击败。',
-  ],
-  [
-    '禁位与选秀',
-    '第 6、11、16、20 档起，开局分别随机禁用 1、2、3、4 条羁绊，读档沿用。点击左上角禁用标记，可查看名单。角色只要还保留一条羁绊，就能正常招募。被禁用的羁绊不生效，对应纹章无法合成。',
-    '进入 1-4、3-2、4-2 的备战阶段时，先从三张名人卡里选一张。每个位置可重随一次，选定后能立即按效果调整阵容。',
-  ],
-  [
-    '招募与成长',
-    '三个同名同星角色碰成高一星，每次碰牌可从高于商店一阶的三名角色中免费选一名，最高五费。可连续触发，原商店保留。数字键 1–3 选奖励，右键查看详情。按 D 刷新，F 升级，L 锁店。锁定后的剩余商品保留至下次备战。',
-    '悬停商品可核对前线、幕后、备战和商店的同名角色。二星按 3 张计入三星进度。刷新按钮会显示剩余免费次数。每 10 金币产生 1 点基础利息，连胜或连败有额外奖励。点击商店等级查看招募概率。',
-  ],
-  [
-    '前线与幕后',
-    '拖动角色到空位即可上阵，拖到其他角色身上可交换。也可以点击空位选择角色。每名前线两种技能各带 4 张牌，并贡献全部生命，幕后不入牌库，贡献 50% 生命和被动技能。',
-    '前线通常 4 席，11 级或名人卡可开第 5 席，幕后最多 6 席。同名角色只计一次羁绊。点击「幕后」查看技能和本场贡献。标题页和备战暂停菜单均可进入「满编演练」。',
-  ],
-  [
-    '心相与羁绊',
-    '打开「心相行囊」会列出当前可合成的全部配方。优先消耗包内散件，需要取下装备时会显示佩戴者，确认后才会取下。每次合成一件，点击右侧角色即可佩戴。',
-    '每人最多携带三件。拖到另一人身上转交，拖到装备上互换，拖回行囊卸下。按 G 查看羁绊各档效果，备战时还可逐档演练。核心界域最多开启两个。',
-  ],
-  [
-    '出牌与合卡',
-    '点击敌人锁定目标，点牌施放。拖牌瞄准可预览伤害、护盾与算力，按 Esc 取消。每回合通常有 3 点算力。数字键 1 至 8 对应普通手牌，空格结束回合并重抽 5 张。',
-    '顶部亮星表示阶位，底部是费用和类别。悬停查看牌名和效果。同角色同技能同阶牌相邻即合，最高三阶。合成给 20% 激情、15 银钥，移牌合成再给 15 银钥。花算力移牌未合成也得 20% 激情。',
-  ],
-  [
-    '逆转战局',
-    '激情满 100% 后，点击手牌左侧的拱顶牌或角色身下的仪式按钮。单体仪式要再点一个敌人，按 Esc 或右键取消。二星起可继续积累紫色超限条，两条全满后释放超限。银钥跨波次保留，满槽且冷却结束后，点击左下角发动律令。',
-    '按 A 切换托管。打开「托管保留」后只会由你手动释放律令。点击「死抗」查看抵抗致命伤的概率和加成。成功时保留 1 点生命，通常每次降低 25 个百分点。回合耗尽无法抵抗。',
-  ],
-]
-function Guide() {
-  const { close } = useMatch(),
-    [i, set] = useState(0)
-  return (
-    <Dialog title="玩法指南" en="Field Guide" close={close} cls="guide">
-      <div className="split">
-        <div className="tabs">
-          {guides.map(([name], n) => (
-            <button key={n} className={n === i ? 'selected' : ''} onClick={() => set(n)}>
-              0{n + 1}　{name}
-              <ChevronRight size={18} />
-            </button>
-          ))}
-        </div>
-        <article>
-          <span className="latin">CHAPTER 0{i + 1}</span>
-          <h3>{guides[i][0]}</h3>
-          <p>{guides[i][1]}</p>
-          <p>{guides[i][2]}</p>
-          <button className="ghost" onClick={() => (i === guides.length - 1 ? close() : set(i + 1))}>
-            {i === guides.length - 1 ? '合上指南' : '下一页'}
-            <ChevronRight size={16} />
-          </button>
-        </article>
-      </div>
-    </Dialog>
-  )
-}
+import { Guide } from './Guide'
+
 function Options() {
   const { close, cfg, prefs } = useMatch()
   return (
@@ -248,11 +195,17 @@ function Edict() {
           {edicts.map(([name, text], i) => {
             const Icon = [Clock3, Music2, ShieldHalf, Flame][i]
             return (
-              <button className={i === edict ? 'active' : ''} key={name} onClick={() => set(i)}>
+              <button
+                className={i === edict ? 'active' : ''}
+                key={name}
+                aria-pressed={i === edict}
+                onClick={() => set(i)}
+              >
+                <EdictArt index={i} />
                 <small>0{i + 1}</small>
                 <div>
                   <Dial size={145} />
-                  <Icon size={46} />
+                  <Icon size={24} />
                 </div>
                 <strong>{name}</strong>
                 <p>{text}</p>
@@ -356,7 +309,7 @@ function HeroInfo({ id, stars, u, preview }: { id: number; stars: number; u?: Un
             src={media('affinity/stat-101.png', () => badge('生', 0, 'mark'))}
             alt="生命"
           />
-          {u ? life(u) : Math.round(h.hp * (stars === 3 ? (h.cost === 5 ? 6 : 3.2) : 1))}
+          {u ? life(u) : Math.round(h.hp * lifeGrowth(stars, h.cost))}
         </span>
         <span>
           <img
@@ -365,7 +318,7 @@ function HeroInfo({ id, stars, u, preview }: { id: number; stars: number; u?: Un
             src={media('affinity/stat-102.png', () => badge('攻', 0, 'mark'))}
             alt="攻击"
           />
-          {u ? atk(s, u) : Math.round(h.atk * (stars === 3 ? (h.cost === 5 ? 5.5 : 2.85) : 1))}
+          {u ? atk(s, u) : Math.round(h.atk * attackGrowth(stars, h.cost))}
         </span>
       </div>
       <div className="hex">
@@ -393,7 +346,10 @@ function HeroInfo({ id, stars, u, preview }: { id: number; stars: number; u?: Un
               {thumbnail(id, i === 0 ? 0 : 1, preview)}
               <div>
                 <b>
-                  {p.name} <em>· {stars === 3 && i === 0 ? 0 : p.cost} 算力</em>
+                  {p.name}{' '}
+                  <em>
+                    · {p.cost} 算力{stars === 3 && i === 0 && p.cost > 0 ? ' · 每回合首次免费' : ''}
+                  </em>
                 </b>
                 {u && key && has(s, 2) && s.phase === 'prep' && (
                   <button
@@ -411,9 +367,11 @@ function HeroInfo({ id, stars, u, preview }: { id: number; stars: number; u?: Un
                 )}
                 <p>
                   {p.text}
-                  {e.power
-                    ? '　·　' + Math.round(e.power * 100) + '% 攻击' + (e.hits ? ' × ' + e.hits : '')
-                    : ''}
+                  {!!e.power && (
+                    <span className="spellRatio">
+                      ·　{Math.round(e.power * 100)}% 攻击{e.hits ? ' × ' + e.hits : ''}
+                    </span>
+                  )}
                 </p>
               </div>
             </div>
@@ -432,7 +390,7 @@ function HeroInfo({ id, stars, u, preview }: { id: number; stars: number; u?: Un
               专属羁绊 · {h.traits.at(-1)}
               {playing && traitBanned(s, h.traits.at(-1)!) ? '（本局禁用）' : ''}
             </b>
-            <p>{traits[h.traits.at(-1)!][1]}</p>
+            <p>{traitSteps[h.traits.at(-1)!][1]}</p>
           </div>
         )}
         {h.final && (
@@ -519,6 +477,7 @@ function Atlas() {
 }
 function UnitView() {
   const preview = useSkillPreview()
+  const [swapRow, swap] = useState<'前线' | '幕后'>()
   const { s, detail, open, act, close, training } = useMatch(),
     index = Number(detail),
     u = s.slots[index]!
@@ -532,6 +491,21 @@ function UnitView() {
     }
   }
   const can = index < 11 || units(s).length < capacity(s)
+  function transfer(row: '前线' | '幕后') {
+    const [a, b] = row === '前线' ? [0, 5] : [5, 11]
+    const vacancy = can ? to(a, b) : -1
+    if (vacancy >= 0)
+      return (
+        <button className="ghost" onClick={() => place(vacancy)}>
+          移至{row}
+        </button>
+      )
+    return (
+      <button className="ghost" disabled={!units(s, a, b).length} onClick={() => swap(row)}>
+        {row}换位
+      </button>
+    )
+  }
   return (
     <Dialog
       title={index < 5 ? '前线主战' : index < 11 ? '幕后共鸣' : '备战席'}
@@ -550,71 +524,99 @@ function UnitView() {
           )}
         </div>
         <HeroInfo id={u.id} u={u} stars={u.stars} preview={preview} />
-        <section className="manage">
-          <h3>心相装备</h3>
-          {seq(3).map((i) =>
-            u.equip[i] ? (
-              <button
-                key={i}
-                className="gearRow"
-                data-source={s.phase === 'prep' ? 'worn:' + u.uid + ':' + i + ':' + u.equip[i] : undefined}
-                disabled={s.phase !== 'prep'}
-                onClick={() => act((g) => unequip(g, g.slots[index]!, i), 'deal')}
-              >
-                <Item code={u.equip[i]} />
-                <span>
-                  {itemInfo(u.equip[i])[0]}
-                  <em>{s.phase === 'prep' ? '拖动转交 · 点击卸下' : '已装备'}</em>
-                </span>
-              </button>
-            ) : (
-              <button
-                disabled={s.phase !== 'prep'}
-                key={i}
-                className="gearRow empty"
-                onClick={() => open('gear', u.uid)}
-              >
-                <Plus />
-                添加装备
-              </button>
-            ),
-          )}
-          {s.phase === 'prep' && (
-            <>
-              <hr />
-              {index >= 5 && (
-                <button className="ghost" disabled={!can || to(0, 5) < 0} onClick={() => place(to(0, 5))}>
-                  移至前线
-                </button>
-              )}
-              {(index < 5 || index >= 11) && (
-                <button className="ghost" disabled={!can || to(5, 11) < 0} onClick={() => place(to(5, 11))}>
-                  移至幕后
-                </button>
-              )}
-              {index < 11 && (
-                <button className="ghost" disabled={to(11, 20) < 0} onClick={() => place(to(11, 20))}>
-                  撤回备战席
-                </button>
-              )}
-              {training ? (
-                <button className="ghost changeDrill" onClick={() => open('drillPick', index)}>
-                  更换角色与星级
+        {swapRow && s.phase === 'prep' ? (
+          <section className="manage exchange">
+            <h3>与{swapRow}角色换位</h3>
+            <p>
+              {heroes[u.id].name} · 攻击 {atk(s, u)}
+            </p>
+            <small>
+              选择交换对象，装备随角色移动。{index < 11 ? '换位后幕后技能会改变。' : '请留意上阵羁绊的变化。'}
+            </small>
+            {s.slots.map(
+              (other, i) =>
+                other &&
+                (swapRow === '前线' ? i < 5 : i >= 5 && i < 11) && (
+                  <button className="gearRow" key={other.uid} data-exchange={i} onClick={() => place(i)}>
+                    <img src={face(other.id)} alt="" />
+                    <span>
+                      {heroes[other.id].name}
+                      <em>
+                        {other.stars} 星　·　攻击 {atk(s, other)}
+                      </em>
+                    </span>
+                    <ChevronRight size={16} />
+                  </button>
+                ),
+            )}
+            <button className="ghost" onClick={() => swap(undefined)}>
+              取消换位
+            </button>
+          </section>
+        ) : (
+          <section className="manage">
+            <h3>心相装备</h3>
+            {seq(3).map((i) =>
+              u.equip[i] ? (
+                <button
+                  key={i}
+                  className="gearRow"
+                  data-source={s.phase === 'prep' ? 'worn:' + u.uid + ':' + i + ':' + u.equip[i] : undefined}
+                  disabled={s.phase !== 'prep'}
+                  onClick={() => act((g) => unequip(g, g.slots[index]!, i), 'deal')}
+                >
+                  <Item code={u.equip[i]} />
+                  <span>
+                    {itemInfo(u.equip[i])[0]}
+                    <em>{s.phase === 'prep' ? '拖动转交 · 点击卸下' : '已装备'}</em>
+                  </span>
                 </button>
               ) : (
                 <button
-                  className="ghost sellUnit"
-                  onClick={() => {
-                    act((g) => sell(g, index), 'coin')
-                    close()
-                  }}
+                  disabled={s.phase !== 'prep'}
+                  key={i}
+                  className="gearRow empty"
+                  onClick={() => open('gear', u.uid)}
                 >
-                  出售 <Coin value={sale(u)} />
+                  <Plus />
+                  添加装备
                 </button>
-              )}
-            </>
-          )}
-        </section>
+              ),
+            )}
+            {s.phase === 'prep' && (
+              <>
+                <hr />
+                {index >= 5 && transfer('前线')}
+                {(index < 5 || index >= 11) && transfer('幕后')}
+                {index < 11 && (
+                  <button className="ghost" disabled={to(11, 20) < 0} onClick={() => place(to(11, 20))}>
+                    撤回备战席
+                  </button>
+                )}
+                {training ? (
+                  <button className="ghost changeDrill" onClick={() => open('drillPick', index)}>
+                    更换角色与星级
+                  </button>
+                ) : (
+                  <button
+                    className="ghost sellUnit"
+                    title={
+                      u.freeCopies
+                        ? '含 ' + u.freeCopies + ' 张免费角色，出售时不计价。装备退回行囊。'
+                        : undefined
+                    }
+                    onClick={() => {
+                      act((g) => sell(g, index), 'coin')
+                      close()
+                    }}
+                  >
+                    <SaleValue unit={u} />
+                  </button>
+                )}
+              </>
+            )}
+          </section>
+        )}
       </div>
     </Dialog>
   )
@@ -676,13 +678,16 @@ function Report() {
             const u = battleUnit(s, +key)
             if (!u) return null
             return (
-              <article key={key}>
-                <span>
-                  {heroes[u.id].name}
-                  <strong>{formatNum(n)}</strong>
-                </span>
-                <div className="progress">
-                  <i style={{ width: (100 * n) / Math.max(1, damage[0][1]) + '%' }} />
+              <article className="damageRow" key={key}>
+                <img className="reportFace" src={face(u.id)} alt="" />
+                <div>
+                  <span>
+                    {heroes[u.id].name}
+                    <strong>{formatNum(n)}</strong>
+                  </span>
+                  <div className="progress">
+                    <i style={{ width: (100 * n) / Math.max(1, damage[0][1]) + '%' }} />
+                  </div>
                 </div>
               </article>
             )
@@ -693,7 +698,15 @@ function Report() {
           <h3>
             行动明细 <em>选择记录查看计算过程</em>
           </h3>
-          <div>
+          {b.stats.foeAttacks !== undefined && b.stats.foeGuards !== undefined && (
+            <div className="foeSummary">
+              {b.enemies.map((e, i) => (
+                <img key={i} className="reportFace" src={face(e.id)} alt="" title={e.name} />
+              ))}
+              敌方行动　攻击 {b.stats.foeAttacks} 次　·　防御 {b.stats.foeGuards} 次
+            </div>
+          )}
+          <div className="reportLog">
             {b.log.map((l, i) => (
               <button key={i} onClick={() => set(i === index ? -1 : i)}>
                 <small>回合 {l.turn || 1}</small>
@@ -728,6 +741,7 @@ export function Panels() {
   if (p === 'lineup') return <Lineup />
   if (p === 'gear') return <GearView />
   if (p === 'log') return <Report />
+  if (p === 'accounts') return <Accounts />
   if (p === 'exit' || p === 'restart') {
     const exit = p === 'exit'
     return (
@@ -777,41 +791,17 @@ export function Panels() {
     )
   }
   if (p === 'enemies' || p === 'history') return <CampaignMap />
-  if (p === 'buffs')
-    return (
-      <Dialog title="领队手册" en="档案" close={close}>
-        <div className="body notebook">
-          <h3>
-            <KeyRound />
-            {edicts[s.edict][0]}
-          </h3>
-          <p>
-            {edicts[s.edict][1]}　{edictRule(s.difficulty)}。银钥 {s.b?.silver ?? s.silver ?? 0} /
-            100，未用部分带入下一战。
-          </p>
-          <hr />
-          <h3>名人卡　·　{s.buffs.length} / 3</h3>
-          {!s.buffs.length && <p>在 1-4、3-2、4-2 开始备战时各有一次三选一的机会。</p>}
-          {s.buffs.map((a) => (
-            <article key={a}>
-              <b className={'bookGrade grade' + (a > 22 ? 3 : a > 10 ? 2 : 1)}>
-                {a > 22 ? '彩阶' : a > 10 ? '金阶' : '银阶'}
-              </b>
-              <div>
-                <strong>{augments[a][0]}</strong>
-                <p>{augments[a][1]}</p>
-              </div>
-            </article>
-          ))}
-        </div>
-      </Dialog>
-    )
+  if (p === 'buffs') return <FameBook />
   if (p === 'odds')
     return (
       <Dialog title="商店概率" en="Recruitment" close={close}>
         <div className="body notebook">
           <p>
             等级 {s.level}　·　商店 {shopTier(s.level)} 阶　·　碰牌免费选一名 {discoveryCost(s.level)} 费角色
+          </p>
+          <p>
+            第 2–12
+            波自然刷新时，若有两张同名的一、二费角色，商店会优先在同费栏位补出一张。每次最多补一对，手动刷新和锁店保留不触发。
           </p>
           <table>
             <thead>
